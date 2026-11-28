@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Rabblings: Marching Orders</title>
-<meta name="description" content="A free 16-bit style strategy game in a grim, darkly funny world. Boss around tiny rabbles of goblins, frog folk, imps and worse, build maps, or sabotage a friend.">
-<meta property="og:title" content="Rabblings: Marching Orders">
-<meta property="og:description" content="Tiny troops. Big trouble. A free 16-bit style strategy game with 8 races, Free Play and a map builder.">
+<title>Rabblings</title>
+<meta name="description" content="Rabblings: a grim, darkly funny game world. Play Marching Orders and the Thy Will Be Mud demo free in your browser, follow the Hollow Throne OpenXcom mod, and read the lore.">
+<meta property="og:title" content="Rabblings">
+<meta property="og:description" content="Free games in a grim, darkly funny world: Marching Orders, Thy Will Be Mud, and the Hollow Throne OpenXcom mod.">
 <meta property="og:image" content="https://rabblings.com/img/logo.png">
 <link rel="icon" href="img/mark-64.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -21,42 +21,79 @@
 <header class="top"><div class="wrap">
  <a class="brand" href="./"><img class="mark" src="img/mark-64.png" width="30" height="30" alt="">Rabblings</a>
  <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
- <nav class="nav" id="nav" aria-label="Main"><a class="play" href="#play">Play</a><a href="lore.html">Lore</a><a href="lore.html#peoples">Races</a><a href="globe.html">Globe</a><a href="maps.html">Community maps</a><a href="#news">News</a><button class="acct-btn" id="acct-btn" type="button">Sign in</button></nav>
+ <nav class="nav" id="nav" aria-label="Main"><a class="play" href="#main">Games</a><a href="lore.html">Lore</a><a href="lore.html#peoples">Races</a><a href="globe.html">Globe</a><a href="maps.html">Community maps</a><a href="#news">News</a><button class="acct-btn" id="acct-btn" type="button">Sign in</button></nav>
 </div></header>
 
 <main id="main">
 <section class="title-page"><div class="wrap">
- <div class="title-grid">
-  <div class="title-copy">
-   <h1><img class="logo" src="img/logo.png" width="330" height="100" alt="Rabblings"></h1>
-   <p class="sub">Marching Orders</p>
-   <p class="lead">Tiny troops, big trouble. Lead a marching rabble of goblins, frog folk, imps and worse. Dig, build and blow your way home, or sabotage a friend on the same screen.</p>
-   <div class="row"><a class="btn go" href="play/">Play now</a><a class="btn" href="builder/">Map builder</a><button class="btn" id="install" type="button" hidden>Install</button></div>
-   <p class="fine" id="install-tip" hidden>Play offline: install Rabblings to your desktop or home screen.</p>
-   <p class="fine">Free in your browser on phone, tablet or computer. Touch, mouse or keyboard.</p>
-  </div>
-  <figure class="plate dark hero-plate">
-   <div class="art"><img src="img/journal/hero-peoples.webp" width="1310" height="818" alt="Ink field studies of the eight peoples of the Rabblings world: goblin, swampfolk, imp, fairy, dwarf, ratfolk, skeleton and mushroom folk"><span class="banner" data-art="hero-banner.webp" data-alt=""></span></div>
-   <figcaption>The eight peoples, from the scholar’s field studies. <b>PL. I</b></figcaption>
-  </figure>
+ <div class="intro">
+  <h1><img class="logo" src="img/logo.png" width="330" height="100" alt="Rabblings"></h1>
+  <p class="lead">A grim, darkly funny world of small peoples, petty demigods and a vortex that never closes, told one game at a time. Pick a game, or read the scholar's journals below.</p>
  </div>
-</div></section>
+ <div class="game-tabs" role="tablist" aria-label="Rabblings games">
+  <button class="game-tab" role="tab" id="tab-orders" aria-controls="game-orders" aria-selected="true" data-game="orders">Marching Orders<small>Play now</small></button>
+  <button class="game-tab" role="tab" id="tab-mud" aria-controls="game-mud" aria-selected="false" tabindex="-1" data-game="mud">Thy Will Be Mud<small>Early demo</small></button>
+  <button class="game-tab" role="tab" id="tab-oxc" aria-controls="game-oxc" aria-selected="false" tabindex="-1" data-game="oxc">Hollow Throne<small>In development</small></button>
+ </div>
 
-<section id="play"><div class="wrap">
- <div class="sec-head"><p class="kicker">Where to begin</p><h2>Take up your orders</h2><p>Everything runs in your browser and keeps working offline after the first visit. Your maps and progress stay on your device unless you share them.</p></div>
- <div class="march" id="march" aria-hidden="true"></div>
- <div class="hub">
-  <a class="door" href="play/"><span class="icon"><img src="img/home-goblin-0.png" width="52" height="46" alt=""><img src="img/home-goblin-1.png" width="52" height="46" alt=""></span><h3>Campaign and sabotage</h3><p>Each race has its own run of maps, getting larger and nastier as you go. Or race a friend, or the computer, and wreck their route.</p><span class="go-line">Play &rarr; New Game</span></a>
-  <a class="door" href="play/"><span class="icon"><img src="img/home-imp-0.png" width="52" height="46" alt=""><img src="img/home-fairy-0.png" width="52" height="46" alt=""></span><h3>Free Play</h3><p>A growing pile of standalone maps in four grades, from Pushover to Carnage. Pick any race that can solve the map, and switch each time.</p><span class="go-line">Play &rarr; New Game &rarr; Free Play</span></a>
-  <a class="door" href="play/"><span class="icon"><img src="img/home-rat-0.png" width="52" height="46" alt=""><img src="img/home-shroom-0.png" width="52" height="46" alt=""></span><h3>Custom maps and packs</h3><p>Play maps you built, packs from friends, or a pack link straight from the community maps list.</p><span class="go-line">Play &rarr; Map Builder &rarr; My Maps</span></a>
-  <a class="door" href="mud.html"><span class="icon"><img src="img/journal/mud-screen.webp" width="92" height="52" alt="" style="object-fit:cover;border-radius:3px;image-rendering:auto;width:92px;height:52px"></span><h3>New: Thy Will Be Mud</h3><p>The next Rabblings game, in early demo. Play a petty demigod in an older age: raise the bog, flick your followers, take every shrine.</p><span class="go-line">About the demo</span></a>
-  <a class="door" href="builder/"><span class="icon"><img src="img/home-dwarf-0.png" width="52" height="46" alt=""><img src="img/home-bone-0.png" width="52" height="46" alt=""></span><h3>Map builder</h3><p>Paint terrain or generate a starting point, add traps, critters and triggers, then link maps into a pack.</p><span class="go-line">Open the builder</span></a>
-  <a class="door" href="builder/#neolemmix"><span class="icon"><img src="img/home-swamp-0.png" width="52" height="46" alt=""><img src="img/home-swamp-1.png" width="52" height="46" alt=""></span><h3>Your NeoLemmix levels</h3><p>Got NeoLemmix? Bring your own level packs across and replay them with Rabblings races and art.</p><span class="go-line">Import levels</span></a>
+ <div class="game-panel" role="tabpanel" id="game-orders" tabindex="0" aria-labelledby="tab-orders">
+  <div class="title-grid">
+   <div class="title-copy">
+    <p class="sub">Marching Orders</p>
+    <p class="lead">Tiny troops, big trouble. Lead a marching rabble of goblins, frog folk, imps and worse. Dig, build and blow your way home, or sabotage a friend on the same screen.</p>
+    <div class="row"><a class="btn go" href="play/">Play now</a><a class="btn" href="builder/">Map builder</a><button class="btn" id="install" type="button" hidden>Install</button></div>
+    <p class="fine" id="install-tip" hidden>Play offline: install Rabblings to your desktop or home screen.</p>
+    <p class="fine">Free in your browser on phone, tablet or computer. Touch, mouse or keyboard.</p>
+   </div>
+   <figure class="plate dark"><div class="art"><img src="img/shot-goblin.png" width="960" height="540" alt="A Marching Orders map: a goblin rabble digging and bridging through a cavern" loading="lazy"></div><figcaption>Goblins at work, in game. <b>PLAY</b></figcaption></figure>
+  </div>
+  <div class="march" id="march" aria-hidden="true"></div>
+  <div class="hub" id="play">
+   <a class="door" href="play/"><span class="icon"><img src="img/home-goblin-0.png" width="52" height="46" alt=""><img src="img/home-goblin-1.png" width="52" height="46" alt=""></span><h3>Campaign and sabotage</h3><p>Each race has its own run of maps, getting larger and nastier as you go. Or race a friend, or the computer, and wreck their route.</p><span class="go-line">Play &rarr; New Game</span></a>
+   <a class="door" href="play/"><span class="icon"><img src="img/home-imp-0.png" width="52" height="46" alt=""><img src="img/home-fairy-0.png" width="52" height="46" alt=""></span><h3>Free Play</h3><p>A growing pile of standalone maps in four grades, from Pushover to Carnage. Pick any race that can solve the map, and switch each time.</p><span class="go-line">Play &rarr; New Game &rarr; Free Play</span></a>
+   <a class="door" href="play/"><span class="icon"><img src="img/home-rat-0.png" width="52" height="46" alt=""><img src="img/home-shroom-0.png" width="52" height="46" alt=""></span><h3>Custom maps and packs</h3><p>Play maps you built, packs from friends, or a pack link straight from the community maps list.</p><span class="go-line">Play &rarr; Map Builder &rarr; My Maps</span></a>
+   <a class="door" href="builder/"><span class="icon"><img src="img/home-dwarf-0.png" width="52" height="46" alt=""><img src="img/home-bone-0.png" width="52" height="46" alt=""></span><h3>Map builder</h3><p>Paint terrain or generate a starting point, add traps, critters and triggers, then link maps into a pack.</p><span class="go-line">Open the builder</span></a>
+   <a class="door" href="builder/#neolemmix"><span class="icon"><img src="img/home-swamp-0.png" width="52" height="46" alt=""><img src="img/home-swamp-1.png" width="52" height="46" alt=""></span><h3>Your NeoLemmix levels</h3><p>Got NeoLemmix? Bring your own level packs across and replay them with Rabblings races and art.</p><span class="go-line">Import levels</span></a>
+  </div>
+ </div>
+
+ <div class="game-panel" role="tabpanel" id="game-mud" tabindex="0" aria-labelledby="tab-mud">
+  <div class="title-grid">
+   <div class="title-copy">
+    <p class="sub">Thy Will Be Mud</p>
+    <p class="lead">You are a petty demigod in the Mud Age, the first generations after the gods left. Raise the bog, flatten the hills, flick your followers into line and take every shrine. Then breed your people into something that can win.</p>
+    <div class="row"><a class="btn go" href="mud/">Play the demo</a><a class="btn" href="mud.html">About the game</a></div>
+    <p class="fine">An early demo with placeholder art. Phone, tablet, mouse and keyboard, or a controller.</p>
+   </div>
+   <figure class="plate dark"><div class="art"><img src="img/journal/mud-screen.webp" width="1600" height="900" alt="A screen from the Thy Will Be Mud demo: a bog of raised land, huts and shrines" style="image-rendering:auto" loading="lazy"></div><figcaption>The demo, early days. <b>MUD</b></figcaption></figure>
+  </div>
+ </div>
+
+ <div class="game-panel" role="tabpanel" id="game-oxc" tabindex="0" aria-labelledby="tab-oxc">
+  <div class="title-grid">
+   <div class="title-copy">
+    <p class="sub">Hollow Throne <span class="tag">working title</span></p>
+    <p class="lead">An OpenXcom mod set in the Rabblings world, still under development. Dwarf rule is ending, a new people is rising, and the skies are full of things worth hunting. Track down the great flying beasts across the world, then go in after them.</p>
+    <p class="fine">Built for OpenXcom Extended. Nothing to download yet: follow along on GitHub.</p>
+    <div class="row"><a class="btn" href="https://github.com/lxcom83/oxc_rabblings">The mod on GitHub</a></div>
+    <div class="tool-card">
+     <h3>MapView Web</h3>
+     <p>Our free map editor for OpenXcom, in your browser: open your own map, route and MCD files, edit them in the MapView II layout, and save them back. Your game files stay on your device.</p>
+     <a class="btn" href="mapview.html">Open MapView Web</a>
+    </div>
+   </div>
+   <figure class="plate dark"><div class="art"><img src="img/journal/oxc-geoscape.webp" width="1200" height="936" alt="The mod's Geoscape: the Rabblings world as a globe of mixed biomes, against a red nebula" style="image-rendering:auto" loading="lazy"></div><figcaption>The Geoscape, as it stands. <b>WIP</b></figcaption></figure>
+  </div>
  </div>
 </div></section>
 
 <section class="band" id="peoples"><div class="wrap">
- <div class="sec-head"><p class="kicker">From the scholar's journals</p><h2>Eight peoples, none of them nice</h2><p>Two clans each, and every one marches differently. Open a page to read what the wandering scholar wrote about them.</p></div>
+ <div class="sec-head"><p class="kicker">The world behind every game</p><h2>From the scholar's journals</h2><p>Every Rabblings game is set in the same world, at a different point in its history. The lore, the peoples and the globe are shared by all of them.</p></div>
+ <figure class="plate dark hero-plate lore-hero">
+  <div class="art"><img src="img/journal/hero-peoples.webp" width="1310" height="818" alt="Ink field studies of the eight peoples of the Rabblings world: goblin, swampfolk, imp, fairy, dwarf, ratfolk, skeleton and mushroom folk" loading="lazy"></div>
+  <figcaption>The eight peoples, from the scholar’s field studies. <b>PL. I</b></figcaption>
+ </figure>
+ <div class="sec-head"><h2>Eight peoples, none of them nice</h2><p>Two clans each, and every one marches differently. Open a page to read what the wandering scholar wrote about them.</p></div>
  <div class="races-grid">
   <a class="race-tile leaf" href="journal/goblin.html"><span class="leaf-in study"><img src="img/journal/race-goblin-thumb.webp" width="360" height="450" alt="" loading="lazy"></span><b>Goblins</b><span>Cheap, sneaky swarm</span></a>
   <a class="race-tile leaf" href="journal/swamp.html"><span class="leaf-in study"><img src="img/journal/race-swamp-thumb.webp" width="360" height="450" alt="" loading="lazy"></span><b>Swampfolk</b><span>Leaping frog people</span></a>
@@ -139,7 +176,7 @@
 
 <footer><div class="wrap">
  <nav class="fnav" aria-label="Footer"><a href="play/">Play</a><a href="builder/">Map builder</a><a href="lore.html">Lore</a><a href="globe.html">Globe</a><a href="maps.html">Community maps</a><a href="account.html">Account</a><a href="privacy.html">Privacy</a></nav>
- <p>Rabblings: Marching Orders is free to play and source available, by Luke83. <a href="https://github.com/lxcom83/rabblings">Source on GitHub</a> &middot; <a href="https://github.com/lxcom83/rabblings/blob/main/LICENSE.md">Licence</a></p>
+ <p>The Rabblings games are free to play and source available, by Luke83. <a href="https://github.com/lxcom83/rabblings">Source on GitHub</a> &middot; <a href="https://github.com/lxcom83/rabblings/blob/main/LICENSE.md">Licence</a></p>
  <p class="colophon">Your maps and progress stay in your browser unless you share them.</p>
 </div></footer>
 <script src="races.js"></script>

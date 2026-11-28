@@ -352,3 +352,26 @@ footer .colophon{font:italic 400 16px var(--fell);color:var(--ink-faint)}
 
 /* The ages timeline (lore) */
 .ages{margin:10px 0;padding-left:22px;display:flex;flex-direction:column;gap:8px}.ages li{line-height:1.5}.ages .game{display:block;font-style:italic;opacity:.85;margin-top:2px}
+
+/* home page: one tab per game, the shared lore below */
+.intro{display:flex;flex-direction:column;gap:12px;margin-bottom:22px}
+.intro .logo{width:min(400px,100%);height:auto;image-rendering:pixelated;filter:drop-shadow(0 3px 0 #000)}
+.intro .lead{font-size:21px;color:var(--ink);max-width:36em}
+.game-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-bottom:2px solid var(--rule,#3a2d20);margin-bottom:24px}
+.game-tab{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:56px;padding:10px 14px;font:400 clamp(17px,2.6vw,24px)/1.05 var(--head);color:var(--ink-dim);text-align:left;cursor:pointer;
+ background:#1a130e;border:1px solid #3a2d20;border-bottom:0;border-radius:4px 4px 0 0;position:relative;top:2px}
+.game-tab small{font:italic 400 15px/1.2 var(--fell);color:var(--sepia)}
+.game-tab:hover{color:var(--ink)}
+.game-tab[aria-selected="true"]{color:#fbe9d0;background:linear-gradient(#2a1d14,#16110c);border-color:var(--sepia);box-shadow:inset 0 3px 0 #a8382c}
+.game-tab:focus-visible{outline:2px solid var(--sepia);outline-offset:2px}
+.game-panel{padding-bottom:clamp(28px,5vw,48px)}
+.js-tabs .game-panel[hidden]{display:none}
+.game-panel .march{margin-top:24px}
+.game-panel .title-grid{align-items:start}
+.sub .tag{font:italic 400 17px/1 var(--fell);color:var(--ink-dim);letter-spacing:0;vertical-align:middle}
+.tool-card{margin-top:8px;padding:16px 18px;border:1px solid #3a2d20;background:#1a130e;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.tool-card h3{font:400 24px/1.1 var(--head);color:#fbe9d0}
+.tool-card p{color:var(--ink-dim);max-width:34em}
+.lore-hero{max-width:760px;margin:0 auto 32px}
+.lore-hero .art{position:relative;aspect-ratio:1310/818}
+@media (max-width:560px){.game-tab{padding:8px 10px;min-height:52px}.game-tab small{font-size:13px}}
