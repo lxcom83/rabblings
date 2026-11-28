@@ -7,11 +7,12 @@
  if(top&&mb){mb.addEventListener('click',function(){var o=top.classList.toggle('open');mb.setAttribute('aria-expanded',o);});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&top.classList.contains('open')){top.classList.remove('open');mb.setAttribute('aria-expanded','false');mb.focus();}});}
 
- // home page game tabs: one game shown at a time; without this script every game shows, one after another
+ // home page game tabs: one game shown at a time; without this script every game shows, one after another.
+ // The tab is not remembered between visits: the home page always opens on Marching Orders unless the link names a game (#mud, #oxc).
  (function(){var tabs=[].slice.call(document.querySelectorAll('.game-tab'));if(!tabs.length)return;
   document.documentElement.classList.add('js-tabs');
   function show(t,focus){tabs.forEach(function(b){var on=b===t,p=$(b.getAttribute('aria-controls'));b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;if(p)p.hidden=!on;});
-   if(focus)t.focus();try{localStorage.setItem('rb-game',t.dataset.game);}catch(e){}}
+   if(focus)t.focus();}
   function byGame(g){return tabs.filter(function(b){return b.dataset.game===g;})[0];}
   // a hash names a game (#oxc) or anything inside a game's panel (#play): open that tab, then scroll to it
   function fromHash(){var h=location.hash.slice(1);if(!h)return null;var t=byGame(h);if(t)return t;
@@ -20,8 +21,8 @@
   tabs.forEach(function(b,i){b.addEventListener('click',function(){show(b);history.replaceState(null,'','#'+b.dataset.game);});
    b.addEventListener('keydown',function(e){var k=e.key,n=tabs.length,j=k==='ArrowRight'?(i+1)%n:k==='ArrowLeft'?(i-1+n)%n:k==='Home'?0:k==='End'?n-1:null;if(j===null)return;e.preventDefault();show(tabs[j],true);});});
   addEventListener('hashchange',function(){var t=fromHash();if(t)show(t);});
-  var saved=null;try{saved=localStorage.getItem('rb-game');}catch(e){}
-  var pick=fromHash()||byGame(saved)||tabs[0];show(pick);
+  // with no game named in the link, always open on the first game (Marching Orders)
+  var pick=fromHash()||tabs[0];show(pick);
  })();
 
  // everyone joins the march along the ink line
