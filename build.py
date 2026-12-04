@@ -25,14 +25,15 @@ def bundle(target):
     return '<title>%s</title>\n%s<script>\n%s\n</script>\n' % (TITLES[target], PAGE, js)
 
 
-def full_page(body):
+def full_page(body, title, desc):
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
+            '<title>' + html.escape(title) + '</title><meta name="description" content="' + html.escape(desc, quote=True) + '">'
             '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
             '<link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#120a18">'
             '<link rel="icon" href="../img/icon-192.png"><link rel="apple-touch-icon" href="../img/apple-touch-icon.png">'
             '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">'
             '<meta name="apple-mobile-web-app-title" content="Rabblings"></head><body>'
-            + body + '<script src="../count.js" defer></script></body></html>\n')
+            + re.sub(r'<title>.*?</title>', '', body, count=1) + '<script src="../count.js" defer></script></body></html>\n')
 
 
 def file_list():
@@ -53,8 +54,8 @@ def write(path, text):
 
 
 write('build/rabblings-all.html', bundle('all'))
-write('docs/play/index.html', full_page(bundle('play')))
-write('docs/builder/index.html', full_page(bundle('builder')))
+write('docs/play/index.html', full_page(bundle('play'), 'Rabblings: Marching Orders', 'Play Rabblings: Marching Orders free in your browser. Dig, bridge and bicker a goblin rabble through grim, darkly funny levels. No download.'))
+write('docs/builder/index.html', full_page(bundle('builder'), 'Rabblings Map Builder', 'Build your own Rabblings maps in the browser and share them with other players.'))
 shutil.copytree('site', 'docs', dirs_exist_ok=True)
 # Which ink drawings exist yet, so pages only ask for files that are there (see ARTWORK_NEEDED.md)
 write('docs/img/journal/list.json', json.dumps(sorted(n for n in os.listdir('site/img/journal') if not n.startswith('.') and n != 'list.json')))
@@ -62,4 +63,11 @@ write('docs/img/journal/list.json', json.dumps(sorted(n for n in os.listdir('sit
 _free = open(GAME + 'freeplay.js').read() + open(GAME + 'freeplay-living.js').read()
 write('docs/freeplay-maps.json', json.dumps(dict(re.findall(r"\{id:'([^']+)'[^{}]*?name:'((?:[^'\\]|\\.)*)'", _free))))
 stamp = hashlib.sha1(''.join(open(f).read() for f in ('docs/play/index.html', 'docs/builder/index.html', 'docs/index.html')).encode()).hexdigest()[:10]
+# Search engines: a sitemap of the public pages and a robots.txt pointing to it
+SITE = 'https://rabblings.com/'
+_pages = ['', 'play/', 'mud.html', 'mud/', 'lore.html', 'globe.html', 'maps.html', 'builder/'] + \
+    ['journal/' + n for n in sorted(os.listdir('site/journal')) if n.endswith('.html')] + ['privacy.html']
+write('docs/sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+      + ''.join('  <url><loc>' + SITE + p + '</loc></url>\n' for p in _pages) + '</urlset>\n')
+write('docs/robots.txt', 'User-agent: *\nAllow: /\n\nSitemap: ' + SITE + 'sitemap.xml\n')
 write('docs/sw.js', open('site/sw.js').read().replace('__VERSION__', stamp).replace('__FILES__', json.dumps(file_list())))
