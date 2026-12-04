@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Site stats: Rabblings</title>
+<meta name="description" content="Visitor totals for rabblings.com (owner only).">
+<meta name="robots" content="noindex">
+<link rel="icon" href="img/mark-64.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=IM+Fell+English:ital@0;1&family=Pirata+One&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#100c09">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top"><div class="wrap">
+ <a class="brand" href="./"><img class="mark" src="img/mark-64.png" width="30" height="30" alt="">Rabblings</a>
+ <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+ <nav class="nav" id="nav" aria-label="Main"><a class="play" href="./#play">Play</a><a href="lore.html">Lore</a><a href="lore.html#peoples">Races</a><a href="globe.html">Globe</a><a href="maps.html">Community maps</a><a href="./#news">News</a><button class="acct-btn" id="acct-btn" type="button">Sign in</button></nav>
+</div></header>
+
+<main id="main"><section><div class="wrap narrow">
+ <div class="sec-head"><p class="kicker">The keeper's tally</p><h1>Site stats</h1></div>
+ <div id="s-wait" class="panel"><p>Checking whether you are signed in&hellip;</p></div>
+ <div id="s-out" class="panel" hidden><p>Only the site owner can see these numbers. <a href="account.html">Sign in on the account page</a>, then come back.</p></div>
+ <div id="s-in" hidden>
+  <div class="panel"><p>Last <select id="s-days" aria-label="Period"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option><option value="365">year</option></select>: <strong id="s-sum"></strong></p>
+   <div id="s-chart" style="overflow-x:auto"></div>
+   <p class="dim small">Bars are visits per day; the dot marks games started. A visit is the first page someone opens in a browser session. No cookies or IP addresses are kept.</p></div>
+  <div class="panel"><h2>Pages</h2><div style="overflow-x:auto"><table class="ledger" id="s-pages"></table></div></div>
+  <div class="panel"><h2>Games started</h2><div style="overflow-x:auto"><table class="ledger" id="s-games"></table></div></div>
+  <div class="panel"><h2>Where visitors came from</h2><div style="overflow-x:auto"><table class="ledger" id="s-refs"></table></div></div>
+  <div class="panel"><h2>Devices</h2><div style="overflow-x:auto"><table class="ledger" id="s-devices"></table></div></div>
+  <div class="panel"><h2>Regions (from the browser's time zone)</h2><div style="overflow-x:auto"><table class="ledger" id="s-regions"></table></div></div>
+  <p class="msg" id="s-msg" aria-live="polite"></p>
+ </div>
+</div></section></main>
+
+<footer><div class="wrap">
+ <nav class="fnav" aria-label="Footer"><a href="play/">Play</a><a href="builder/">Map builder</a><a href="lore.html">Lore</a><a href="globe.html">Globe</a><a href="maps.html">Community maps</a><a href="privacy.html">Privacy</a></nav>
+ <p>Rabblings is free to play and source available, by Luke83.</p>
+</div></footer>
+<script src="account.js"></script>
+<script src="site.js"></script>
+<script src="stats.js"></script>
+<script src="count.js" defer></script>
+</body>
+</html>

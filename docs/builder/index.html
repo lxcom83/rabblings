@@ -3488,7 +3488,7 @@ const BriefScene={t:0,trial:null,pickTry(d){const i=(TRY_SKILLS.indexOf(this.tri
  freeUI(C){const d=this.def,x0=250,off=freeOff(d,CampaignRace),cl=RACES[CampaignRace].clans[CampaignClan];txt(C,'RACE',x0,176,'#f0d16b');button(C,x0+32,173,12,12,'<',()=>this.race(-1));txt(C,RACES[CampaignRace].n,x0+88,176,off?'#eb6f39':'#fff',{c:1});button(C,x0+132,173,12,12,'>',()=>this.race(1));button(C,x0+148,173,76,12,cl.name,()=>this.clan());
   button(C,x0,187,112,12,FreeUnlock?'HIDE UNTESTED':'SHOW ALL RACES',()=>this.unlock(),{col:FreeUnlock?'#eb6f39':'#f0d16b'});if(!FreeUnlock)txt(C,d.races.length+' TESTED RACES',x0+118,189,'#62646e');
   if(off)txt(C,'UNTESTED: MAY BE IMPOSSIBLE',x0,201,'#eb6f39');else txt(C,'R RACE  N CLAN  U UNTESTED',x0,201,'#62646e');},
- enter(){this.t=0;this.def=Series?(Series.custom||ARENAS[Series.i%ARENAS.length]):(CustomDef||campList()[CampaignIdx]);this.trial=null;if(Series&&Series.custom&&!Series.sides){const r=this.def.race||'goblin';setSides([{race:r,clan:0},{race:r,clan:1}]);}this.prev=null;playSong(null);AU.song=null;},
+ enter(){if(window.rbCount)rbCount('start');this.t=0;this.def=Series?(Series.custom||ARENAS[Series.i%ARENAS.length]):(CustomDef||campList()[CampaignIdx]);this.trial=null;if(Series&&Series.custom&&!Series.sides){const r=this.def.race||'goblin';setSides([{race:r,clan:0},{race:r,clan:1}]);}this.prev=null;playSong(null);AU.song=null;},
  build(){if(this.prev)return;const d=this.def,w=new World(d,{vs:!!Series,quiet:true});const[c,x]=mk(220,84),im=x.createImageData(220,84),T=w.T,th=THEME[d.theme],r=hex2(th.cap[1]);
   for(let j=0;j<84;j++)for(let i=0;i<220;i++){const k=T.m[(j/84*T.h|0)*T.w+(i/220*T.w|0)],o=(j*220+i)*4;const col=k===2?[120,130,150]:k?r:[24,16,34];im.data.set([...col,255],o);}x.putImageData(im,0,0);
   x.fillStyle='#fff';for(const h of w.hatches){x.fillStyle=CLAN[h.team].ui;x.fillRect(h.x/T.w*220-2,h.y/T.h*84-2,5,3);}for(const h of w.doors){x.fillStyle=CLAN[h.team].ui;x.fillRect(h.x/T.w*220-2,h.y/T.h*84-6,5,6);}this.prev=c;this.w=w;},
@@ -4281,4 +4281,4 @@ requestAnimationFrame(frame);};
 Promise.race([StoreDB.init(),new Promise(r=>setTimeout(r,4000))]).catch(()=>{}).then(bootGame);
 
 </script>
-</body></html>
+<script src="../count.js" defer></script></body></html>

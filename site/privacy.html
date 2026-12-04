@@ -48,6 +48,8 @@
 
   <h2>Where it is kept</h2>
   <p>Accounts and everything above are kept by <a href="https://supabase.com">Supabase</a>, on their servers in the United States. They also send the sign-in emails. Your browser remembers that you are signed in until you sign out. The site loads its fonts from Google Fonts, and the globe page loads three.js from cdnjs; those services see your connection's address, as any website you visit does.</p>
+  <h2>Counting visits</h2>
+  <p>Each page and game counts a visit, so we can see whether anyone is playing. We keep only: the page, the site you came from (its name only), whether you are on a phone, tablet or computer, your browser's time zone (such as Australia/Sydney), and whether this is the first page of your visit (a note kept only in that browser tab until you close it). No cookies, no IP addresses in what we keep, nothing that recognises you on a later visit. Supabase, which stores the count, sees your IP address when it arrives, as any web server does. If your browser sends Do Not Track or Global Privacy Control, nothing is counted.</p>
   <p>There are no ads, we do not track you around the web, and we never sell or share your details.</p>
 
   <h2>Deleting everything</h2>
@@ -55,7 +57,7 @@
 
   <h2>Questions</h2>
   <p>Email <a href="mailto:support@rabblings.com">support@rabblings.com</a>.</p>
-  <p class="dim small">Last updated November 2026.</p>
+  <p class="dim small">Last updated December 2026.</p>
  </article>
 </div></section></main>
 <footer><div class="wrap">
@@ -64,5 +66,6 @@
 </div></footer>
 <script src="account.js"></script>
 <script src="site.js"></script>
+<script src="count.js" defer></script>
 </body>
 </html>

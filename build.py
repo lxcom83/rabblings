@@ -32,7 +32,7 @@ def full_page(body):
             '<link rel="icon" href="../img/icon-192.png"><link rel="apple-touch-icon" href="../img/apple-touch-icon.png">'
             '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">'
             '<meta name="apple-mobile-web-app-title" content="Rabblings"></head><body>'
-            + body + '</body></html>\n')
+            + body + '<script src="../count.js" defer></script></body></html>\n')
 
 
 def file_list():
@@ -40,7 +40,7 @@ def file_list():
     for root, _, names in os.walk('site'):
         for n in names:
             rel = os.path.relpath(os.path.join(root, n), 'site').replace(os.sep, '/')
-            if rel not in ('CNAME', 'index.html', 'sw.js', 'mapview.html', 'mapview-ai-guide.md') and 'LICENSE' not in rel and not rel.startswith('vendor/') and not rel.startswith('mud/') \
+            if rel not in ('CNAME', 'index.html', 'sw.js', 'mapview.html', 'mapview-ai-guide.md') and 'LICENSE' not in rel and not rel.startswith('vendor/') and not rel.startswith('mud/') and rel not in ('stats.html', 'stats.js') \
                     and not (rel.startswith('img/journal/') and not re.search(r'-(thumb|head)\.webp$|hero-peoples\.webp$', rel)) and not rel.startswith('img/shot-'):
                 files.append(rel)
     return sorted(set(files))

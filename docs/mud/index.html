@@ -1266,7 +1266,7 @@ document.querySelectorAll('[data-ms]').forEach(b=>b.onclick=()=>{ G.mapSize=b.da
 document.querySelectorAll('[data-nr]').forEach(b=>b.onclick=()=>{ G.nRivals=+b.dataset.nr; rollRival(); refreshTitle(); });
 $('tReroll').onclick=()=>{ G.pname=genName(); refreshTitle(); };
 function centreOnHome(){ const S=G.buildings.find(b=>b.type==='shrine'&&b.side===0); if(!S) return; const s=iso(S.i+.5,S.j+.5,hc(S.i,S.j)); cam.px+=W/2-s[0]; cam.py+=H*.45-s[1]; applyCam(); }
-function begin(){ G.attract=false; cam.zoom=1; cam.px=0; cam.py=0; if(!G.free) saveCampaign(); startLevel(); resize(); $$extendBtn();
+function begin(){ G.attract=false; cam.zoom=1; if(window.rbCount) rbCount('start','/mud/'); cam.px=0; cam.py=0; if(!G.free) saveCampaign(); startLevel(); resize(); $$extendBtn();
  // small screens and big maps start zoomed in on your own shrine; zoom out with - or a pinch
  const portrait=W<620, z=(portrait?1.9:H<520?1.45:1)*(N>=52?1.6:N>=40?1.3:1); if(z>1){ cam.zoom=Math.min(3.2,z); applyCam(); centreOnHome(); } paused=false; $('pause').textContent='❚❚'; show(null); }
 $('tBegin').onclick=()=>{ begin(); tip('Raise and flatten land so your followers can settle.'); };
@@ -1358,5 +1358,6 @@ function padTick(dt){ const cur=$('gpCursor');
 applyOpt(); resize(); menuScreen(); requestAnimationFrame(loop);
 
 </script>
+<script src="../count.js" defer></script>
 </body>
 </html>
