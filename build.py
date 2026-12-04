@@ -6,7 +6,7 @@ docs/builder/index.html  the map builder
 docs/index.html          the website home page, copied from site/
 build/rabblings-all.html one file holding both, used by tests and previews
 """
-import hashlib, json, os, re, shutil
+import hashlib, html, json, os, re, shutil
 
 GAME = 'games/rabblings/'
 COMMON = ['kit/core.js', 'kit/input.js', GAME + 'art.js', GAME + 'art48.js', GAME + 'art48-goblin.js',GAME + 'art48-swamp.js',GAME + 'art48-imp.js',GAME + 'art48-fairy.js',GAME + 'art48-dwarf.js',GAME + 'art48-rat.js',GAME + 'art48-shroom.js', 'maps/terrain.js', 'maps/sculpt.js', GAME + 'world.js', GAME + 'levels.js', GAME + 'levels-more.js', GAME + 'freeplay.js', GAME + 'freeplay-living.js',
