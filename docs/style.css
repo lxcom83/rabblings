@@ -128,6 +128,8 @@ section{padding-block:clamp(40px,7vw,72px)}
 .tnote p+p{margin-top:.5em}
 .margin-note{font:italic 400 18px/1.35 var(--fell);color:#4a2e17;transform:rotate(-1.2deg);border-top:1px solid rgba(90,60,30,.4);padding-top:6px}
 .margin-note::before{content:"\261E\00a0";color:var(--blood-d);font-style:normal}
+.sig{font:italic 400 17px/1.3 var(--fell);color:#4a2e17;text-align:right;margin:.9em 0 0;letter-spacing:.02em}
+.hand .sig{font-size:19px;margin-top:1.1em}
 
 /* ---------- specimen plates: game art pasted into the journal ---------- */
 .plate{position:relative;margin:0;padding:12px 12px 10px;background:#efe3c6;background-image:var(--grain);box-shadow:0 0 0 1px #6b5235,0 6px 14px -6px rgba(0,0,0,.7);transform:rotate(var(--tilt,-.6deg));max-width:100%}
