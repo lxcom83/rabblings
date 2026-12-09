@@ -104,46 +104,67 @@ function buildLevel(THREE,info,opts={}){
  const famOrName=(tex,fallback)=>useArt?(tex&&tex!=='-'?tex:fallback):W.materialOf(tex);
  const flatKey=(tex)=>useArt?'F:'+tex:(W.isSky(tex)?'sky':(W.surfaceOf(tex)!=='solid'?W.surfaceOf(tex):W.materialOf(tex)==='stone'?'stone':W.materialOf(tex)));
 
- function batch(map,key){if(!map.has(key))map.set(key,{p:[],u:[],c:[]});return map.get(key);}
+ function batch(map,key){if(!map.has(key))map.set(key,{p:[],u:[],c:[],s:[],h:[]});return map.get(key);}
+ let curSh=0,curSec=-1;   /* the room whose light the next triangles take (-1: glowing, never changes) */
  function tri(b,P,U,col,want){ // P: 3 points [X,Y,Z], flip if facing the wrong way
   const [a,c,d]=P,nx=(c[1]-a[1])*(d[2]-a[2])-(c[2]-a[2])*(d[1]-a[1]),ny=(c[2]-a[2])*(d[0]-a[0])-(c[0]-a[0])*(d[2]-a[2]),nz=(c[0]-a[0])*(d[1]-a[1])-(c[1]-a[1])*(d[0]-a[0]);
   const flip=nx*want[0]+ny*want[1]+nz*want[2]<0,o=flip?[0,2,1]:[0,1,2];
-  for(const k of o){b.p.push(P[k][0],P[k][1],P[k][2]);b.u.push(U[k][0],U[k][1]);b.c.push(col[0],col[1],col[2]);}}
+  for(const k of o){b.p.push(P[k][0],P[k][1],P[k][2]);b.u.push(U[k][0],U[k][1]);b.c.push(col[0],col[1],col[2]);b.s.push(curSec);b.h.push(curSh);}}
  const size=key=>{const mt=mats(key);return mt&&mt.userData.size||[64,64];};
  const glow=key=>GLOWS.has(key);
 
  function emitSector(s,out){const t=tris[s];if(!t.length)return;const sc=m.sectors[s],l=lightOf(s),h=live[s];
   const fk=flatKey(sc.floorTex),ck=flatKey(sc.ceilTex),fl=glow(fk)?1:l,cl=glow(ck)?1:l;
   for(let i=0;i<t.length;i+=6){const pts=[[t[i],t[i+1]],[t[i+2],t[i+3]],[t[i+4],t[i+5]]];
-   if(!W.isSky(sc.floorTex)){const [w,hh]=size(fk);tri(batch(out,fk),pts.map(p=>[p[0]*S,h.floor*S,-p[1]*S]),pts.map(p=>[p[0]/w,p[1]/hh]),[fl,fl,fl],[0,1,0]);}
-   if(!W.isSky(sc.ceilTex)){const [w,hh]=size(ck);tri(batch(out,ck),pts.map(p=>[p[0]*S,h.ceil*S,-p[1]*S]),pts.map(p=>[p[0]/w,p[1]/hh]),[cl,cl,cl],[0,-1,0]);}}}
+   if(!W.isSky(sc.floorTex)){const [w,hh]=size(fk);curSec=glow(fk)?-1:s;curSh=0;tri(batch(out,fk),pts.map(p=>[p[0]*S,h.floor*S,-p[1]*S]),pts.map(p=>[p[0]/w,p[1]/hh]),[fl,fl,fl],[0,1,0]);}
+   if(!W.isSky(sc.ceilTex)){const [w,hh]=size(ck);curSec=glow(ck)?-1:s;curSh=0;tri(batch(out,ck),pts.map(p=>[p[0]*S,h.ceil*S,-p[1]*S]),pts.map(p=>[p[0]/w,p[1]/hh]),[cl,cl,cl],[0,-1,0]);}}}
 
  function wall(out,key,a,b,bot,topZ,col,side,texTop,len){ // a->b seen from its right side
   if(topZ<=bot)return;const [w,h]=size(key),dx=b.x-a.x,dy=b.y-a.y,want=[dy,0,dx];
   const u0=(side.xoff)/w,u1=(side.xoff+len)/w,v=z=>(texTop-z+side.yoff)/h*-1;
   const A=[a.x*S,bot*S,-a.y*S],B=[b.x*S,bot*S,-b.y*S],C=[b.x*S,topZ*S,-b.y*S],D=[a.x*S,topZ*S,-a.y*S];
-  const k=glow(key)?1:col,c=[k,k,k];
+  const k=glow(key)?1:col,c=[k,k,k];if(glow(key))curSec=-1;
   tri(batch(out,key),[A,B,C],[[u0,v(bot)],[u1,v(bot)],[u1,v(topZ)]],c,want);
   tri(batch(out,key),[A,C,D],[[u0,v(bot)],[u1,v(topZ)],[u0,v(topZ)]],c,want);}
  function emitLine(i,out){const l=m.lines[i],a=V[l.v1],b=V[l.v2],len=Math.hypot(b.x-a.x,b.y-a.y),shade=a.y===b.y?-16/255:a.x===b.x?16/255:0;
-  const doSide=(sideIdx,otherIdx,p,q)=>{if(sideIdx<0)return;const sd=m.sides[sideIdx],s=sd.sector,f=live[s],col=Math.min(1,Math.max(.1,lightOf(s)+shade));
-   if(otherIdx<0){const key=famOrName(sd.middle,'-');wall(out,key,p,q,f.floor,f.ceil,col,sd,l.flags&16?f.floor+size(key)[1]:f.ceil,len);return;}
+  const doSide=(sideIdx,otherIdx,p,q)=>{if(sideIdx<0)return;const sd=m.sides[sideIdx],s=sd.sector,f=live[s],col=Math.min(1,Math.max(.1,lightOf(s)+shade));const wallS=(...a)=>{curSec=s;curSh=shade;wall(...a);};
+   if(otherIdx<0){const key=famOrName(sd.middle,'-');wallS(out,key,p,q,f.floor,f.ceil,col,sd,l.flags&16?f.floor+size(key)[1]:f.ceil,len);return;}
    const o=live[m.sides[otherIdx].sector],osc=m.sectors[m.sides[otherIdx].sector],sc=m.sectors[s];
-   if(o.floor>f.floor){const key=famOrName(sd.lower,'-');wall(out,key,p,q,f.floor,Math.min(o.floor,f.ceil),col,sd,l.flags&16?f.ceil:o.floor,len);}
-   if(o.ceil<f.ceil&&!(W.isSky(sc.ceilTex)&&W.isSky(osc.ceilTex))){const key=famOrName(sd.upper,'-');wall(out,key,p,q,Math.max(o.ceil,f.floor),f.ceil,col,sd,l.flags&8?f.ceil:o.ceil+size(key)[1],len);}
+   if(o.floor>f.floor){const key=famOrName(sd.lower,'-');wallS(out,key,p,q,f.floor,Math.min(o.floor,f.ceil),col,sd,l.flags&16?f.ceil:o.floor,len);}
+   if(o.ceil<f.ceil&&!(W.isSky(sc.ceilTex)&&W.isSky(osc.ceilTex))){const key=famOrName(sd.upper,'-');wallS(out,key,p,q,Math.max(o.ceil,f.floor),f.ceil,col,sd,l.flags&8?f.ceil:o.ceil+size(key)[1],len);}
    if(sd.middle&&sd.middle!=='-'){const key=useArt?sd.middle:'bars',lo=Math.max(f.floor,o.floor),hi=Math.min(f.ceil,o.ceil),th=size(key)[1];
-    const top=l.flags&16?Math.min(hi,lo+th):hi,bot=Math.max(lo,top-th);wall(out,key,p,q,bot,top,col,sd,top,len);}};
+    const top=l.flags&16?Math.min(hi,lo+th):hi,bot=Math.max(lo,top-th);wallS(out,key,p,q,bot,top,col,sd,top,len);}};
   doSide(l.front,l.back,a,b);doSide(l.back,l.front,b,a);}
 
+ /* light while playing: each room's brightness can be scaled (flicker, glow, light switches); glowing surfaces stay lit */
+ const curve=L=>Math.min(1,Math.max(.16,Math.pow(Math.max(0,Math.min(255,L))/255,.85)*1.12));
+ const nowLight=m.sectors.map(x=>x.light),roomVal=Float32Array.from(m.sectors.map((x,i)=>lightOf(i))),dirtyLight=new Set(),changedRooms=new Set();
+ const roomGeos=new Map();   /* room -> geometries holding its surfaces */
+ const colOf=(r,sh)=>Math.min(1,Math.max(.1,roomVal[r]+sh));
+ /* repaint some rooms of one geometry; rooms are kept together in the buffer, and ranges not yet sent are merged */
+ function relightRooms(geo,rooms){const span=geo.userData.span,sh=geo.userData.shade,c=geo.attributes.color.array,a=geo.attributes.color;let lo=Infinity,hi=-1;
+  for(const r of rooms){const sp=span.get(r);if(!sp)continue;for(let v=sp[0];v<sp[1];v++){const k=colOf(r,sh[v]),i=v*3;c[i]=c[i+1]=c[i+2]=k;}if(sp[0]<lo)lo=sp[0];if(sp[1]>hi)hi=sp[1];}
+  if(hi<0)return;if(a.updateRange.count!==-1){const o0=a.updateRange.offset/3,o1=o0+a.updateRange.count/3;lo=Math.min(lo,o0);hi=Math.max(hi,o1);}
+  a.updateRange.offset=lo*3;a.updateRange.count=(hi-lo)*3;a.needsUpdate=true;}
  const level=new THREE.Group();level.name='wad-level';const pieces=new Map();
  function buildPiece(key){const out=new Map();
   if(key==='static'){for(let s=0;s<ns;s++)if(!dyn.has(s))emitSector(s,out);m.lines.forEach((l,i)=>{if(owner[i]<0)emitLine(i,out);});}
   else{emitSector(key,out);m.lines.forEach((l,i)=>{if(owner[i]===key)emitLine(i,out);});}
   const g=new THREE.Group();g.name='piece-'+key;
-  for(const [mk,b] of out){if(!b.p.length)continue;const geo=new THREE.BufferGeometry();
+  for(const [mk,b] of out){if(!b.p.length)continue;
+   {/* group triangles by room (a bucket pass, keeping their order) so each room is one run in the buffer */
+    const nv=b.s.length,cnt=new Map();for(let v=0;v<nv;v+=3)cnt.set(b.s[v],(cnt.get(b.s[v])||0)+3);
+    if(cnt.size>1){let o=0;const start=new Map();for(const r of [...cnt.keys()].sort((x,y)=>x-y)){start.set(r,o);o+=cnt.get(r);}
+     const P2=new Float32Array(nv*3),U2=new Float32Array(nv*2),C2=new Float32Array(nv*3),S2=new Int32Array(nv),H2=new Float32Array(nv);
+     for(let v=0;v<nv;v+=3){const r=b.s[v],d=start.get(r);start.set(r,d+3);for(let k=0;k<3;k++){const a=v+k,z=d+k;P2[z*3]=b.p[a*3];P2[z*3+1]=b.p[a*3+1];P2[z*3+2]=b.p[a*3+2];U2[z*2]=b.u[a*2];U2[z*2+1]=b.u[a*2+1];C2[z*3]=b.c[a*3];C2[z*3+1]=b.c[a*3+1];C2[z*3+2]=b.c[a*3+2];S2[z]=r;H2[z]=b.h[a];}}
+     b.p=P2;b.u=U2;b.c=C2;b.s=S2;b.h=H2;}}
+   const geo=new THREE.BufferGeometry();
    geo.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(b.u,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));
+   {const span=new Map();b.s.forEach((r,v)=>{if(r<0)return;const sp=span.get(r);if(sp)sp[1]=v+1;else span.set(r,[v,v+1]);});geo.userData.span=span;geo.userData.shade=Float32Array.from(b.h);
+    for(const r of span.keys()){if(!roomGeos.has(r))roomGeos.set(r,new Set());roomGeos.get(r).add(geo);}
+    const ch=[...span.keys()].filter(r=>changedRooms.has(r));if(ch.length){geo.attributes.color.updateRange.count=-1;relightRooms(geo,ch);geo.attributes.color.updateRange.offset=0;geo.attributes.color.updateRange.count=-1;}}
    geo.computeBoundingSphere();const mesh=new THREE.Mesh(geo,mats(mk));mesh.name=mk;g.add(mesh);}
-  const old=pieces.get(key);if(old){level.remove(old);old.traverse(o=>o.geometry&&o.geometry.dispose());}
+  const old=pieces.get(key);if(old){level.remove(old);old.traverse(o=>{if(!o.geometry)return;const sp=o.geometry.userData.span;if(sp)for(const r of sp.keys()){const set=roomGeos.get(r);if(set)set.delete(o.geometry);}o.geometry.dispose();});}
   pieces.set(key,g);level.add(g);}
  buildPiece('static');for(const s of dyn)buildPiece(s);
 
@@ -162,6 +183,11 @@ function buildLevel(THREE,info,opts={}){
 
  return {group:level,scale:S,info,warnings,dynamic:dyn,
   heights:s=>live[s],
+  /* light level 0-255 for a room while playing; flushLights() repaints only the pieces that hold changed rooms */
+  /* light level 0-255 for a room while playing; flushLights() repaints just the changed rooms */
+  setLight(s,level){if(s<0||s>=ns)return;const L=Math.max(0,Math.min(255,Math.round(level)));if(L===nowLight[s])return;nowLight[s]=L;roomVal[s]=curve(L);changedRooms.add(s);dirtyLight.add(s);},
+  lightLevel(s){return s>=0&&s<ns?nowLight[s]:0;},baseLight(s){return m.sectors[s]?m.sectors[s].light:0;},roomLight(s){return s>=0&&s<ns?roomVal[s]:1;},
+  flushLights(){if(!dirtyLight.size)return;const per=new Map();for(const r of dirtyLight){const gs=roomGeos.get(r);if(gs)for(const g of gs){if(!per.has(g))per.set(g,[]);per.get(g).push(r);}}for(const [g,rs] of per)relightRooms(g,rs);dirtyLight.clear();},
   setHeights(s,floor,ceil){if(floor!==undefined)live[s].floor=floor;if(ceil!==undefined)live[s].ceil=ceil;const keys=new Set();if(dyn.has(s))keys.add(s);for(const i of linesOf[s])keys.add(owner[i]<0?'static':owner[i]);for(const k of keys)buildPiece(k);},
   sectorAt,linesOf:s=>linesOf[s],biggestRoom,bounds:{minx,miny,maxx,maxy},
   toWorld:(x,y,z)=>new THREE.Vector3(x*S,z*S,-y*S)};}
