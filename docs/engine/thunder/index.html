@@ -24,38 +24,63 @@ body{margin:0;background:#0b0a10;color:#e8e0d0;font:15px system-ui,sans-serif;ov
 #touch div{display:flex;gap:6px;pointer-events:auto}
 #touch button{width:52px;height:52px;border-radius:10px;background:rgba(40,32,60,.75);color:#fff;border:1px solid #6a5f8f;font-size:20px}
 @media (pointer:coarse){#touch{display:flex}}
+#party{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);display:grid;grid-template-columns:repeat(4,minmax(0,150px));gap:6px;z-index:3}#party .pm{cursor:pointer}
+#party .mp{height:3px;background:#2a1a3a;border-radius:2px;margin:0 0 3px}#party .mp i{display:block;height:100%;background:#a070e0;border-radius:2px}
+#char{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,92vw);box-sizing:border-box;background:rgba(20,16,32,.97);border:2px solid #8a7a3a;border-radius:10px;padding:12px 16px;z-index:6;display:none}
+#char .top{display:flex;align-items:center;gap:8px}#char h3{margin:0;flex:1;color:#f0d890}#char .sub{opacity:.8;text-transform:capitalize;margin:2px 0 8px}
+#char .st{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}#char .st div{display:flex;justify-content:space-between;border-bottom:1px solid #2c2540;padding:2px 0}
+#char .x{background:#3a3158;color:#fff;border:1px solid #6a5f8f;border-radius:7px;padding:6px 12px;font:inherit;cursor:pointer}
+#party .pm{background:rgba(20,16,32,.85);border:1px solid #4a4168;border-radius:7px;padding:4px 6px;font-size:12px}#party .pm.on{border-color:#f0d890}#party .pm.down{opacity:.45}
+#party .hp{height:6px;background:#3a1a1a;border-radius:3px;margin:3px 0}#party .hp i{display:block;height:100%;background:#4a8ae0;border-radius:3px}#party span{opacity:.8;font-size:11px}
+#cbt{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);width:min(420px,92vw);box-sizing:border-box;background:rgba(40,16,16,.95);border:2px solid #b0503a;border-radius:10px;padding:10px 14px;z-index:4;display:none}
+#cbtwho{font-weight:600;color:#f0d890}#cbtfoe{font-size:13px;opacity:.85;margin:2px 0 8px}#cbt .b{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#cbt button{background:#5a2a2a;color:#fff;border:1px solid #b0503a;border-radius:7px;padding:8px;font:inherit;cursor:pointer}
+#cbtlog{position:fixed;left:50%;top:96px;transform:translateX(-50%);background:rgba(20,16,32,.9);border:1px solid #8a7a3a;color:#f0e0c0;border-radius:8px;padding:5px 12px;display:none;z-index:3;max-width:86vw;text-align:center;font-size:14px}
+@media (pointer:coarse){#party{bottom:70px}#cbt{bottom:132px}}
+@media (max-width:600px){#party{grid-template-columns:repeat(2,minmax(0,1fr));width:min(300px,80vw)}#cbtlog{top:150px}#cbt{bottom:124px}}
+@media (max-width:600px) and (pointer:coarse){#cbt{bottom:186px}}
+/* narrow screens: the four controls as a balanced 2 x 2 grid, the map name underneath; messages show above the touch buttons */
+@media (max-width:600px){#bar{display:grid;grid-template-columns:1fr 1fr 1fr}#bar select{grid-column:2/4}#bar>*{margin:0!important;min-width:0}#status{grid-column:1/4;order:9}#logbtn{grid-column:1/4;order:8}#toast{top:auto;bottom:76px}}
 </style></head>
 <body>
 <div id="view"></div>
 <div id="bar"><button class="btn" id="files" style="padding:4px 10px">Game files</button><select id="mapsel"></select><span id="status"></span>
- <button class="btn" id="logbtn" style="padding:4px 10px;margin-left:auto">Trigger log</button></div>
+ <button class="btn" id="lightbtn" style="padding:4px 10px;margin-left:auto" title="Change the lighting (key B)">Light: game</button><button class="btn" id="sndbtn" style="padding:4px 10px" title="Sound on or off (key M)">Sound: on</button><button class="btn" id="logbtn" style="padding:4px 10px">Trigger log</button><button class="btn" id="padbtn" style="padding:4px 10px" title="Controller buttons and keys">Controls</button></div>
 <div id="msg"><div class="t"></div><div class="b"></div></div>
 <div id="toast"></div>
+<div id="party"></div>
+<div id="cbt"><div id="cbtwho"></div><div id="cbtfoe"></div><div class="b"><button data-a="attack">Attack (1)</button><button data-a="defend">Defend (2)</button><button data-a="flee">Flee (3)</button></div></div>
+<div id="cbtlog"></div>
+<div id="char"><div class="top"><h3></h3><button class="x">Close</button></div><div class="sub"></div><div class="st"></div><p class="small">From the game's own party. Skills, spells and items come next.</p></div>
 <div id="log"></div>
 <div id="touch"><div><button data-k="ArrowLeft">◀</button><button data-k="KeyW">▲</button><button data-k="KeyS">▼</button><button data-k="ArrowRight">▶</button></div><div><button id="use">Use</button></div></div>
 <div id="load"><div class="box">
  <h1>Thunderscape (test player)</h1>
  <p>Walk the maps of SSI's <i>World of Aden: Thunderscape</i> (1995) from your own copy. Your files stay on this device: nothing is uploaded or saved.</p>
  <div id="drop">Drop your Thunderscape folder here (the GOG copy's <b>game.gog</b> is enough),<br>or <label class="btn" style="display:inline-block;margin-top:8px">choose game.gog (or the loose files)<input type="file" id="pick" multiple style="display:none"></label></div>
+ <p class="small">For sound effects, add the game's <b>SOUND</b> folder too (from the installed game folder; it is not on the CD). Spoken lines come from the CD.</p>
  <p class="small">This is an early test: maps, walls, floors, objects and the map scripts' messages and questions work. Fights, the party and most scripted effects are not in yet; the Trigger log shows what each script does.</p>
  <p class="small" id="loadmsg"></p>
 </div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="thunder.js"></script>
+<script src="../input/pad.js"></script>
 <script>
 const $=id=>document.getElementById(id),T=THUNDER;
-let src=null,dat=null,pal=null,glb=[],M=null,mapNo=1,world=null,trig=[],texts=new Map(),vars={},busy=false,worldDirty=false,gen=0,cubes=[],cubeGroup=null,usedCube=null,doors={};   /* door state by square (y*256+x): 0 shut, 3 open; locks separate */
+let monPics=new Map(),monTypes=new Map(),monGroup=null,spawned=0,src=null,sndSrc=null,dat=null,pal=null,glb=[],M=null,mapNo=1,world=null,trig=[],texts=new Map(),vars={},busy=false,worldDirty=false,gen=0,cubes=[],cubeGroup=null,usedCube=null,doors={};   /* door state by square (y*256+x): 0 shut, 3 open; locks separate */
 /* gen counts map loads: a script started on one map stops if the map changes while it waits */
 /* ---------- files: a CD image or loose files ---------- */
 async function take(list){$('loadmsg').textContent='Reading your files...';
+ const mels=new Map(list.filter(f=>/^\d+\.MEL$/i.test(f.name)).map(f=>[f.name.toUpperCase(),f]));
+ sndSrc=async id=>{const f=mels.get(id+'.MEL');return f?new Uint8Array(await f.arrayBuffer()):null;};
  try{const img=list.find(f=>/\.(gog|iso|bin|img)$/i.test(f.name)&&f.size>50e6);
   if(img){const im=await T.openImage(img);src=n=>im.get('THUNDER/'+n);}
   else{const by=new Map(list.map(f=>[f.name.toUpperCase(),f]));if(!by.has('THUNDER.DAT'))throw new Error('Could not find game.gog or THUNDER.DAT.');
    src=async n=>{const f=by.get(n);return f?new Uint8Array(await f.arrayBuffer()):null;};}
   const d=await src('THUNDER.DAT');if(!d)throw new Error('THUNDER.DAT is missing from the CD image.');dat=T.readDat(d);
   for(const t of texCache.values())if(t)t.dispose();texCache.clear();vars={};
-  pal=T.readPalette(dat.get('genpal'));glb=T.readGlobals(await src('THUNDER.GLB')||new Uint8Array(0));
-  $('load').style.display='none';await loadMap(1,9.5,52.5,0);}
+  pal=T.readPalette(dat.get('genpal'));const gb=await src('THUNDER.GLB')||new Uint8Array(0);glb=T.readGlobals(gb);monPics=T.readMonsterPictures(gb);monTypes=new Map();
+  $('load').style.display='none';await loadMap(1,9.5,52.5,0);learnMonsters();}
  catch(e){$('loadmsg').textContent='Could not read the files: '+e.message;}}
 $('pick').onchange=e=>take([...e.target.files]);
 {const d=$('drop');d.ondragover=e=>{e.preventDefault();d.classList.add('over');};d.ondragleave=()=>d.classList.remove('over');
@@ -71,7 +96,7 @@ const ENTRY={1:[9,52,0],2:[48,61,64],3:[32,62,64],4:[31,37,64],5:[30,7,192],6:[8
 const angOf=a=>a>=65535?P.yaw:-a/256*Math.PI*2;
 $('mapsel').onchange=e=>{const n=+e.target.value,s=ENTRY[n]||[32,32,0];loadMap(n,s[0]+.5,s[1]+.5,angOf(s[2]),true);};
 /* ---------- the world ---------- */
-const renderer=new THREE.WebGLRenderer({antialias:false});renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(innerWidth,innerHeight);$('view').appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:false});renderer.localClippingEnabled=true;renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(innerWidth,innerHeight);$('view').appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x07060a);scene.fog=new THREE.Fog(0x07060a,4,22);
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,0.02,200);
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
@@ -84,13 +109,70 @@ const wallTex=n=>texOf('w'+n,()=>{const b=dat.get('wall'+n);return b&&b.length>1
 const cutTex=n=>texOf('c'+n,()=>{const b=dat.get('wall'+n);return b&&b.length>130?T.readWall(b):null;},true);   /* blocks: colour 0 is see-through (plaques, grates) */
 const spriteTex=n=>texOf('s'+n,()=>{const b=dat.get(n);return b?T.readSprite(b):null;},true);
 const W=64,id=(x,y)=>y*W+x,Y=h=>h/64;   /* heights are in wall pixels; a square is 64 */
+/* ---------- light: the game's own rules, read from how its renderer works (see FORMATS.md) ----------
+   Each square has a light value (MAP layer 1, signed) and a light group (layer 3, 0-15) whose level scripts change (event 28).
+   Darkness = 5 + 4 x (square light + group level) + distance in wall pixels (64 a square). 0 shows the picture as drawn,
+   640 or more is black, below 0 fades toward white; the game steps it in 63 shades each way.
+   Settings: "game" (stepped, square by square, like the original), "smooth" (no steps, blended between squares), "bright" (no darkness). */
+const LIGHTS=['game','smooth','bright'],FOG=scene.fog;
+let lightMode=(()=>{try{const v=localStorage.getItem('thunder-light');return LIGHTS.includes(v)?v:'game';}catch(e){return 'game';}})();
+const LU={uLG:{value:new Float32Array(16)},uLMode:{value:0}},LG=LU.uLG.value;let lgs=[],ltick=0,lacc=0,CL=null;
+function setLight(m){if(!LIGHTS.includes(m))return;lightMode=m;try{localStorage.setItem('thunder-light',m);}catch(e){}
+ LU.uLMode.value=LIGHTS.indexOf(m);scene.fog=m==='bright'?FOG:null;$('lightbtn').textContent='Light: '+m;}
+const s8=v=>v>127?v-256:v,sqL=i=>s8(M.L.m1[i]),sqG=i=>M.L.m3[i]&15;
+function cornerLights(){/* for "smooth": each grid corner takes the average light of the open squares touching it */
+ CL=new Float32Array((W+1)*(W+1));for(let y=0;y<=W;y++)for(let x=0;x<=W;x++){let s=0,n=0;
+  for(const [dx,dy] of [[0,0],[-1,0],[0,-1],[-1,-1]]){const X=x+dx,Z=y+dy;if(X<0||Z<0||X>=W||Z>=W)continue;const i=id(X,Z);if(!M.L.fZ[i]&&!M.L.cZ[i])continue;s+=sqL(i);n++;}
+  CL[y*(W+1)+x]=n?s/n:0;}}
+const cornerL=(x,z)=>{const X=Math.max(0,Math.min(W,Math.round(x))),Z=Math.max(0,Math.min(W,Math.round(z)));return CL[Z*(W+1)+X];};
+/* shade a material by the game's light: per corner (attribute lt = square light, group, corner light) or, for a single thing, one square */
+function litMat(mat,one){const u=one?{value:new THREE.Vector2(one[0],one[1])}:null;mat.userData.lt=u;
+ mat.onBeforeCompile=s=>{Object.assign(s.uniforms,LU);if(u)s.uniforms.uLObj=u;
+  s.vertexShader=(u?'uniform vec2 uLObj;\n':'attribute vec3 lt;\n')+'uniform float uLG[16];uniform float uLMode;varying float vDk;varying float vDepth;\n'+s.vertexShader.replace('#include <logdepthbuf_vertex>',
+   (u?'vDk=5.0+4.0*(uLObj.x+uLG[int(uLObj.y+0.5)]);':'vDk=5.0+4.0*((uLMode>0.5?lt.z:lt.x)+uLG[int(lt.y+0.5)]);')+'vDepth=-mvPosition.z;\n#include <logdepthbuf_vertex>');
+  s.fragmentShader='uniform float uLMode;varying float vDk;varying float vDepth;\n'+s.fragmentShader.replace('#include <fog_fragment>',
+   'if(uLMode<1.5){float dk=clamp(vDk+64.0*vDepth,-640.0,639.0);if(uLMode<0.5)dk=floor(dk*63.0/640.0)*640.0/63.0;'+
+   'gl_FragColor.rgb=dk>=0.0?gl_FragColor.rgb*(1.0-dk/640.0):mix(gl_FragColor.rgb,vec3(1.0),-dk/640.0);}\n#include <fog_fragment>');};
+ mat.customProgramCacheKey=()=>u?'tl-one':'tl-corner';return mat;}
+/* things (objects, items, doors, monsters, blocks): the game lights these from their own records, which we have not read yet,
+   so for now a thing takes the brightest of its own square and the open squares beside it (door squares keep the map's
+   filler light, which would leave doors black) */
+const thingLight=(x,y)=>{const cx=Math.max(0,Math.min(W-1,Math.floor(x))),cy=Math.max(0,Math.min(W-1,Math.floor(y)));let best=id(cx,cy);
+ for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const X=cx+dx,Z=cy+dy;if(X<0||Z<0||X>=W||Z>=W)continue;const j=id(X,Z);if(M.L.fZ[j]&&sqL(j)<sqL(best))best=j;}
+ return [sqL(best),sqG(best)];};
+/* light groups: event 28 group type timeA timeB low high phase ramp. Types: 0 steady (low), 1 blink (low for timeA, high for timeB),
+   2 pulse (hold low timeA, ramp up, hold high timeB, ramp down; ramp speed doubles per step of "ramp"), 3 random blink,
+   4 flicker (a random level between low and high, every so often), 5 steady (low; also clears passing spell light).
+   Times count game ticks (TPS a second, see below). */
+/* The game counts "ticks" once per pass of its main loop, so their speed followed the computer it ran on; 18 a second is about
+   what a fast 486 gave. Lights, currents and sliding walls all use it. */
+const TPS=18;
+const rnd=n=>n>0?Math.floor(Math.random()*n):0,b8=v=>(v<<24)>>24;
+function setGroup(a){const b=[a[0]&255,a[0]>>8,a[1]&255,a[1]>>8,a[2]&255,a[2]>>8,a[3]&255,a[3]>>8],g=b[0]&15;
+ const s=lgs[g]={type:b[1],A:b[2],B:b[3],lo:s8(b[4]),hi:s8(b[5]),ph:b[6],sh:s8(b[7]),ts:0};
+ switch(s.type){case 0:case 5:s.ph=0;LG[g]=s.lo;break;
+  case 1:if(s.ph===2)LG[g]=s.hi;else{s.ph=0;LG[g]=s.lo;}s.ts=ltick;break;
+  case 2:if(s.ph===2||s.ph===3)LG[g]=s.hi;else{if(s.ph>3)s.ph=0;LG[g]=s.lo;}s.ts=ltick;break;
+  case 3:if(s.ph===2){s.ts=ltick+rnd(s.A);LG[g]=s.hi;}else{s.ph=0;s.ts=ltick+rnd(s.B);LG[g]=s.lo;}break;
+  case 4:s.ts=ltick;LG[g]=s.lo;break;}
+ return g;}
+function lightTick(){ltick++;for(let g=0;g<16;g++){const s=lgs[g];if(!s)continue;const t=ltick-s.ts,ramp=s.sh>0?t<<s.sh:t>>-s.sh;
+ switch(s.type){
+  case 1:if(s.ph===0){if(t>=s.A){s.ph=2;s.ts=ltick;LG[g]=s.hi;}}else if(s.ph===2){if(t>=s.B){s.ph=0;s.ts=ltick;LG[g]=s.lo;}}else s.ph=0;break;
+  case 2:if(s.ph===0){if(t>=s.A){s.ph=1;s.ts=ltick;LG[g]=s.lo;}}
+   else if(s.ph===1){const v=s.lo+ramp;if(s.hi<=v){s.ph=2;s.ts=ltick;LG[g]=s.hi;}else LG[g]=b8(v);}
+   else if(s.ph===2){if(t>=s.B){s.ph=3;s.ts=ltick;LG[g]=s.hi;}}
+   else if(s.ph===3){const v=s.hi-ramp;if(s.lo>=v){s.ph=0;s.ts=ltick;LG[g]=s.lo;}else LG[g]=b8(v);}else s.ph=0;break;
+  case 3:if(ltick<s.ts)break;if(s.ph===0){s.ph=2;s.ts=ltick+rnd(s.B);LG[g]=s.hi;}else if(s.ph===2){s.ph=0;s.ts=ltick+rnd(s.A);LG[g]=s.lo;}else s.ph=0;break;
+  case 4:if(ltick>=s.ts){s.ts=ltick+rnd(s.B);LG[g]=b8(s.lo+rnd(s.hi-s.lo));}break;}}}
 function cornerZ(A,x,y,own){if(x>=W||y>=W)return own;const v=A[id(x,y)];return v&&Math.abs(v-own)<400?v:own;}
 function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
  world=new THREE.Group();scene.add(world);const L=M.L,groups=new Map();
- const quad=(tex,pts,uvs,sh)=>{if(!tex)return;let g=groups.get(tex);if(!g){g={p:[],u:[],c:[]};groups.set(tex,g);}const [a,b,c,d]=pts,[ua,ub,uc,ud]=uvs;
-  for(const [p,u] of [[a,ua],[b,ub],[c,uc],[a,ua],[c,uc],[d,ud]]){g.p.push(...p);g.u.push(...u);g.c.push(sh,sh,sh);}};
+ cornerLights();
+ const quad=(tex,pts,uvs,sh,sq)=>{if(!tex)return;let g=groups.get(tex);if(!g){g={p:[],u:[],c:[],l:[]};groups.set(tex,g);}const [a,b,c,d]=pts,[ua,ub,uc,ud]=uvs,ls=sqL(sq),lg=sqG(sq);
+  for(const [p,u] of [[a,ua],[b,ub],[c,uc],[a,ua],[c,uc],[d,ud]]){g.p.push(...p);g.u.push(...u);g.c.push(sh,sh,sh);g.l.push(ls,lg,cornerL(p[0],p[2]));}};
  const flatQ=(pic,z,x,y,down,sh,A)=>{if(!pic)return;const k=[z,cornerZ(A,x+1,y,z),cornerZ(A,x+1,y+1,z),cornerZ(A,x,y+1,z)];
-  let p=[[x,Y(k[0]),y],[x+1,Y(k[1]),y],[x+1,Y(k[2]),y+1],[x,Y(k[3]),y+1]];if(!down)p.reverse();quad(flatTex(pic),p,down?[[0,1],[1,1],[1,0],[0,0]]:[[0,0],[1,0],[1,1],[0,1]],sh);};
+  let p=[[x,Y(k[0]),y],[x+1,Y(k[1]),y],[x+1,Y(k[2]),y+1],[x,Y(k[3]),y+1]];if(!down)p.reverse();quad(flatTex(pic),p,down?[[0,1],[1,1],[1,0],[0,0]]:[[0,0],[1,0],[1,1],[0,1]],sh,id(x,y));};
  for(let y=0;y<W;y++)for(let x=0;x<W;x++){const i=id(x,y);
   if(L.fZ[i])flatQ(L.fPic[i],L.fZ[i],x,y,false,.8,L.fZ);
   if(L.cZ[i]&&L.cZ[i]<4000)flatQ(L.cPic[i],L.cZ[i],x,y,true,.65,L.cZ);
@@ -99,28 +181,160 @@ function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)
   for(const [p,ax,az,bx,bz,sh] of [['n',x,y,x+1,y,1],['w',x,y+1,x,y,.82]]){const h=L[p+'H'][i],z=L[p+'Z'][i];if(!h)continue;
    for(const [side,flip] of [['A',false],['B',true]]){const t=wallTex(L[p+side][i]&0x3fff);if(!t)continue;
     const th=t.userData.h,off=L[p+'Off'][i]||0,v0=off/th,v1=(off+h)/th;let pts=[[ax,Y(z),az],[bx,Y(z),bz],[bx,Y(z+h),bz],[ax,Y(z+h),az]];if(flip)pts=[pts[1],pts[0],pts[3],pts[2]];
-    quad(t,pts,[[0,1-v0],[1,1-v0],[1,1-v1],[0,1-v1]],sh*.9);}}}
- for(const [t,g] of groups){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(g.c,3));
-  world.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:t,vertexColors:true})));}
+    /* each side takes the light of the square it faces: side A this square, side B the one beyond the edge */
+    const sq=flip?(p==='n'?id(x,Math.max(0,y-1)):id(Math.max(0,x-1),y)):i;
+    quad(t,pts,[[0,1-v0],[1,1-v0],[1,1-v1],[0,1-v1]],sh*.9,sq);}}}
+ for(const [t,g] of groups){const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(g.c,3));geo.setAttribute('lt',new THREE.Float32BufferAttribute(g.l,3));
+  world.add(new THREE.Mesh(geo,litMat(new THREE.MeshBasicMaterial({map:t,vertexColors:true}))));}
  /* objects, items and monsters stand where the map puts them; a picture pixel is one height unit */
- for(const t of T.readThings(M.chunks,glb)){let pic=t.pic;if(t.tag==='MON'){const p=T.MONPIC[t.name];pic=p?p+'wlk00':null;}if(!pic)continue;
-  const tx=spriteTex(pic);if(!tx)continue;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}));
+ for(const t of T.readThings(M.chunks,glb)){if(t.door)continue;let pic=t.pic;if(t.tag==='MON'){if(t.name)monTypes.set(t.kind,{name:t.name,gfx:t.gfx,hp:t.hp,exp:t.exp});continue;}if(!pic)continue;
+  const tx=spriteTex(pic);if(!tx)continue;const sp=new THREE.Sprite(litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(t.x,t.y)));
   const w=tx.userData.w/64,h=tx.userData.h/64;sp.scale.set(w,h,1);sp.position.set(t.x,Y(t.z)+h/2,t.y);sp.userData.thing=t;world.add(sp);}}
 /* blocks (CUBE): lifts, steps, levers, plaques. Each is its own group so scripts can move it. */
 function buildCubes(){if(cubeGroup){scene.remove(cubeGroup);cubeGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
  cubeGroup=new THREE.Group();scene.add(cubeGroup);cubes=T.readCubes(M.chunks.CUBE&&M.chunks.CUBE.data);
- for(const c of cubes){const g=new THREE.Group();let h=c.h;
+ for(const c of cubes){let h=c.h;
   if(h<=0){const t=c.sides.map(n=>n&&wallTex(n)).find(Boolean);h=t?t.userData.h:16;}c.h=h;c.zNow=c.z;c.zTo=c.z;c.x0=c.x;c.y0=c.y;c.xTo=c.x;c.yTo=c.y;
-  const x0=c.x,x1=c.x+c.sx,y0=c.y,y1=c.y+c.sy,H=Y(h);
+  cubeGroup.add(cubeMesh(c));}}
+function cubeMesh(c){const g=new THREE.Group(),h=c.h;
+  const x0=c.x0,x1=c.x0+c.sx,y0=c.y0,y1=c.y0+c.sy,H=Y(h),cl=thingLight(c.x0+c.sx/2,c.y0+c.sy/2);
   const face=(tex,pts,uv,sh)=>{if(!tex)return;const geo=new THREE.BufferGeometry();const p=[],u=[];for(const i of [0,1,2,0,2,3]){p.push(...pts[i]);u.push(...uv[i]);}
    geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));
-   const m=new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,color:new THREE.Color(sh,sh,sh),alphaTest:.5});g.add(new THREE.Mesh(geo,m));};
+   const m=litMat(new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,color:new THREE.Color(sh,sh,sh),alphaTest:.5}),cl);g.add(new THREE.Mesh(geo,m));};
   const fl=(n,y,sh)=>face(n&&flatTex(n),[[x0,y,y0],[x1,y,y0],[x1,y,y1],[x0,y,y1]],[[0,0],[c.sx,0],[c.sx,c.sy],[0,c.sy]],sh);
   fl(c.top,H,.85);fl(c.bot,0,.6);
   const sides=[[[x0,y0],[x1,y0]],[[x1,y0],[x1,y1]],[[x1,y1],[x0,y1]],[[x0,y1],[x0,y0]]];
   sides.forEach(([a,b],k)=>{const n=c.sides[k];if(!n)return;const t=cutTex(n);if(!t)return;const len=Math.hypot(b[0]-a[0],b[1]-a[1]),vv=h/t.userData.h;
    face(t,[[a[0],0,a[1]],[b[0],0,b[1]],[b[0],H,b[1]],[a[0],H,a[1]]],[[0,1-vv],[len,1-vv],[len,1],[0,1]],k%2?.8:.95);});
-  g.position.y=Y(c.z);c.mesh=g;cubeGroup.add(g);}}
+  g.position.set(c.x-c.x0,Y(c.zNow),c.y-c.y0);c.mesh=g;return g;}
+function redrawCube(c){if(c.mesh){cubeGroup.remove(c.mesh);c.mesh.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}cubeGroup.add(cubeMesh(c));}
+/* ---------- creatures ----------
+   Pictures come from THUNDER.GLB: a map's monster record names its entry there (+0x2f), and the entry names the first frame.
+   Script event 15 makes one creature: 15 type square height ... (type numbers are the same on every map, so the names and
+   pictures are learnt from all maps' monster lists). At most 50 at once, as in the game. They stand still until fights come. */
+function monPic(t){const p=monPics.get(t.gfx);if(p&&dat.get(p))return p;const g=T.MONPIC[t.name];return g&&dat.get(g+'wlk00')?g+'wlk00':null;}
+async function learnMonsters(){const g=gen;for(const n of T.MAPS){if(gen!==g&&!M)return;try{const b=await src(n+'.MAP');if(!b)continue;const C=T.readChunks(b);
+  for(const t of T.readThings(C,glb))if(t.tag==='MON'&&t.name&&!monTypes.has(t.kind))monTypes.set(t.kind,{name:t.name,gfx:t.gfx,hp:t.hp,exp:t.exp});}catch(e){}await new Promise(r=>setTimeout(r,0));}}
+/* ---------- creatures that live ----------
+   Frames: xxxwlk00.. hold 5 views (front, front-quarter, side, back-quarter, back) of N/5 steps each, view by view; the other three
+   views are mirrored. xxxatk.. and xxxdth.. are seen from the front. A creature wakes when it sees the party within 8 squares,
+   walks to it (walls, doors and steps stop it as they stop the party) and fights when it reaches it. Health and experience come
+   from its map record. */
+const FRAMES=new Map();
+function framesOf(base){if(!FRAMES.has(base)){const c=k=>{let n=0;while(dat.get(base+k+String(n).padStart(2,'0')))n++;return n;};FRAMES.set(base,{wlk:c('wlk'),atk:c('atk'),dth:c('dth')});}return FRAMES.get(base);}
+let foes=[];
+function makeFoe(info,x,y,z){if(!monGroup||foes.filter(f=>f.state!=='dead').length>=50)return null;const pic=monPic(info);if(!pic)return null;const base=pic.replace(/(wlk|dth|atk)\d+$/,''),fr=framesOf(base);
+ const tx=spriteTex(pic);if(!tx)return null;const sp=new THREE.Sprite(litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(x,y)));
+ const zz=floorAt(x,y,(z||P.z)+40)??z??0;const f={sp,name:info.name,kind:info.kind,x,y,z:zz,hp:info.hp||20,max:info.hp||20,exp:info.exp||0,base,fr,state:'idle',t:Math.random()*2,heading:Math.random()*6.28,frame:pic,flip:false,hurt:0};
+ monGroup.add(sp);foes.push(f);setFoeFrame(f,pic,false);placeFoe(f);return f;}
+function setFoeFrame(f,name,flip){if(f.frame===name&&f.flip===flip)return;const tx=spriteTex(name);if(!tx)return;f.frame=name;f.flip=flip;f.sp.material.map=tx;f.sp.material.needsUpdate=true;
+ const w=tx.userData.w/64,h=tx.userData.h/64;f.sp.scale.set(flip?-w:w,h,1);f.h=h;}
+function placeFoe(f){f.sp.position.set(f.x,Y(f.z)+(f.h||1)/2,f.y);const l=f.sp.material.userData.lt;if(l){const v=thingLight(f.x,f.y);l.value.set(v[0],v[1]);}}
+function foeView(f){/* which of the 8 views the camera sees */const a=Math.atan2(P.x-f.x,P.y-f.y),rel=((a-f.heading)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI;
+ const s=((Math.round(rel/(Math.PI/4))%8)+8)%8;return s<=4?{v:s,flip:false}:{v:8-s,flip:true};}
+function spawnMonster(type,x,y,z){const ty=monTypes.get(type);if(!ty)return null;const f=makeFoe(Object.assign({kind:type},ty),x+.5+(Math.random()-.5)*.4,y+.5+(Math.random()-.5)*.4,z);return f?ty.name:null;}
+function buildFoes(){foes=[];for(const t of T.readThings(M.chunks,glb))if(t.tag==='MON'&&t.name){const ty=monTypes.get(t.kind)||t;makeFoe(Object.assign({},t,{hp:t.hp||ty.hp,exp:t.exp||ty.exp}),t.x,t.y,t.z);}}
+function canSee(f){const d=Math.hypot(P.x-f.x,P.y-f.y);if(d>8)return false;const n=Math.ceil(d*4);let px=Math.floor(f.x),py=Math.floor(f.y);
+ for(let i=1;i<=n;i++){const x=f.x+(P.x-f.x)*i/n,y=f.y+(P.y-f.y)*i/n,qx=Math.floor(x),qy=Math.floor(y);
+  if(qx!==px&&wallBetween(px,py,qx,py,f.z))return false;if(qy!==py&&wallBetween(qx,py,qx,qy,f.z))return false;px=qx;py=qy;}return true;}
+function foeStep(f,dx,dy){/* move like the party moves: walls, doors, steps */const nx=f.x+dx,ny=f.y+dy,ax=Math.floor(f.x),ay=Math.floor(f.y),bx=Math.floor(nx),by=Math.floor(ny);
+ if(bx!==ax&&wallBetween(ax,ay,bx,ay,f.z))return false;if(by!==ay&&wallBetween(bx,ay,bx,by,f.z))return false;const fl=floorAt(nx,ny,f.z);if(fl===null||fl>f.z+STEP||fl<f.z-200)return false;
+ for(const o of foes)if(o!==f&&o.state!=='dead'&&Math.hypot(o.x-nx,o.y-ny)<.45&&Math.hypot(o.x-nx,o.y-ny)<Math.hypot(o.x-f.x,o.y-f.y))return false;
+ f.x=nx;f.y=ny;f.z=fl;return true;}
+function stepFoes(dt){for(const f of foes){if(f.state==='dead')continue;f.t+=dt;const d=Math.hypot(P.x-f.x,P.y-f.y);
+  if(f.state==='dying'){const n=f.fr.dth;const k=Math.min(n-1,Math.floor(f.t*8));if(n)setFoeFrame(f,f.base+'dth'+String(k).padStart(2,'0'),false);if(k>=n-1){f.state='dead';}placeFoe(f);continue;}
+  if(f.state==='idle'&&!busy&&fight===null&&canSee(f))f.state='chase';
+  if(f.state==='chase'&&fight===null&&!busy){f.heading=Math.atan2(P.x-f.x,P.y-f.y);if(d>MELEE){const sp=1.4*dt,ux=(P.x-f.x)/d,uy=(P.y-f.y)/d;if(!foeStep(f,ux*sp,uy*sp)){foeStep(f,ux*sp,0)||foeStep(f,0,uy*sp);}}
+   else startFight();}
+  if(f.state==='chase'&&d>14)f.state='idle';
+  /* frame */
+  if(f.attack>0){f.attack-=dt;const n=f.fr.atk;if(n){const k=Math.min(n-1,Math.floor((.6-f.attack)/.6*n));setFoeFrame(f,f.base+'atk'+String(Math.max(0,k)).padStart(2,'0'),false);}}
+  else if(f.fr.wlk>=5){const per=Math.floor(f.fr.wlk/5),{v,flip}=foeView(f),moving=f.state==='chase'&&d>MELEE&&fight===null;const step=moving?Math.floor(f.t*8)%per:0;
+   setFoeFrame(f,f.base+'wlk'+String(v*per+step).padStart(2,'0'),flip);}
+  if(f.hurt>0){f.hurt-=dt;f.sp.material.color.setRGB(1,f.hurt>0?.4:1,f.hurt>0?.4:1);}
+  placeFoe(f);}}
+/* ---------- the party and fights ----------
+   Fights work as the game's do (rule book pages 7-10): when a creature reaches the party the Combat Menu opens and each character
+   in turn picks an action; then the creatures beside the party strike. Creature health is the game's own. The party's numbers and
+   the hit and damage rules are stand-ins until the game's character records are read. */
+const MELEE=1.05;
+/* the default party, as the game sets it up (MAIN.EXE): statistics Strength, Dexterity, Intelligence, Willpower, Health; health points
+   start at the Health score and mana at Intelligence (rule book page 22-23). weapon: the character's best weapon skill (raw skill
+   values, which skill is which is still being matched to the rule book). */
+const PARTY0=[
+ {name:'Gonchar',race:'jurak',cls:'fighter',st:[21,15,11,10,17],weapon:50},
+ {name:'Delias',race:'human',cls:'healer',st:[15,14,15,17,13],weapon:20},
+ {name:'Fylo',race:'goreaux',cls:'wizard',st:[10,19,20,13,12],weapon:12},
+ {name:'Turoc Luckrider',race:'faerkin',cls:'thief',st:[10,19,13,15,17],weapon:25}];
+const STATN=['Strength','Dexterity','Intelligence','Willpower','Health'];
+let party=PARTY0.map(m=>Object.assign({hp:m.st[4],max:m.st[4],mp:m.st[2],mmax:m.st[2],def:false},m)),fight=null,expTotal=0,fleeUntil=0;
+/* the rule book's rules: a combat skill works at its points, or at the character's Dexterity if that is higher; another attack for
+   every 150 points; Strength adds damage. How a hit is weighed against the opponent is a stand-in until read from the game. */
+const skillOf=m=>Math.max(m.weapon,m.st[1]),attacksOf=m=>1+Math.floor(m.weapon/150),dmgOf=m=>roll(1,6)+Math.max(0,Math.floor((m.st[0]-12)/3));
+const roll=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function drawParty(){const el=$('party');el.innerHTML='';for(const [i,m] of party.entries()){const d=document.createElement('div');d.className='pm'+(fight&&fight.who===i?' on':'')+(m.hp<=0?' down':'');
+  d.innerHTML='<b></b><div class="hp"><i></i></div><div class="mp"><i></i></div><span></span>';d.querySelector('b').textContent=m.name.split(' ')[0];d.querySelector('i').style.width=Math.max(0,100*m.hp/m.max)+'%';d.querySelectorAll('i')[1].style.width=Math.max(0,100*m.mp/m.mmax)+'%';d.querySelector('span').textContent='HP '+m.hp+'/'+m.max+' · MP '+m.mp+'/'+m.mmax;d.onclick=()=>showChar(i);el.appendChild(d);}}
+function showChar(i){const m=party[i],c=$('char');c.querySelector('h3').textContent=m.name;c.querySelector('.sub').textContent=m.race+' '+m.cls;
+ c.querySelector('.st').innerHTML=m.st.map((v,k)=>'<div><span>'+STATN[k]+'</span><b>'+v+'</b></div>').join('')+'<div><span>Health points</span><b>'+m.hp+' / '+m.max+'</b></div><div><span>Mana points</span><b>'+m.mp+' / '+m.mmax+'</b></div><div><span>Weapon skill</span><b>'+skillOf(m)+'%</b></div><div><span>Party experience</span><b>'+expTotal+'</b></div>';
+ c.style.display='block';}
+function foesNear(r){return foes.filter(f=>f.state==='chase'&&Math.hypot(P.x-f.x,P.y-f.y)<=r);}
+function startFight(){if(fight||busy||fallen||performance.now()<fleeUntil)return;const near=foesNear(MELEE+.3);if(!near.length)return;
+ fight={who:-1,round:1};for(const m of party)m.def=false;log('⚔ combat with '+near.map(f=>f.name).join(', '));if(document.exitPointerLock)document.exitPointerLock();for(const k in keys)keys[k]=false;nextTurn();}
+function target(){const near=foesNear(MELEE+.5).sort((a,b)=>Math.hypot(P.x-a.x,P.y-a.y)-Math.hypot(P.x-b.x,P.y-b.y));return near[0]||null;}
+function nextTurn(){if(!fight)return;const t=target();if(!t){endFight('The way is clear.');return;}
+ do{fight.who++;}while(fight.who<party.length&&party[fight.who].hp<=0);
+ if(fight.who>=party.length){foesStrike();return;}
+ const m=party[fight.who];$('cbt').style.display='block';$('cbtwho').textContent=m.name+"'s turn";$('cbtfoe').textContent=t.name+' · health '+Math.max(0,t.hp)+' / '+t.max;drawParty();}
+function act(what){if(!fight||fight.who<0||fight.who>=party.length)return;const m=party[fight.who],t=target();if(!t){endFight('The way is clear.');return;}m.def=false;
+ if(what==='attack'){t.heading=Math.atan2(P.x-t.x,P.y-t.y);const who=m.name.split(' ')[0];let hits=0,total=0;
+  for(let k=0;k<attacksOf(m)&&t.hp>0;k++)if(Math.random()*100<Math.min(95,30+skillOf(m))){const n=dmgOf(m);t.hp-=n;total+=n;hits++;}
+  if(hits){t.hurt=.25;say2(who+' hits the '+t.name+' for '+total+'.');if(t.hp<=0){t.state='dying';t.t=0;expTotal+=t.exp;say2('The '+t.name+' dies. +'+t.exp+' experience.');}}else say2(who+' misses.');}
+ else if(what==='defend'){m.def=true;say2(m.name.split(' ')[0]+' takes a guard.');}
+ else if(what==='flee'){if(Math.random()<.5){const t2=target();if(t2){const d=Math.hypot(P.x-t2.x,P.y-t2.y)||1;for(let i=0;i<6;i++)tryMove((P.x-t2.x)/d*.25,(P.y-t2.y)/d*.25);}fleeUntil=performance.now()+3500;endFight('The party flees!');return;}
+  say2('The party fails to get away.');fight.who=party.length;foesStrike();return;}
+ nextTurn();}
+function foesStrike(){if(!fight)return;$('cbt').style.display='none';const near=foesNear(MELEE+.5);let i=0;
+ const one=()=>{if(!fight)return;if(i>=near.length){fight.who=-1;fight.round++;if(party.every(m=>m.hp<=0)){partyFalls();return;}nextTurn();return;}
+  const f=near[i++];if(f.state!=='chase'){one();return;}const live=party.filter(m=>m.hp>0);if(!live.length){partyFalls();return;}const m=live[Math.floor(Math.random()*live.length)];
+  f.attack=.6;f.heading=Math.atan2(P.x-f.x,P.y-f.y);playSound(1001);
+  if(Math.random()*100<(m.def?35:60)-Math.max(0,m.st[1]-12)*2){const n=roll(1,Math.max(2,Math.round(1+f.max/25)));m.hp=Math.max(0,m.hp-n);say2('The '+f.name+' strikes '+m.name.split(' ')[0]+' for '+n+'.'+(m.hp<=0?' '+m.name.split(' ')[0]+' falls!':''));}
+  else say2('The '+f.name+' misses '+m.name.split(' ')[0]+'.');drawParty();setTimeout(one,650);};
+ one();}
+function endFight(msg){fight=null;$('cbt').style.display='none';say2(msg);drawParty();}
+let fallen=false;
+function partyFalls(){if(fallen)return;fallen=true;fight=null;$('cbt').style.display='none';say2('The party has fallen. They wake where they came in, restored.');
+ setTimeout(()=>{for(const m of party)m.hp=m.max;drawParty();const s=ENTRY[mapNo]||[32,32,0];loadMap(mapNo,s[0]+.5,s[1]+.5,angOf(s[2]),true);fallen=false;fleeUntil=performance.now()+3000;},1800);}
+function say2(t){log('  '+t);const e=$('cbtlog');e.textContent=t;e.style.display='block';clearTimeout(say2.t);say2.t=setTimeout(()=>e.style.display='none',2600);}
+function hurtParty(n,why){for(const m of party)if(m.hp>0)m.hp=Math.max(0,m.hp-roll(1,n));drawParty();say2(why);if(party.every(m=>m.hp<=0))partyFalls();}
+/* ---------- doors: panels on a square's north or west edge that slide up into the ceiling ----------
+   The game's rules (from its door loop): shut, opening, open, closing; a locked door stays shut; a door the party opens shuts
+   itself again after 200 ticks. Which edge a door stands on is in its flags in a way not read yet, so it is worked out from the map:
+   the edge with floor on both sides and walls lined up beside it. Doors opened by scripts stay open (the game's "stay open" flag
+   is not read yet either). */
+let doorObjs=[],doorGroup=null;
+const dkey=(x,y)=>y*256+x;
+function buildDoors(){if(doorGroup){scene.remove(doorGroup);doorGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
+ doorGroup=new THREE.Group();scene.add(doorGroup);doorObjs=[];const L=M.L,F=(x,y)=>x>=0&&y>=0&&x<W&&y<W&&L.fZ[id(x,y)]>0,H=(p,x,y)=>x>=0&&y>=0&&x<W&&y<W&&L[p+'H'][id(x,y)]>0;
+ for(const t of T.readThings(M.chunks,glb)){if(!t.door)continue;const X=Math.floor(t.x),Yq=Math.floor(t.y),tex=wallTex(t.front);if(!tex||X<0||Yq<0||X>=W||Yq>=W)continue;
+  const sn=(F(X,Yq-1)&&F(X,Yq)?2:0)+H('n',X-1,Yq)+H('n',X+1,Yq)+H('n',X,Yq),sw=(F(X-1,Yq)&&F(X,Yq)?2:0)+H('w',X,Yq-1)+H('w',X,Yq+1)+H('w',X,Yq);
+  const edge=sw>sn?'w':'n',h=tex.userData.h,g=new THREE.Group(),back=t.back>0&&wallTex(t.back)||tex,cl=thingLight(X+.5,Yq+.5);
+  const a=edge==='n'?[X,Yq]:[X,Yq+1],b=edge==='n'?[X+1,Yq]:[X,Yq],z0=Y(t.z),z1=Y(t.z+h);
+  /* a door slides up into the ceiling: nothing above the lower of the two ceilings beside it shows */
+  const cz=[id(X,Yq),edge==='n'?id(X,Math.max(0,Yq-1)):id(Math.max(0,X-1),Yq)].map(i=>L.cZ[i]).filter(v=>v&&v<4000);
+  {const wi=id(X,Yq),wz=L[edge+'Z'][wi];if(L[edge+'H'][wi]>0&&wz>=t.z+h/2)cz.push(wz);}   /* or the wall above the doorway, in the same place as the door */
+  const clip=cz.length?[new THREE.Plane(new THREE.Vector3(0,-1,0),Y(Math.min(...cz)))]:null;
+  for(const [tx,flip] of [[tex,false],[back,true]]){let pts=[[a[0],z0,a[1]],[b[0],z0,b[1]],[b[0],z1,b[1]],[a[0],z1,a[1]]];if(flip)pts=[pts[1],pts[0],pts[3],pts[2]];
+   const geo=new THREE.BufferGeometry(),pp=[],uu=[],uv=[[0,0],[1,0],[1,1],[0,1]];for(const i of [0,1,2,0,2,3]){pp.push(...pts[i]);uu.push(...uv[i]);}
+   geo.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uu,2));
+   g.add(new THREE.Mesh(geo,litMat(new THREE.MeshBasicMaterial({map:tx,alphaTest:.5,clippingPlanes:clip}),cl)));}
+  const d={x:X,y:Yq,edge,z:t.z,h,mesh:g,p:0,flags:t.flags,key:dkey(X,Yq)};doorGroup.add(g);doorObjs.push(d);}}
+const doorState=d=>doors[d.key]||(doors[d.key]={s:0});
+const doorOn=(p,x,y)=>doorObjs.find(d=>d.edge===p&&d.x===x&&d.y===y);
+function partyInDoorway(d){const R=RAD+.05;return d.edge==='n'?Math.abs(P.y-d.y)<R&&P.x>d.x-R&&P.x<d.x+1+R:Math.abs(P.x-d.x)<R&&P.y>d.y-R&&P.y<d.y+1+R;}
+function stepDoors(dt){for(const d of doorObjs){const st=doorState(d),to=st.s===3?1:0;if(to===0&&d.p>0&&partyInDoorway(d))continue;   /* a closing door waits for the party to step through */
+ if(d.p!==to){d.p=to>d.p?Math.min(1,d.p+dt*1.8):Math.max(0,d.p-dt*1.8);d.mesh.position.y=Y(d.h*d.p);}}}
+function useDoor(d){const st=doorState(d);if(st.s===3){if(partyInDoorway(d))return;playSound(1117);st.s=0;st.hand=false;log('  you shut the door at '+d.x+','+d.y);return;}
+ if(st.locked){toast('The door is locked.');log('  door '+d.x+','+d.y+' is locked');return;}playSound(1117);st.s=3;st.hand=true;st.at=ltick;log('  you open the door at '+d.x+','+d.y);}
 function cubeAt(x,y,c,pad){pad=pad||0;return x>=c.x-pad&&x<=c.x+c.sx+pad&&y>=c.y-pad&&y<=c.y+c.sy+pad;}
 /* ---------- walking ---------- */
 const P={x:32.5,y:32.5,z:0,yaw:0,pitch:0,sq:''};const EYE=48,STEP=40,RAD=.22;
@@ -137,26 +351,42 @@ function blockOk(nx,ny){let now=0,next=0;const ids=new Set();for(const k of cube
  if(next===0)return true;if(now===0)return false;if(next<now-1e-6)return true;
  let cx=0,cy=0,n=0;for(const k of cubes)if(ids.has(k.id)){cx+=k.x+k.sx/2;cy+=k.y+k.sy/2;n++;}cx/=n;cy/=n;return Math.hypot(nx-cx,ny-cy)>Math.hypot(P.x-cx,P.y-cy)+1e-6;}
 function inBlock(k,x,y){return k.zNow<P.z+EYE+8&&k.zNow+k.h>P.z+STEP&&BODY.some(([ox,oy])=>cubeAt(x+ox,y+oy,k));}
-function wallBetween(x0,y0,x1,y1){/* a wall on the edge crossed blocks if it reaches from below the knees to above the feet */const L=M.L;let e=null;
+function wallBetween(x0,y0,x1,y1,pz){/* a wall on the edge crossed blocks if it reaches from below the knees to above the feet */const L=M.L;let e=null;const Pz=pz===undefined?P.z:pz;
  if(x1>x0)e=['w',x1,y0];else if(x1<x0)e=['w',x0,y0];else if(y1>y0)e=['n',x0,y1];else if(y1<y0)e=['n',x0,y0];if(!e)return false;
- const [p,ex,ey]=e;if(ex<0||ey<0||ex>=W||ey>=W)return true;const i=id(ex,ey),h=L[p+'H'][i],z=L[p+'Z'][i];return h>0&&z<P.z+STEP&&z+h>P.z+8;}
+ const [p,ex,ey]=e;if(ex<0||ey<0||ex>=W||ey>=W)return true;const dr=doorOn(p,ex,ey);if(dr&&dr.p<.7&&dr.z<Pz+STEP&&dr.z+dr.h>Pz+8)return true;
+ const i=id(ex,ey),h=L[p+'H'][i],z=L[p+'Z'][i];return h>0&&z<Pz+STEP&&z+h>Pz+8;}
 function tryMove(dx,dy){for(const [mx,my] of [[dx,dy],[dx,0],[0,dy]]){if(!mx&&!my)continue;const nx=P.x+mx,ny=P.y+my;
   const ok=BODY.every(([ox,oy])=>{const ax=Math.floor(P.x+ox),ay=Math.floor(P.y+oy),bx=Math.floor(nx+ox),by=Math.floor(ny+oy);
    if(ax!==bx&&wallBetween(ax,ay,bx,ay))return false;if(ay!==by&&wallBetween(bx,ay,bx,by))return false;const f=floorAt(nx+ox,ny+oy);if(f===null||f>P.z+STEP)return false;
    return true;})&&blockOk(nx,ny);   /* blocks: no walking in; if already overlapping one, only moves that get you further out */
   if(ok){P.x=nx;P.y=ny;return true;}}return false;}
-const keys={};addEventListener('keydown',e=>{if(busy)return;keys[e.code]=true;if(e.code==='KeyE'||e.code==='Space'){e.preventDefault();useHere();}if(e.code==='KeyL')toggleLog();});
+const keys={};addEventListener('keydown',e=>{if(busy)return;keys[e.code]=true;if(e.code==='KeyE'||e.code==='Space'){e.preventDefault();useHere();}if(e.code==='KeyL')toggleLog();if(e.code==='KeyB')cycleLight();if(e.code==='KeyM')setSound(!sndOn);});
 addEventListener('keyup',e=>keys[e.code]=false);
 renderer.domElement.addEventListener('click',()=>{if(!busy&&renderer.domElement.requestPointerLock)renderer.domElement.requestPointerLock();});
 addEventListener('mousemove',e=>{if(document.pointerLockElement!==renderer.domElement)return;P.yaw-=e.movementX*.0025;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-e.movementY*.0025));});
 for(const b of document.querySelectorAll('#touch button[data-k]')){const k=b.dataset.k;b.addEventListener('touchstart',e=>{e.preventDefault();keys[k]=true;});b.addEventListener('touchend',()=>keys[k]=false);b.addEventListener('touchcancel',()=>keys[k]=false);}
 $('use').onclick=()=>useHere();
+$('char').querySelector('.x').onclick=()=>{$('char').style.display='none';};
+addEventListener('keydown',e=>{if(e.code==='Escape'&&$('char').style.display==='block'){e.preventDefault();$('char').style.display='none';}});
+for(const b of document.querySelectorAll('#cbt button'))b.onclick=()=>{act(b.dataset.a);b.blur();};
+addEventListener('keydown',e=>{if(!fight||$('cbt').style.display!=='block')return;const a={Digit1:'attack',Digit2:'defend',Digit3:'flee'}[e.code];if(a){e.preventDefault();act(a);}});
+function cycleLight(){setLight(LIGHTS[(LIGHTS.indexOf(lightMode)+1)%LIGHTS.length]);toast('Light: '+{game:'the game\'s own, shade by shade',smooth:'the game\'s own, smoothed',bright:'bright, no darkness'}[lightMode]);}
+/* game controllers (Bluetooth or USB) and key changes: see input/pad.js */
+RabPad.setup({game:'thunderscape',title:'Thunderscape',menus:['#cbt','#msg','#char'],touch:{sel:'#touch',display:'flex'},active:()=>!!M,
+ actions:[{id:'fwd',label:'Move forward',key:'KeyW',pad:['a1-','b12']},{id:'back2',label:'Move back',key:'KeyS',pad:['a1+','b13']},
+ {id:'left',label:'Step left',key:'KeyA',pad:['a0-']},{id:'right',label:'Step right',key:'KeyD',pad:['a0+']},
+ {id:'turnL',label:'Turn left',key:'ArrowLeft',pad:['b14']},{id:'turnR',label:'Turn right',key:'ArrowRight',pad:['b15']},
+ {id:'run',label:'Run',key:'ShiftLeft',pad:['b10','b4']},{id:'use',label:'Use',key:'KeyE',pad:['b0']},
+ {id:'light',label:'Change the light',key:'KeyB',pad:['b3']},{id:'log',label:'Trigger log',key:'KeyL',pad:['b11']},{id:'sound',label:'Sound on or off',key:'KeyM'}],
+ look:(dx,dy)=>{if(busy)return true;P.yaw-=dx;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-dy));return true;}});
+$('padbtn').onclick=()=>{RabPad.openSetup();$('padbtn').blur();};
+$('lightbtn').onclick=()=>{cycleLight();$('lightbtn').blur();};setLight(lightMode);
 let drag=null;renderer.domElement.addEventListener('touchstart',e=>{const t=e.changedTouches[0];drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
 renderer.domElement.addEventListener('touchmove',e=>{if(!drag)return;const t=[...e.touches].find(t=>t.identifier===drag[2]);if(!t)return;P.yaw-=(t.clientX-drag[0])*.005;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-(t.clientY-drag[1])*.005));drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
 /* ---------- maps ---------- */
 async function loadMap(no,x,y,yaw,pickSpot,z){const name=T.MAPS[no-1];$('status').textContent='Loading '+name+'...';
  const b=await src(name+'.MAP');if(!b){toast('Map '+name+' is not on this CD.');$('status').textContent=T.MAPS[mapNo-1]+' · '+trig.length+' scripts';$('mapsel').value=mapNo;return;}
- M=T.readMap(b);mapNo=no;trig=T.readTriggers(M.chunks.TRIG.data);texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();gen++;doors={};build();buildCubes();$('mapsel').value=no;
+ M=T.readMap(b);mapNo=no;trig=T.readTriggers(M.chunks.TRIG.data);texts=M.chunks.TTXT?T.readTexts(M.chunks.TTXT.data):new Map();gen++;stopAllSound();if(monGroup){scene.remove(monGroup);monGroup.traverse(o=>{if(o.material)o.material.dispose();});}monGroup=new THREE.Group();scene.add(monGroup);spawned=0;fight=null;if($('cbt'))$('cbt').style.display='none';doors={};LG.fill(0);lgs=[];currents=new Map();slides=[];wade=0;build();buildCubes();buildDoors();buildFoes();P.fallFrom=undefined;$('mapsel').value=no;
  if(pickSpot&&!roomy(Math.floor(y)*64+Math.floor(x))){/* no floor here: start on the nearest square with one */let best=null,bd=1e9;for(let i=0;i<4096;i++)if(M.L.fZ[i]&&roomy(i)){const d=Math.hypot((i&63)+.5-x,(i>>6)+.5-y);if(d<bd){bd=d;best=i;}}if(best!==null){x=(best&63)+.5;y=(best>>6)+.5;}}
  P.x=x;P.y=y;P.yaw=yaw;P.z=z===undefined?(M.L.fZ[id(Math.floor(x)&63,Math.floor(y)&63)]||0):z;P.z=floorAt(x,y)??P.z;P.sq='';$('status').textContent=name+' · '+trig.length+' scripts';log('— '+name+' —');}
 function roomy(i){const x=i&63,y=i>>6,z=M.L.fZ[i];if(x<1||y<1||x>62||y>62)return false;
@@ -205,13 +435,32 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    case 19:case 20:{const d=doors[a[0]]||(doors[a[0]]={s:0});if(d.locked&&e.type===19){log('  door '+cell(a[0])+' is locked');break;}d.s=e.type===19?3:0;log('  door '+cell(a[0])+(d.s?' opens':' shuts'));break;}
    case 21:case 22:{const d=doors[a[0]]||(doors[a[0]]={s:0});d.locked=e.type===21;log('  door '+cell(a[0])+(d.locked?' locked':' unlocked'));break;}
    case 10:{const [x,y,z]=a;if(x<64&&y<64){M.L.fZ[y*64+x]=z;worldDirty=true;log('  floor '+x+','+y+' to '+z);}break;}
+   case 72:{const dir=a[0]&7,str=a[2]<32768?a[2]:a[2]-65536,x=varArg(a[3]),y=varArg(a[4]),[dx,dy]=DIRS[dir];   /* 72 dir repeat strength x y: a current or a shove */
+    if(a[1]>0)currents.set(x+','+y,{dx,dy,n:str});else if(!busy)tryMove(dx*str/64,dy*str/64);
+    log('  '+(a[1]>0?'current':'shove')+' '+['north','north-east','east','south-east','south','south-west','west','north-west'][dir]+' '+str+(a[1]>0?' on '+x+','+y:''));break;}
+   case 67:{wade=Math.max(0,50-(a[1]&255));log('  in water: eye '+(a[1]&255)+' above the surface');break;}   /* 67 ? eye: how high the party's eyes stay (50 is normal, smaller is deeper); the first number is not known yet */
+   case 66:wade=0;log('  out of the water');break;
+   case 70:{const x=a[0]&255,y=a[0]>>8,n=a[1]&255,p=n===1?'u':n===2?'t':null;   /* 70 square layer: remove a slab face (1 underside, 2 top): weak floors and pit traps */
+    if(p&&x<64&&y<64){const i=id(x,y);M.L[p+'Pic'][i]=0;M.L[p+'Z'][i]=0;worldDirty=true;log('  '+(n===1?'slab underside':'slab top')+' at '+x+','+y+' gone');}else log('  (not done yet) layer '+n+' at '+x+','+y);break;}
+   case 11:{const x=varArg(a[0]),y=varArg(a[1]),p=(a[2]&255)===1?'n':'w';   /* 11 x y edge front back bottom: put a wall there (its height is the picture's) */
+    if(x<64&&y<64){const i=id(x,y),t=wallTex(a[3]||a[4]);M.L[p+'A'][i]=a[3];M.L[p+'B'][i]=a[4];M.L[p+'Z'][i]=a[5];M.L[p+'H'][i]=t?t.userData.h:96;M.L[p+'Off'][i]=0;worldDirty=true;
+     log('  wall '+x+','+y+' '+(p==='n'?'north':'west')+' becomes picture '+a[3]+(a[4]!==a[3]?'/'+a[4]:''));}break;}
+   case 2:{const d=doors[a[0]]||(doors[a[0]]={s:0});if(d.s===0&&d.locked){log('  door '+cell(a[0])+' is locked');break;}d.s=d.s?0:3;log('  door '+cell(a[0])+(d.s?' opens':' shuts'));break;}   /* 2 square: work the door */
+   case 3:{const d=doors[a[0]]||(doors[a[0]]={s:0});d.locked=!d.locked;log('  door '+cell(a[0])+(d.locked?' locked':' unlocked'));break;}   /* 3 square: lock or unlock it */
+   case 9:{const d=a[2]<32768?a[2]:a[2]-65536;if(slideWall(a[0],a[1],d,a[3],a[4]))log('  wall '+a[0]+','+a[1]+' '+(a[3]===1?'north':'west')+' slides '+(d>0?'up ':'down ')+Math.abs(d)+(a[4]?'':' at once'));break;}   /* 9 x y distance edge speed */
+   case 12:{const x=a[0]&255,y=a[0]>>8,p=(a[1]&255)===1?'n':'w';if(x<64&&y<64){M.L[p+'H'][id(x,y)]=0;worldDirty=true;log('  wall '+x+','+y+' '+(p==='n'?'north':'west')+' removed');}break;}   /* 12 square edge */
+   case 82:{const n=varArg(a[0]),pic=a[1];let k=0;   /* 82 block picture: the block's sides showing this picture switch to the next one, and back */
+    for(const c of cubes)if(c.id===n){let ch=false;c.sides=c.sides.map(v=>v===pic?(ch=true,pic+1):v===pic+1?(ch=true,pic):v);if(ch){redrawCube(c);k++;}}
+    log('  block '+n+' picture '+pic+(k?' switched':' (no change)'));break;}
+   case 28:{const g=setGroup(a);log('  light group '+g+': '+['steady','blink','pulse','random blink','flicker','steady'][lgs[g].type]+' '+lgs[g].lo+' to '+lgs[g].hi);break;}
    case 1:await new Promise(r=>setTimeout(r,Math.min(2000,a[0]*14)));break;   /* a short wait */
-   case 78:{const txt=slug(a[0]);if(txt){await say(txt);log('  speaks line '+a[0]);}break;}
+   case 78:{sayVoice(a[0]);const txt=slug(a[0]);if(txt){await say(txt);log('  speaks line '+a[0]);}break;}
    case 94:case 13:{if(pending){const k=await ask();if(k<0||gen!==g)return;pc=k+1;}break;}
    case 14:{if(a[0]>=32768){const v=vars[65536-a[0]]||0,k=jump(v);if(k>=0)pc=k+1;break;}const k=jump(a[0]);if(k<0)return;pc=k+1;break;}   /* 14 -v: go to the mark numbered by flag v, or carry on */
    case 80:break;
    case 81:{const L=labelOf(a[0]);if(L&&depth<6){log('  runs shared script "'+L.t.name+'"');await runEvents(L.t,L.i+1,depth+1,bud);}else log('  shared script '+a[0]+' not found');break;}
-   case 50:vars[a[0]]=a[1];log('  set '+a[0]+' = '+a[1]);break;
+   case 50:{const v=a[2]===1?(vars[a[1]]||0):a[1];if(a[0]>0&&a[0]<251){vars[a[0]]=v;log('  set '+a[0]+' = '+v);}break;}   /* 50 flag value [1 = take the value of flag "value"] */
+   case 73:case 74:{const n=a[0];if(n>0&&n<251){vars[n]=((vars[n]||0)+(e.type===73?1:-1))<<16>>16;log('  flag '+n+(e.type===73?' + 1':' - 1')+' = '+vars[n]);}break;}
    case 25:{const x=a[0]+.5,y=a[1]+.5,map=a[3],ang=a[4];log('  move to '+a[0]+','+a[1]+(map?' on map '+map:''));
     if(map&&map!==mapNo){await loadMap(map,x,y,angOf(ang),false,a[2]);return;}if(ang<65535)P.yaw=angOf(ang);P.x=x;P.y=y;P.z=a[2];P.z=floorAt(x,y)??a[2];P.sq=Math.floor(x)+','+Math.floor(y);break;}
    case 53:toast('You find '+a[0]+' gold.');log('  gold +'+a[0]);break;
@@ -219,12 +468,15 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    case 62:log('  experience +'+a[0]);break;
    case 83:toast('A companion joins the party.');log('  joins the party: '+a[0]);break;
    case 84:toast('A companion leaves the party.');log('  leaves the party: '+a[0]);break;
-   case 29:case 86:case 68:break;   /* sounds and screen refreshes: not needed yet */
+   case 15:{const type=varArg(a[0]),x=a[1]&255,y=a[1]>>8,nm=x<64&&y<64?spawnMonster(type,x,y,a[2]):null;log('  '+(nm?nm+' appears at '+x+','+y:'creature '+type+' could not appear'+(spawned>=50?' (50 already)':'')));break;}   /* 15 type square height ... */
+   case 29:playSound(a[0]);log('  sound '+a[0]);break;   /* 29 n: play SOUND/n.MEL */
+   case 86:stopSound(a[0]);log('  sound '+a[0]+' stops');break;   /* 86 n: stop a looping sound */
+   case 68:break;   /* screen refresh: not needed */
    default:log('  (not done yet) event '+e.type+' ['+a.filter((v,i)=>v||i<2).slice(0,6).join(',')+']');}}
  if(pending&&gen===g&&depth<20){const k=await ask();if(k>=0&&gen===g)await runEvents(t,k+1,depth+1,bud);}}
 async function runScript(t,how){const ok=t.conds.map(c=>condOk(c,how));if(ok.some(v=>v===false))return false;
  if(ok.some(v=>v===null)){if(how==='enter')log('  skipped "'+t.name+'": waits on condition '+t.conds.filter((c,i)=>ok[i]===null).map(c=>c.type).join(','));return false;}
- if(!t.conds.length&&how!=='use')return false;
+ if(!t.conds.length&&how!=='use'&&how!=='enter')return false;   /* no conditions: runs when the party steps on the square or uses it (currents, wading, pits, teleports) */
  log('▶ '+t.name+' ('+t.x+','+t.y+')');await runEvents(t,0,0);return true;}
 async function runAt(x,y,how,blocksOnly){if(busy)return;const here=trig.filter(t=>t.x===x&&t.y===y&&!t.events.some(e=>e.type===80)&&(!blocksOnly||t.conds.some(c=>c.type===37&&c.a[0]))),g=gen;for(const t of here){if(busy||gen!==g)break;await runScript(t,how);}}
 function useHere(){/* use the block you face, the square you stand on, then the one in front */const sx=Math.floor(P.x),sy=Math.floor(P.y);
@@ -232,22 +484,70 @@ function useHere(){/* use the block you face, the square you stand on, then the 
  let hit=null;for(const k of cubes){if(k.zNow>eye+40||k.zNow+k.h<P.z-4)continue;if(cubeAt(P.x,P.y,k)&&k.zNow+k.h<=P.z+STEP)continue;   /* not what you stand on */
   for(let d=.1;d<=1.4;d+=.05)if(cubeAt(P.x+dx*d,P.y+dy*d,k,.08)){if(d<best){best=d;usedCube=k.id;hit=[Math.floor(P.x+dx*d),Math.floor(P.y+dy*d)];}break;}}
  if(usedCube!==null)log('  you use block '+usedCube);
+ {const fx=Math.floor(P.x+dx*.8),fy=Math.floor(P.y+dy*.8);let dr=null;   /* a door on the edge in front of you */
+  if(fx!==sx)dr=doorOn('w',Math.max(sx,fx),sy);if(!dr&&fy!==sy)dr=doorOn('n',sx,Math.max(sy,fy));
+  if(!dr){const ox=P.x-sx,oy=P.y-sy;if(dy<-.5&&oy<.5)dr=doorOn('n',sx,sy);else if(dy>.5&&oy>.5)dr=doorOn('n',sx,sy+1);else if(dx<-.5&&ox<.5)dr=doorOn('w',sx,sy);else if(dx>.5&&ox>.5)dr=doorOn('w',sx+1,sy);}
+  if(dr&&usedCube===null)useDoor(dr);}
  const fx=Math.floor(P.x-Math.sin(P.yaw)*.8),fy=Math.floor(P.y-Math.cos(P.yaw)*.8);const g=gen,sqs=[[sx,sy]];if(fx!==sx||fy!==sy)sqs.push([fx,fy]);if(hit&&!sqs.some(q=>q[0]===hit[0]&&q[1]===hit[1]))sqs.push(hit);
  (async()=>{for(let i=0;i<sqs.length;i++){if(gen!==g)return;await runAt(sqs[i][0],sqs[i][1],'use',i===2);}})();}
+/* ---------- sound: SOUND/<n>.MEL effects (script event 29 plays, 86 stops) and VOICE/<n>.RAW spoken lines (event 78) ----------
+   .MEL: 24-byte header, then 8-bit unsigned sound. Header words: 0, rate (or -1: a random rate between the 3rd and 2nd words, so a
+   repeated sound varies), the two rates, 1 (play once) or -1 (loop until stopped), a volume change. .RAW: 8-bit unsigned at 22050 a second (line lengths fit natural speech at that rate).
+   Spoken lines queue up and play one after another, as in the game. */
+let actx=null,sndOn=(()=>{try{return localStorage.getItem('thunder-sound')!=='off';}catch(e){return true;}})();
+const sndCache=new Map(),loops=new Map(),voiceQ=[];let voicePlaying=null,master=null;
+function audio(){if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)();master=actx.createGain();master.gain.value=sndOn?.8:0;master.connect(actx.destination);}catch(e){return null;}}
+ if(actx.state==='suspended')actx.resume();return actx;}
+addEventListener('pointerdown',()=>audio(),{once:true});addEventListener('keydown',()=>audio(),{once:true});
+function pcm(b,off,rate){const ac=audio();if(!ac||b.length<=off)return null;const n=b.length-off,buf=ac.createBuffer(1,n,Math.max(3000,Math.min(48000,rate))),d=buf.getChannelData(0);
+ for(let i=0;i<n;i++)d[i]=(b[off+i]-128)/128;return buf;}
+async function melOf(id){if(!sndCache.has(id))sndCache.set(id,(async()=>{const b=sndSrc&&await sndSrc(id);if(!b||b.length<25)return null;
+  const h=k=>(b[k]|b[k+1]<<8|b[k+2]<<16|b[k+3]<<24);return {b,rate:h(4),hi:h(8),lo:h(12),loop:h(16)===-1,vol:h(20)};})());return sndCache.get(id);}
+async function playSound(id){if(!sndOn&&!loops.has(id))return;const m=await melOf(id);const ac=audio();if(!m||!ac)return;
+ const rate=m.rate>0?m.rate:m.lo+Math.random()*Math.max(0,m.hi-m.lo),buf=pcm(m.b,24,rate);if(!buf)return;
+ const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf;s.loop=m.loop;g.gain.value=Math.max(.1,Math.min(1.2,1+m.vol/64));s.connect(g);g.connect(master);s.start();
+ if(m.loop){stopSound(id);loops.set(id,s);}}
+function stopSound(id){const s=loops.get(id);if(s){try{s.stop();}catch(e){}loops.delete(id);}}
+function stopAllSound(){for(const id of [...loops.keys()])stopSound(id);voiceQ.length=0;if(voicePlaying){try{voicePlaying.stop();}catch(e){}voicePlaying=null;}}
+async function sayVoice(n){voiceQ.push(n);if(!voicePlaying)nextVoice();}
+async function nextVoice(){const n=voiceQ.shift();if(n===undefined){voicePlaying=null;return;}const ac=audio();
+ const b=ac&&sndOn&&src&&await src('VOICE/'+n+'.RAW');const buf=b&&pcm(b,0,22050);if(!buf){voicePlaying=null;if(voiceQ.length)nextVoice();return;}
+ const s=ac.createBufferSource();s.buffer=buf;s.connect(master);s.onended=()=>{if(voicePlaying===s){voicePlaying=null;nextVoice();}};voicePlaying=s;s.start();}
+function setSound(on){sndOn=on;try{localStorage.setItem('thunder-sound',on?'on':'off');}catch(e){}if(master)master.gain.value=on?.8:0;$('sndbtn').textContent='Sound: '+(on?'on':'off');if(!on){voiceQ.length=0;}}
+/* ---------- effects that run every game tick: currents and sliding walls ---------- */
+let currents=new Map(),slides=[],wade=0,slideRedraw=0,slideAt=0;
+const DIRS=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];   /* event 72 directions: 0 north, then round clockwise */
+const varArg=v=>v>=32768?(vars[65536-v]||0):v;   /* a negative number in a script means "the value of flag n" */
+function gameTick(){if(!M)return;
+ for(const d of doorObjs){const st=doors[d.key];if(st&&st.s===3&&st.hand&&d.p>=1&&ltick-st.at>200&&!partyInDoorway(d)){st.s=0;st.hand=false;playSound(1117);}}
+ /* a current pushes the party for as long as they stay on its square (the game drops it the moment they step off) */
+ const sq=Math.floor(P.x)+','+Math.floor(P.y);
+ for(const [k,c] of currents){if(k!==sq){currents.delete(k);continue;}if(!busy)tryMove(c.dx*c.n/64,c.dy*c.n/64);}
+ /* sliding walls: 4 height units per step, a step every "speed" ticks */
+ for(let i=slides.length-1;i>=0;i--){const s=slides[i];if(++s.t<s.every)continue;s.t=0;const st=Math.sign(s.left)*Math.min(4,Math.abs(s.left));
+  M.L[s.p+'Z'][s.i]+=st;s.left-=st;slideRedraw=1;if(!s.left)slides.splice(i,1);}}
+function slideWall(x,y,d,edge,speed){if(x>63||y>63)return false;const p=edge===1?'n':'w',i=id(x,y);
+ if(!speed){M.L[p+'Z'][i]+=d;worldDirty=true;}else slides.push({p,i,left:d,every:Math.max(1,speed-1),t:0});return true;}
 /* ---------- loop ---------- */
 let last=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||0);last=t;if(!M){renderer.render(scene,camera);return;}
- if(!busy){const sp=(keys.ShiftLeft?4:2.4)*dt;let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f++;if(keys.KeyS||keys.ArrowDown)f--;if(keys.KeyA)s--;if(keys.KeyD)s++;
+ if(!busy&&!fight){const sp=(keys.ShiftLeft?4:2.4)*dt;let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f++;if(keys.KeyS||keys.ArrowDown)f--;if(keys.KeyA)s--;if(keys.KeyD)s++;
   if(keys.ArrowLeft||keys.KeyQ)P.yaw+=2.2*dt;if(keys.ArrowRight)P.yaw-=2.2*dt;
   if(f||s){const sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);tryMove((-sn*f+cs*s)*sp,(-cs*f-sn*s)*sp);}
   const sq=Math.floor(P.x)+','+Math.floor(P.y);if(sq!==P.sq){P.sq=sq;runAt(Math.floor(P.x),Math.floor(P.y),'enter');}}
+ lacc+=dt*TPS;while(lacc>=1){lacc--;lightTick();gameTick();}
+ if(slideRedraw&&t-slideAt>90){worldDirty=true;slideRedraw=0;slideAt=t;}   /* sliding walls redraw about 10 times a second; the last step always shows */
+ stepDoors(dt);stepFoes(dt);
  if(worldDirty){worldDirty=false;build();}
  for(const k of cubes){if(k.zNow===k.zTo&&k.x===k.xTo&&k.y===k.yTo)continue;
   const on=cubeAt(P.x,P.y,k)&&Math.abs(P.z-(k.zNow+k.h))<6,st=(k.speed||90)*dt,step=(v,to,s)=>Math.abs(to-v)<=s?to:v+Math.sign(to-v)*s;
   const z0=k.zNow,x0=k.x,y0=k.y;k.zNow=step(k.zNow,k.zTo,st);k.x=step(k.x,k.xTo,st/64);k.y=step(k.y,k.yTo,st/64);
   k.mesh.position.set(k.x-k.x0,Y(k.zNow),k.y-k.y0);
   if(on){P.z+=k.zNow-z0;const nx=P.x+k.x-x0,ny=P.y+k.y-y0;if(nx!==P.x||ny!==P.y){P.x=nx;P.y=ny;}}}   /* a lift or slide carries whoever stands on it */
- {const fl=floorAt(P.x,P.y);if(fl!==null)P.z+=(fl-P.z)*Math.min(1,dt*12);}
- camera.position.set(P.x,Y(P.z+EYE),P.y);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');renderer.render(scene,camera);}
+ {const fl=floorAt(P.x,P.y);if(fl!==null){if(fl<P.z-80&&P.fallFrom===undefined)P.fallFrom=P.z;P.z+=(fl-P.z)*Math.min(1,dt*12);
+  if(P.fallFrom!==undefined&&Math.abs(fl-P.z)<4){const drop=P.fallFrom-P.z;P.fallFrom=undefined;if(drop>120)hurtParty(Math.round(drop/40),'The party falls '+(drop>300?'a long way':'and lands hard')+'!');}}}
+ camera.position.set(P.x,Y(P.z+EYE-wade),P.y);camera.rotation.set(P.pitch,P.yaw,0,'YXZ');renderer.render(scene,camera);}
 requestAnimationFrame(frame);
-window.tlab={P,get M(){return M;},get trig(){return trig;},get texts(){return texts;},get vars(){return vars;},loadMap,take,runAt,useHere,floorAt,get busy(){return busy;},get cubes(){return cubes;},runEv:t=>runEvents(t,0,0)};
+drawParty();
+$('sndbtn').onclick=()=>{audio();setSound(!sndOn);$('sndbtn').blur();};setSound(sndOn);
+window.tlab={get foes(){return foes;},get party(){return party;},get fight(){return fight;},act,get expTotal(){return expTotal;},get monTypes(){return monTypes;},get spawned(){return spawned;},get monGroup(){return monGroup;},playSound,stopSound,get loops(){return loops;},get voiceQ(){return voiceQ;},get voicePlaying(){return voicePlaying;},get sndOn(){return sndOn;},window_actx:()=>actx,get doorObjs(){return doorObjs;},rebuild:()=>build(),get doors(){return doors;},get currents(){return currents;},get slides(){return slides;},get wade(){return wade;},setLight,get LG(){return LG;},get lgs(){return lgs;},P,get M(){return M;},get trig(){return trig;},get texts(){return texts;},get vars(){return vars;},loadMap,take,runAt,useHere,floorAt,get busy(){return busy;},get cubes(){return cubes;},runEv:t=>runEvents(t,0,0)};
 </script></body></html>
