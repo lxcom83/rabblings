@@ -45,9 +45,13 @@ function create(ctx){
   for(const f of foes){if(f.sp.userData.paid)continue;f.sp.userData.paid=true;exp+=f.st.exp||0;gold+=f.st.gold||0;}
   if(!exp&&!gold)return {exp,gold};P.exp=(P.exp||0)+exp;P.gold+=gold;const u=up();for(const m of u)m.exp=(m.exp||0)+Math.floor(exp/Math.max(1,u.length));
   return {exp,gold};}
- function hitMember(f,m,blocking){const dmg=foeHit(f,m,blocking);if(!dmg)return 0;m.hp=Math.max(0,m.hp-dmg);
+ const sfx=(n,v)=>{if(ctx.sound)ctx.sound(n,v);};
+ /* a blow that lands sounds heavier the bigger the weapon (pow1-5.voc); spells sound of their kind */
+ const SPELL_SFX=['pow1','spell001','fire','elecspel','splash3','hiss','photon'];
+ function powOf(m){const d=ctx.weaponDie?ctx.weaponDie(m):4;return 'pow'+Math.max(1,Math.min(5,Math.round((d||4)/2.4)));}
+ function hitMember(f,m,blocking){const dmg=foeHit(f,m,blocking);if(!dmg)return 0;m.hp=Math.max(0,m.hp-dmg);if(m.hp<=0)sfx('unnh');if(ctx.heroHurt)ctx.heroHurt(m,dmg);
   ctx.toast(f.name+' hits '+m.name+' for '+dmg+(m.hp<=0?' - '+m.name+' goes down!':''));return dmg;}
- function memberStrikes(m,f){const dmg=memberHit(m,f);if(!dmg){ctx.toast(m.name+' misses.');return;}
+ function memberStrikes(m,f){const dmg=memberHit(m,f);if(!dmg){sfx('miss');ctx.toast(m.name+' misses.');return;}sfx(powOf(m));
   ctx.hurtFoe(f,dmg,m.name+' hits',ctx.play());if(f.hp<=0&&style()!=='classic'){const r=reward([f]);if(r.exp||r.gold)ctx.toast('+'+r.exp+' experience'+(r.gold?', +'+r.gold+' gold':''));}}
 
  // ---------- where monsters are ----------
@@ -73,7 +77,7 @@ function create(ctx){
 
  // ---------- turning to face, and the marker that shows where a hit came from ----------
  let turn=null,lastFoe=null,facedAt=0;
- function face(sp){let y=yawTo(sp);if(ctx.stepping())y=Math.round(y/(Math.PI/2))*(Math.PI/2);   /* square by square: face the nearest of the four ways */
+ function face(sp){if(ctx.cancelStep)ctx.cancelStep();let y=yawTo(sp);if(ctx.stepping())y=Math.round(y/(Math.PI/2))*(Math.PI/2);   /* square by square: face the nearest of the four ways */
   const d=wrap(y-player.yaw);if(Math.abs(d)<0.02)return Promise.resolve();if(turn)turn.res();
   return new Promise(res=>{turn={y0:player.yaw,y1:player.yaw+d,t:0,d:Math.min(0.45,0.16+Math.abs(d)*0.1),res};});}
  /* called every frame by the page; true while the view is turning (moving waits) */
@@ -84,7 +88,7 @@ function create(ctx){
   if(el.animate)el.animate([{opacity:1},{opacity:1,offset:.35},{opacity:0}],{duration:1300});}
  /* a monster swings at the party */
  function attacked(sp){const out=!inView(sp);marker(sp);ctx.playAttack(sp);
-  if(out&&ctx.set('face')==='c'&&style()!=='classic'&&!M.turns&&now()-facedAt>1500){facedAt=now();face(sp);}}
+  if(out&&ctx.set('face')==='c'&&style()!=='classic'&&!M.turns&&now()-facedAt>1500&&!(ctx.moving&&ctx.moving())&&now()-(M.movedAt||0)>2500){facedAt=now();face(sp);}}
  function faceKey(){if(game.busy)return;const sp=lastFoe&&!lastFoe.userData.dead&&lastFoe.visible?lastFoe:nearFoes(6)[0];if(sp)face(sp);else ctx.toast('No monsters nearby.');}
 
  // ---------- lining up in front of the party (classic look) ----------
@@ -162,14 +166,16 @@ function create(ctx){
   F.shot(mid(sp),()=>eye(),f.st.dmgType|0,9*S/4,()=>{if(gen!==game.gen||sp.userData.dead||M.fallen||(game.busy&&!Q.held))return;const u2=up();if(!u2.length)return;partyHit(f,u2.includes(m)?m:u2[Math.floor(Math.random()*u2.length)],sp);});}
  /* a hero's blow or arrow lands (or doesn't) */
  function lands(sp,dmg,m,kind,spell){const F=FX(),f=foeOf(sp);if(sp.userData.dead||!sp.visible)return;
-  if(F)F.burst(mid(sp),dmg?kind:-1);if(!dmg){if(F)F.float(mid(sp),'miss','#cfc8b8');ctx.toast(m.name+' misses the '+f.name+'.');return;}
+  if(F)F.burst(mid(sp),dmg?kind:-1);sfx(!dmg?'miss':spell?SPELL_SFX[kind|0]||'pow1':powOf(m));if(!dmg){if(F)F.float(mid(sp),'miss','#cfc8b8');ctx.toast(m.name+' misses the '+f.name+'.');return;}
   if(F)F.float(mid(sp),String(dmg),'#ffd860');if(f.hp-dmg<=0&&F)F.sink(sp);
   ctx.hurtFoe(f,dmg,spell?m.name+'\'s '+spell+' hits':m.name+' hits',ctx.play());if(f.hp<=0){const r=reward([f]);if(r.exp||r.gold)setTimeout(()=>ctx.toast('+'+r.exp+' experience'+(r.gold?', +'+r.gold+' gold':'')),600);}}
  function shotHit(m,f,die){const acc=stat(m,5);if(Math.random()*100>=Math.max(10,60+(acc-10)*3-f.st.ac))return 0;return Math.max(1,ctx.roll(die)+Math.floor(m.level/2));}
  function used(m){M.pick=null;if(M.turns)heroDone(m);else ready.set(m,now()+recovery(m));hud();}
- function attack(at){if(style()!=='mm6'){return;}if(game.busy)return;
+ /* quiet: a mouse-look click; with nothing to hit it just looks around and says nothing */
+ function attack(at,quiet){if(style()!=='mm6'){return;}if(game.busy)return;
+  if(quiet&&!at&&!M.target&&!aim())return;
   const m=who();if(!m){ctx.toast(M.turns?'Everyone has acted this turn.':'Everyone is still recovering.');return;}
-  const sp=at||M.target||aim();if(!sp){ctx.toast('Nothing to attack ahead.');return;}if(!clear(sp)){ctx.toast('Something is in the way.');return;}
+  const sp=at||M.target||aim();if(!sp){if(!quiet)ctx.toast('Nothing to attack ahead.');return;}if(!clear(sp)){ctx.toast('Something is in the way.');return;}
   const f=foeOf(sp);
   if(reach(sp)){used(m);ctx.playSwing&&ctx.playSwing();lands(sp,memberHit(m,f),m,0);return;}
   const bow=ctx.bowDie(m),F=FX();
@@ -206,7 +212,7 @@ function create(ctx){
  function toggleTurns(){if(style()!=='mm6')return;if(M.turns){leaveTurns();ctx.toast('Real time.');hud();return;}if(game.busy)return;
   M.turns=true;Q.at.clear();Q.clock=0;Q.cur=null;M.sq=here().join();ctx.toast('Turn-based: time stands still. Heroes and monsters act in turn, the quickest most often. B for real time.');advance();}
  function leaveTurns(){clearTimeout(Q.timer);M.turns=false;Q.cur=null;releaseBusy();}
- function actors(){const dd=D(),out=up().slice();for(const sp of nearFoes(dd.engage+3))if(dist(sp)<=dd.engage||clear(sp))out.push(sp);return out;}
+ function actors(){const dd=D(),out=up().slice();for(const sp of nearFoes(dd.engage+3))if(reach(sp)||clear(sp))out.push(sp);return out;}
  function nextOf(a){if(!Q.at.has(a))Q.at.set(a,Q.clock+(a.userData?Math.random()*monRec(a.userData):Math.max(0,(ready.get(a)||0)-now()))/1000);return Q.at.get(a);}
  function order(){return actors().map(a=>[nextOf(a),a]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);}
  function advance(){clearTimeout(Q.timer);if(!M.turns)return;const all=order(),a=all[0];
@@ -214,18 +220,18 @@ function create(ctx){
   Q.clock=Q.at.get(a);
   if(!a.userData){Q.cur=a;releaseBusy();hud();return;}   /* a hero: wait for the player */
   Q.cur=null;holdBusy();hud();
-  const gen=game.gen;Q.timer=setTimeout(()=>{if(!M.turns||gen!==game.gen)return;monsterActs(a);Q.at.set(a,Q.clock+monRec(a.userData)/1000);Q.timer=setTimeout(advance,450);},280);}
+  const gen=game.gen;Q.timer=setTimeout(()=>{if(!M.turns||gen!==game.gen)return;if(game.busy&&!Q.held){Q.timer=null;Q.timer=setTimeout(advance,400);return;}monsterActs(a);Q.at.set(a,Q.clock+monRec(a.userData)/1000);Q.timer=setTimeout(advance,450);},280);}
  function monsterActs(sp){const u=sp.userData;if(u.dead||!sp.visible)return;const [px,py]=here();
   if(reach(sp)){const f=foeOf(sp);for(let a=0;a<Math.max(1,f.st.attacks);a++){const gen=game.gen;setTimeout(()=>{const ms=up();if(gen===game.gen&&M.turns&&!u.dead&&ms.length)partyHit(f,ms[Math.floor(Math.random()*ms.length)],sp);},a*250);}}
   else if(u.stats.ranged&&dist(sp)<=6&&clear(sp))monsterShoots(sp);
   else glideStep(sp,px,py);}
- function heroDone(m){Q.at.set(m,Q.clock+recovery(m)/1000);Q.cur=null;hud();Q.timer=setTimeout(advance,250);}
+ function heroDone(m){Q.at.set(m,Q.clock+recovery(m)/1000);Q.cur=null;hud();clearTimeout(Q.timer);Q.timer=setTimeout(advance,250);}
  /* X: the hero whose turn it is waits a little */
- function waitTurn(){if(!M.turns||!Q.cur)return;ctx.toast(Q.cur.name+' waits.');const m=Q.cur;Q.at.set(m,Q.clock+recovery(m)/2000);Q.cur=null;Q.timer=setTimeout(advance,150);}
- function tickMM6(t){const W=ctx.world;if(!W||!W.mons||!party().length)return true;
+ function waitTurn(){if(!M.turns||!Q.cur)return;ctx.toast(Q.cur.name+' waits.');const m=Q.cur;Q.at.set(m,Q.clock+recovery(m)/2000);Q.cur=null;clearTimeout(Q.timer);Q.timer=setTimeout(advance,150);}
+ function tickMM6(t){const W=ctx.world;if(!W||!W.mons||!party().length){if(M.turns)leaveTurns();if(t>=M.hudAt){M.hudAt=t+200;hud();}return true;}
   if(t>=M.hudAt){M.hudAt=t+200;hud();}
   if(M.turns){const sq=here().join();if(sq!==M.sq){M.sq=sq;if(Q.cur)heroDone(Q.cur);}return true;}   /* a step uses the hero's turn */
-  M.sq=here().join();const [px,py]=here(),dd=D(),move=t>=M.moveAt;if(move)M.moveAt=t+dd.pace;
+  {const sq=here().join();if(sq!==M.sq)M.movedAt=now();M.sq=sq;}const [px,py]=here(),dd=D(),move=t>=M.moveAt;if(move)M.moveAt=t+dd.pace;
   for(const sp of W.mons.values()){const u=sp.userData;if(!u.stats||u.dead||!sp.visible)continue;const d=dist(sp);if(d>dd.engage+3)continue;
    if(d>dd.engage&&!clear(sp))continue;   /* farther off, it has to see you to come */
    if(reach(sp)){if(!u.next||u.next<t-5000)u.next=t+500+Math.random()*600;
@@ -236,11 +242,43 @@ function create(ctx){
    else if(move&&!glides.has(sp))glideStep(sp,px,py);}
   return true;}
 
+ // ---------- the turn-order strip across the top in turn-based (sheet N art) ----------
+ const thumbs=new Map();
+ function thumbOf(a){if(!a.userData){return ctx.faceOf?ctx.faceOf(a):null;}
+  const img=a.material&&a.material.map&&a.material.map.image;if(!img||!img.width)return null;
+  let c=thumbs.get(img);if(c)return c;
+  /* crop to the picture's opaque part so small monsters still fill the slot */
+  const w=img.width,h=img.height,t=document.createElement('canvas');t.width=w;t.height=h;const tg=t.getContext('2d');tg.drawImage(img,0,0);
+  let x0=w,y0=h,x1=-1,y1=-1;try{const d=tg.getImageData(0,0,w,h).data;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}}catch(e){}
+  if(x1<0){x0=0;y0=0;x1=w-1;y1=h-1;}const cw=x1-x0+1,ch=y1-y0+1,k=Math.min(48/cw,48/ch);
+  c=document.createElement('canvas');c.width=c.height=48;const g=c.getContext('2d');g.imageSmoothingEnabled=false;
+  g.drawImage(t,x0,y0,cw,ch,(48-cw*k)/2,(48-ch*k)/2,cw*k,ch*k);thumbs.set(img,c);return c;}
+ let rail=null;
+ function railShow(){const on=style()==='mm6'&&M.turns&&ctx.shown();
+  if(!on){if(rail)rail.style.display='none';document.body.classList.remove('turnrail');return;}
+  if(!rail){rail=document.createElement('div');rail.id='turnrail';document.body.appendChild(rail);}
+  const url=n=>window.RabSkin?RabSkin.url('turn',n):'';rail.style.backgroundImage='url('+url('rail')+')';
+  /* below the toolbar when it shows; messages move down below the strip */
+  const bar=document.getElementById('bar'),bb=bar&&bar.offsetParent?bar.getBoundingClientRect().bottom:0;rail.style.top=Math.round(bb+8)+'px';
+  document.body.classList.add('turnrail');document.body.style.setProperty('--railb',Math.round(rail.getBoundingClientRect().bottom+20)+'px');
+  const list=order().slice(0,8),sig=list.map(a=>(a.uuid||a.name)+(a.userData?'':thumbOf(a)?'+':'-')).join('|');if(sig===rail.dataset.sig&&rail.style.display!=='none')return;rail.dataset.sig=sig;rail.innerHTML='';
+  list.forEach((a,i)=>{const mon=!!a.userData,s=document.createElement('div');s.className='slot'+(i===0?' now':'')+(mon?' mon':'');
+   s.style.backgroundImage='url('+url(i===0?(mon?'slot-red':'slot-gold'):'slot')+')';s.title=mon?a.userData.stats.name:a.name;
+   const t=thumbOf(a);if(t){const c=t.cloneNode?document.createElement('canvas'):null;if(c){c.width=t.width;c.height=t.height;c.getContext('2d').drawImage(t,0,0);s.appendChild(c);}}
+   const n=document.createElement('b');n.textContent=mon?a.userData.stats.name:a.name;s.appendChild(n);rail.appendChild(s);});
+  rail.style.display=list.length?'flex':'none';document.body.style.setProperty('--railb',Math.round(rail.getBoundingClientRect().bottom+20)+'px');}
+
  // ---------- the strip along the bottom in a Day of the Destroyer fight ----------
- function hud(){const el=ctx.hud;if(!el)return;const show=style()==='mm6'&&(M.turns||nearFoes(D().engage+1).length>0);
-  if(!show){el.style.display='none';return;}const act=who();
-  const head=M.turns?(Q.cur?'Turn-based: '+Q.cur.name+'\'s turn':'Turn-based: the monsters act')+' · next: '+order().slice(0,6).map(a=>a.userData?a.userData.stats.name:a.name).join(', '):'Real time';
-  el.innerHTML='<div class="h">'+head+'<span class="k"> · Enter/click: attack · right-click: Quick Spell · K: spells · B: '+(M.turns?'real time · X: wait':'turns')+'</span><span class="tc"> · ⚔ attack · tap a monster</span></div>'+
+ /* monsters close enough to get at the party (no resting, the strip shows) */
+ function threat(){return nearFoes(D().engage+1).some(sp=>!sp.userData.dead&&(reach(sp)||clear(sp)));}
+ function hud(){railShow();const el=ctx.hud;if(!el)return;const show=style()==='mm6'&&(M.turns||threat());
+  if(!show){el.style.display='none';if(M.inFight&&!M.quietAt)M.quietAt=now();if(M.quietAt&&now()-M.quietAt>10000)M.inFight=false;return;}M.quietAt=0;const act=who();
+  /* the key reminders show for the first few fights, then step aside (Might and Magic VI shows none) */
+  if(!M.inFight){M.inFight=true;try{M.fights=(+localStorage.getItem('xeenlab-fights')||0)+1;localStorage.setItem('xeenlab-fights',String(M.fights));}catch(e){M.fights=1;}}
+  const hints=(M.fights||1)<=3||M.turns,wide=document.body.classList.contains('lay-wide');
+  if(!hints&&wide){el.style.display='none';return;}
+  const head=M.turns?(Q.cur?'Turn-based: '+Q.cur.name+'\'s turn':'Turn-based: the monsters act'):'Real time';
+  el.innerHTML='<div class="h">'+head+'<span class="k"'+(hints?'':' style="display:none"')+'> · Enter/click: attack · right-click: Quick Spell · K: spells · '+(M.turns?'B or Esc: real time · X: wait':'B: turns')+'</span><span class="tc"> · ⚔ attack · tap a monster</span></div>'+
    party().map(m=>{const r=isReady(m);return '<span class="'+(m.hp<=0?'down':r?'ok':'wait')+(m===act?' act':'')+'">'+(m===act?'▸':'')+m.name+' '+(m.hp>0?m.hp+'/'+m.maxHp:'down')+(m.hp>0?(r?' ●':' ○'):'')+(m.quick?' · '+m.quick:'')+'</span>';}).join('');
   el.style.display='block';}
 
@@ -255,6 +293,6 @@ function create(ctx){
  function start(sprites){if(style()==='classic')return classic(sprites);}
  function reset(){leaveTurns();Q.at.clear();for(const [sp,g] of glides){sp.position.x=g.tx;sp.position.z=g.tz;}glides.clear();M.hover=null;M.target=null;M.pick=null;M.fallen=false;if(fx)fx.clear();hud();}
  function pick(m){if(m&&m.hp>0){M.pick=m;hud();}}
- return {DIFF,tick,start,classic,frame,attack,cast,quick,wait:waitTurn,pickAt,hover,faceKey,face,marker,reset,style,toggleTurns,isReady,pick,rules:{memberHit,foeHit},get turnOn(){return M.turns;}};}
+ return {DIFF,threat,tick,start,classic,frame,attack,cast,quick,wait:waitTurn,pickAt,hover,faceKey,face,marker,reset,style,toggleTurns,isReady,pick,rules:{memberHit,foeHit},get turnOn(){return M.turns;}};}
 window.XeenCombat={create,DIFF};
 })();
