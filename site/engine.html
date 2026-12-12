@@ -16,7 +16,11 @@
 <style>
  .engine-intro{max-width:760px;margin:0 auto;text-align:center}
  .ways{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:28px}
- .way{display:flex;flex-direction:column;position:relative}
+ .ways{align-items:stretch}
+ .way{display:flex;flex-direction:column;position:relative;margin-top:0;height:100%}
+ .way>*{flex:0 0 auto}
+ .way .games{flex:1 1 auto}
+ .way .btn{margin-top:auto}
  .way .tag{position:absolute;top:-12px;left:16px;font:400 15px/1 var(--fell);letter-spacing:.06em;text-transform:uppercase;background:#2a1d13;color:var(--sepia,#c9a66b);border:1px solid #4a3824;padding:5px 10px}
  .way h2{margin-top:6px}
  .way p{margin:0 0 12px}
