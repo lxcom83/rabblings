@@ -54,7 +54,9 @@
    '<form id="acct-send" class="form"><div class="field"><label for="acct-addr">Email address</label><input id="acct-addr" type="email" autocomplete="email" required placeholder="you@example.com"></div>'+
    '<button class="btn go" id="acct-send-btn" type="submit">Send my link</button></form><p class="msg" id="acct-out-msg" aria-live="polite"></p></div>'+
   '<div id="acct-sent" hidden class="form"><p>Check your email. We sent a sign-in link to <strong id="acct-sent-to"></strong>.</p>'+
-   '<p class="acct-small">Open it on this device to sign in here. It works once. If nothing arrives in a few minutes, check your spam folder.</p>'+
+   '<p class="acct-small">Open the link on this device, or type the code from the email above. Either works once. If nothing arrives in a few minutes, check your spam folder.</p>'+
+   '<form id="acct-code" class="form"><div class="field"><label for="acct-code-in">Or type the code from the email</label><input id="acct-code-in" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456"></div>'+
+   '<button class="btn go" id="acct-code-btn" type="submit">Sign in with code</button></form><p class="msg" id="acct-code-msg" aria-live="polite"></p>'+
    '<button class="btn small" id="acct-again" type="button">Use another email</button></div>'+
   '<div id="acct-in" hidden class="form"><p>Signed in as <strong id="acct-email"></strong>.</p>'+
    '<form id="acct-save" class="form"><div class="field"><label for="acct-name">Player name</label><input id="acct-name" type="text" maxlength="24" autocomplete="nickname" placeholder="Shown in every Rabblings game"></div>'+
@@ -69,7 +71,14 @@
   dlg.addEventListener('click',function(e){if(e.target===dlg)dlg.close();});
   $('acct-send').addEventListener('submit',function(e){e.preventDefault();var email=$('acct-addr').value.trim(),b=$('acct-send-btn');b.disabled=true;say('acct-out-msg','Sending…');
    sendLink(email).then(function(){b.disabled=false;$('acct-sent-to').textContent=email;view('sent');}).catch(function(err){b.disabled=false;say('acct-out-msg',friendly(err),true);});});
-  $('acct-again').addEventListener('click',function(){view('out');say('acct-out-msg','');});
+  $('acct-again').addEventListener('click',function(){view('out');say('acct-out-msg','');say('acct-code-msg','');$('acct-code-in').value='';});
+  $('acct-code').addEventListener('submit',function(e){e.preventDefault();
+   var code=$('acct-code-in').value.replace(/\s+/g,''),email=$('acct-sent-to').textContent,b=$('acct-code-btn');
+   if(!/^\d{6,10}$/.test(code)){say('acct-code-msg','Type the code from the email. It is 6 digits.',true);return;}
+   b.disabled=true;say('acct-code-msg','Checking…');
+   load().then(function(c){return c.auth.verifyOtp({email:email,token:code,type:'email'});})
+    .then(function(r){b.disabled=false;if(r.error)throw r.error;$('acct-code-in').value='';$('acct-email').textContent=email;view('in');say('acct-in-msg','');say('acct-code-msg','');})
+    .catch(function(err){b.disabled=false;var m=String(err&&err.message||'');say('acct-code-msg',/expired|invalid|otp|token/i.test(m)?'That code is wrong or has expired. Use another email to get a new one.':friendly(err),true);});});
   $('acct-save').addEventListener('submit',function(e){e.preventDefault();say('acct-in-msg','Saving…');saveName($('acct-name').value).then(function(){say('acct-in-msg','Saved. This name now shows in every Rabblings game.');}).catch(function(err){say('acct-in-msg',err.message,true);});});
   $('acct-signout').addEventListener('click',function(){signOut().then(function(){view('out');say('acct-out-msg','You are signed out.');});});
   return dlg;}
