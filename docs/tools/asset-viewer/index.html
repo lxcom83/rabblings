@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rabblings Asset Viewer</title>
+<style>
+:root{--bg:#17120e;--panel:#221a14;--line:#3d3026;--ink:#eadfc8;--dim:#a89780;--gold:#d8b25a;--red:#9b2a1f}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+a{color:var(--gold)}button,select,input{font:inherit;color:var(--ink);background:#2e241c;border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+button{cursor:pointer}button:hover:not(:disabled){border-color:var(--gold)}button:disabled{opacity:.45;cursor:default}
+button.go{background:var(--red);border-color:#c4483a;font-weight:600}
+header{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:18px;margin:0;color:var(--gold)}header .sp{flex:1}
+body{display:flex;flex-direction:column}#app{display:grid;grid-template-columns:210px 1fr 380px;flex:1;min-height:0}
+#side{border-right:1px solid var(--line);overflow:auto;padding:8px}
+#side button{display:flex;justify-content:space-between;width:100%;margin:2px 0;text-align:left;background:none;border-color:transparent}
+#side button.on{background:#33271d;border-color:var(--line);color:var(--gold)}#side small{color:var(--dim)}
+#grid{overflow:auto;padding:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;align-content:start}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px;cursor:pointer;text-align:center;min-width:0}
+.tile.on{border-color:var(--gold)}.tile canvas{width:96px;height:96px;image-rendering:pixelated;object-fit:contain;display:block;margin:0 auto}
+.tile .n{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tile .t{font-size:11px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .snd{width:96px;height:96px;display:flex;align-items:center;justify-content:center;font-size:34px;margin:0 auto}
+#detail{border-left:1px solid var(--line);overflow:auto;padding:12px}
+#detail h2{font-size:17px;margin:0 0 2px}#detail .meta{color:var(--dim);font-size:13px;margin-bottom:8px}
+.badge{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;border:1px solid #6a5a3a;color:var(--gold);margin-right:4px}
+#stage{background:repeating-conic-gradient(#2b2119 0 25%,#211912 0 50%) 0 0/16px 16px;border:1px solid var(--line);border-radius:8px;height:280px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#stage canvas{image-rendering:pixelated;max-width:100%;max-height:100%}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0}
+#strip{display:flex;gap:4px;overflow-x:auto;padding:4px 0}#strip canvas{height:54px;image-rendering:pixelated;border:1px solid var(--line);border-radius:4px;cursor:pointer;background:#120e0b}
+#strip canvas.on{border-color:var(--gold)}
+
+.setbar{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--dim);font-size:13px}
+#empty{grid-column:1/-1;color:var(--dim);padding:40px 10px;text-align:center}
+#drop{border:2px dashed var(--line);border-radius:10px;padding:26px;text-align:center;color:var(--dim);margin:20px auto;max-width:620px}
+#drop.over{border-color:var(--gold);color:var(--ink)}
+footer{min-height:32px;flex-wrap:wrap;border-top:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 14px;font-size:13px;color:var(--dim)}
+#legal{position:fixed;inset:0;background:rgba(10,7,5,.92);display:none;align-items:center;justify-content:center;z-index:9;padding:14px}
+#legal .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;max-width:680px;max-height:92vh;overflow:auto;padding:20px 24px}
+#legal h2{margin:0 0 10px;color:var(--gold)}#legal h3{font-size:15px;margin:14px 0 4px}#legal p{margin:0 0 6px}
+#legal .btnlink{display:inline-block;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:#2e241c;color:var(--ink);text-decoration:none}
+#legal label{display:flex;gap:8px;align-items:flex-start;margin:14px 0}#legal .btns{display:flex;gap:10px;justify-content:flex-end}
+#toast{position:fixed;bottom:44px;left:50%;transform:translateX(-50%);background:#000c;padding:8px 14px;border-radius:8px;display:none}
+@media (max-width:900px){html,body{height:auto}#app{grid-template-columns:1fr;height:auto;flex:none}#side{display:flex;flex-wrap:wrap;gap:4px;border:0}#side button{width:auto}#detail{border:0;border-top:1px solid var(--line)}#grid{max-height:55vh}}
+</style>
+</head>
+<body>
+<header id="top"><h1>Rabblings Asset Viewer</h1><span id="what" style="color:var(--dim)">Look at, play and export the pictures and sounds in your own game files.</span><span class="sp"></span>
+ <input id="find" type="search" placeholder="Find (name or monster)" aria-label="Find a picture or sound by name or monster" style="width:200px">
+ <label><button onclick="this.nextElementSibling.click()">Choose a game folder</button><input id="folder" type="file" webkitdirectory multiple hidden></label>
+ <label><button onclick="this.nextElementSibling.click()">Choose files</button><input id="files" type="file" multiple hidden></label></header>
+<div id="app"><nav id="side"></nav><main id="grid"><div id="empty"><div id="drop">Drop your game folder or files here.<br><br>Supported now: <b>World of Xeen</b> and <b>Swords of Xeen</b> (XEEN.CC, DARK.CC, SWRD.CC, INTRO.CC),<br>and <b>Thunderscape</b> (the GOG game.gog, or THUNDER.DAT with the SOUND and VOICE folders).<br><br>Your files are read in this page only. Nothing is uploaded.</div></div></main><aside id="detail"><p style="color:var(--dim)">Pick a picture or sound to see it here.</p></aside></div>
+<footer id="foot"><span>Free, independent and not affiliated with any game's makers.</span><a href="#" id="legalLink">Legal: copyright and third-party content</a><a href="../LICENSE.md" target="_blank">Licence</a></footer>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<div id="legal" role="dialog" aria-modal="true" aria-labelledby="lh"><div class="box">
+ <h2 id="lh">Before you start: game content and copyright</h2>
+ <p>The Rabblings Asset Viewer is a free, independent tool for looking at and exporting the art and sound of supported games, to help people make mods.</p>
+ <h3>It comes with no game content</h3><p>Everything you see is read from game files on your own device. Nothing is uploaded, and nothing leaves your device unless you save it.</p>
+ <h3>Game content belongs to its owners</h3><p>Owning a game lets you play it. It doesn't let you share its pictures, sounds or other content. You're responsible for how you use and share anything you export, under copyright law, the game's licence and its publisher's rules.</p>
+ <h3>Sharing mods</h3><p>Share your own work: new art, your changes, and the mod files that point at the original game. Don't share files exported from a game unless you have permission. Players with their own copy of the game will have the originals already.</p>
+ <h3>Art supplied with the Rabblings Engine</h3><p>Rabblings creatures, templates and examples are free for personal and non-commercial use and mods, under the PolyForm Noncommercial licence. Commercial use needs written permission from the author. That licence covers only Rabblings art, not any game's content.</p>
+ <h3>Not affiliated</h3><p>This tool isn't made, endorsed or supported by the makers of any supported game. Game names and trademarks belong to their owners.</p>
+ <p>It doesn't bypass copy protection, and it only reads files you choose.</p>
+ <label><input type="checkbox" id="agree"> I've read this and will use the tool responsibly.</label>
+ <div class="btns"><a href="https://rabblings.com/" class="btnlink">Back to Rabblings</a><button class="go" id="cont" disabled>Continue</button></div>
+</div></div>
+
+<script src="lib/xeen.js"></script>
+<script src="lib/xeen-sound.js"></script>
+<script src="games/xeen.js"></script>
+<script src="lib/thunder.js"></script>
+<script src="games/thunder.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+/* ---------- the notice: shown on the first visit, and again if it changes enough to raise its version ---------- */
+const LEGAL_VERSION=1,LEGAL_KEY='rabblings-asset-viewer-legal';
+function legalAccepted(){try{const v=JSON.parse(localStorage.getItem(LEGAL_KEY)||'null');return v&&v.legal_disclaimer_accepted&&v.legal_disclaimer_version>=LEGAL_VERSION;}catch(e){return false;}}
+function behind(on){for(const id of ['top','app','foot'])if($(id))$(id).inert=on;}
+function showLegal(force){const L=$('legal');L.style.display='flex';behind(true);setTimeout(()=>$('agree').focus(),0);$('agree').checked=legalAccepted();$('cont').disabled=!$('agree').checked;}
+$('agree').onchange=()=>$('cont').disabled=!$('agree').checked;
+$('cont').onclick=()=>{try{localStorage.setItem(LEGAL_KEY,JSON.stringify({legal_disclaimer_accepted:true,legal_disclaimer_version:LEGAL_VERSION,legal_disclaimer_date:new Date().toISOString().slice(0,10)}));}catch(e){}$('legal').style.display='none';behind(false);};
+$('legalLink').onclick=e=>{e.preventDefault();showLegal(true);};
+if(!legalAccepted())showLegal();
+
+/* ---------- loading the player's files ---------- */
+const GAMES=[window.AssetXeen,window.AssetThunder];
+let cat=null,group=null,sel=null,pal=null,palName=null;
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',2600);}
+/* each game in games/ says whether the chosen files are its own (match) and reads them (open) */
+async function take(list){const g=GAMES.find(g=>g&&g.match(list));
+ if(!g){toast('No supported game files there. Choose the folder with XEEN.CC or DARK.CC (Xeen), or game.gog or THUNDER.DAT (Thunderscape).');return;}
+ $('what').textContent='Reading your files...';try{cat=await g.open(list);}catch(e){cat=null;}
+ if(!cat){$('what').textContent='';toast('Those files could not be read.');return;}
+ palName=[...cat.palettes.keys()][0];pal=cat.palettes.get(palName);thumbs.clear();sel=null;clearInterval(anim);$('detail').innerHTML='<p style="color:var(--dim)">Pick a picture or sound to see it here.</p>';if(cat.note)toast(cat.note);
+ $('what').textContent=cat.title+': '+cat.archives.join(', ')+' · '+cat.items.length+' pictures and sounds';
+ group=cat.groups.find(g=>cat.items.some(i=>i.group===g[0]))[0];side();grid();}
+$('folder').onchange=e=>take([...e.target.files]);$('files').onchange=e=>take([...e.target.files]);
+document.addEventListener('dragover',e=>{e.preventDefault();const d=$('drop');if(d)d.classList.add('over');});
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget){const d=$('drop');if(d)d.classList.remove('over');}});
+document.addEventListener('drop',async e=>{e.preventDefault();const d0=$('drop');if(d0)d0.classList.remove('over');if($('legal').style.display==='flex')return;const out=[];
+ async function walk(en){if(!en)return;if(en.isFile)out.push(await new Promise(r=>en.file(r)));else if(en.isDirectory){const rd=en.createReader();let b;do{b=await new Promise(r=>rd.readEntries(r));for(const x of b)await walk(x);}while(b.length);}}
+ const its=[...(e.dataTransfer.items||[])];if(its.length&&its[0].webkitGetAsEntry){for(const it of its)await walk(it.webkitGetAsEntry());}else out.push(...e.dataTransfer.files);take(out);});
+
+/* ---------- the list ---------- */
+function shown(){const q=$('find').value.trim().toLowerCase();return cat.items.filter(i=>q?((i.name||'#'+i.id)+' '+(i.title||'')).toLowerCase().includes(q):i.group===group);}
+function side(){const s=$('side');s.innerHTML='';for(const [k,label] of cat.groups){const n=cat.items.filter(i=>i.group===k).length;if(!n)continue;
+ const b=document.createElement('button');b.className=k===group?'on':'';b.innerHTML='<span></span><small>'+n+'</small>';b.firstChild.textContent=label;b.onclick=()=>{group=k;$('find').value='';side();grid();};s.appendChild(b);}
+ const p=document.createElement('div');p.style.margin='12px 4px';p.innerHTML='<small>Colours</small><br>';const ps=document.createElement('select');ps.style.width='100%';ps.setAttribute('aria-label','Colours (palette)');
+ for(const k of cat.palettes.keys()){const o=document.createElement('option');o.value=o.textContent=k;ps.appendChild(o);}ps.value=palName;
+ ps.onchange=()=>{palName=ps.value;pal=cat.palettes.get(palName);thumbs.clear();grid();if(sel)detail(sel);};p.appendChild(ps);s.appendChild(p);}
+$('find').oninput=()=>{if(cat)grid();};
+const thumbs=new Map();let io=null;
+function grid(){const g=$('grid');g.innerHTML='';const list=shown();if(io)io.disconnect();
+ io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){io.unobserve(e.target);drawThumb(e.target);}},{root:g,rootMargin:'200px'});
+ if(!list.length){g.innerHTML='<div id="empty">Nothing here.</div>';return;}
+ const pics=list.filter(i=>i.kind==='picture'||i.kind==='screen');
+ if(pics.length>1){const bar=document.createElement('div');bar.className='setbar';const b=document.createElement('button');
+  const q=$('find').value.trim(),lbl=q||(cat.groups.find(x=>x[0]===group)||[0,'set'])[1];
+  b.textContent='Save these '+pics.length+' as one sprite set';b.onclick=()=>saveSet(pics,lbl);const t=document.createElement('span');t.textContent='Tip: use Find to pick a set, such as a terrain (town, cave) or a creature.';bar.append(b,t);g.appendChild(bar);}
+ for(const it of list){const t=document.createElement('div');t.className='tile'+(it===sel?' on':'');t._it=it;
+  t.innerHTML=(it.kind==='sound'?'<div class="snd">&#9835;</div>':it.kind==='palette'?'<canvas width="16" height="16"></canvas>':'<canvas width="1" height="1"></canvas>')+'<div class="n"></div><div class="t"></div>';
+  t.querySelector('.n').textContent=it.name||'#'+it.id;t.querySelector('.t').textContent=it.title||it.game;t.title=(it.name||'#'+it.id)+(it.title?' · '+it.title:'')+' · '+it.game;
+  t.tabIndex=0;t.setAttribute('role','button');t.setAttribute('aria-label',(it.name||'Unnamed '+it.id)+(it.title?', '+it.title:''));
+  t.onclick=()=>{sel=it;for(const x of g.children)x.classList.toggle('on',x===t);detail(it);if(innerWidth<900)$('detail').scrollIntoView({behavior:'smooth'});};t.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t.click();}};g.appendChild(t);if(it.kind!=='sound')io.observe(t);}}
+/* full frames are kept for the last few pictures only (a whole game's frames would fill the memory) */
+function frames(it){const k=it.game+':'+it.id+':'+palName;let f=thumbs.get(k);if(f){thumbs.delete(k);thumbs.set(k,f);return f;}
+ try{f=cat.frames(it,pal);}catch(e){f=[];}thumbs.set(k,f);while(thumbs.size>8)thumbs.delete(thumbs.keys().next().value);return f;}
+/* where frame f sits in a box shared by all of a picture's frames (the game's own anchor: Xeen top-left, Thunderscape feet) */
+function layoutOf(fr){const ok=fr.filter(Boolean);const L=Math.max(...ok.map(f=>f.ax||0)),T=Math.max(...ok.map(f=>f.ay||0));
+ return {ax:L,ay:T,w:L+Math.max(...ok.map(f=>f.w-(f.ax||0))),h:T+Math.max(...ok.map(f=>f.h-(f.ay||0))),at:f=>[L-(f.ax||0),T-(f.ay||0)]};}
+function toCanvas(f){const c=document.createElement('canvas');c.width=f.w;c.height=f.h;c.getContext('2d').putImageData(new ImageData(f.rgba,f.w,f.h),0,0);return c;}
+function palCanvas(p){const c=document.createElement('canvas');c.width=c.height=16;const d=new ImageData(16,16);for(let i=0;i<256;i++)d.data.set([p[i*3],p[i*3+1],p[i*3+2],255],i*4);c.getContext('2d').putImageData(d,0,0);return c;}
+function drawThumb(t){const it=t._it,c=t.querySelector('canvas');if(!c)return;
+ if(it.kind==='palette'){const p=palCanvas(cat.palette(it));c.getContext('2d').drawImage(p,0,0);return;}
+ let f=null;try{f=cat.frames(it,pal,true).find(Boolean);}catch(e){}if(!f)return;c.width=f.w;c.height=f.h;c.getContext('2d').putImageData(new ImageData(f.rgba,f.w,f.h),0,0);}
+
+/* ---------- one picture or sound ---------- */
+let anim=null;
+function detail(it){const d=$('detail');clearInterval(anim);d.innerHTML='';
+ const h=document.createElement('h2');h.textContent=it.name||'Unnamed #'+it.id;d.appendChild(h);
+ const m=document.createElement('div');m.className='meta';m.innerHTML='<span class="badge" title="Read from your own game files: it belongs to the game\'s owners">Game (from your files)</span>';
+ m.appendChild(document.createTextNode((it.title?it.title+' · ':'')+it.game+' · '+it.size.toLocaleString()+' bytes'));d.appendChild(m);
+ if(it.kind==='sound')return soundDetail(d,it);
+ if(it.kind==='palette'){const st=document.createElement('div');st.id='stage';const c=palCanvas(cat.palette(it));c.style.width=c.style.height='256px';st.appendChild(c);d.appendChild(st);
+  row(d,[['Use these colours',()=>{const k=it.name||'#'+it.id;if(!cat.palettes.has(k))cat.palettes.set(k,cat.palette(it));palName=k;pal=cat.palettes.get(k);thumbs.clear();side();grid();toast('Pictures now use '+k+'.');}]]);return;}
+ const fr=frames(it),ok=fr.map((f,i)=>f?i:-1).filter(i=>i>=0);
+ if(!ok.length){d.appendChild(Object.assign(document.createElement('p'),{textContent:'This picture has no frames that can be drawn.'}));return;}
+ const st=document.createElement('div');st.id='stage';const big=document.createElement('canvas');st.appendChild(big);d.appendChild(st);const box=layoutOf(fr);big.width=box.w;big.height=box.h;
+ let cur=0,zoom=box.w>160?1:2,play=ok.length>1;
+ const show=i=>{cur=i;const f=fr[ok[i]],[x,y]=box.at(f),g2=big.getContext('2d');g2.clearRect(0,0,box.w,box.h);g2.drawImage(toCanvas(f),x,y);big.style.width=box.w*zoom+'px';
+  info.textContent='Frame '+(ok[i]+1)+' of '+fr.length+' · '+f.w+' x '+f.h;[...strip.children].forEach((c,j)=>c.classList.toggle('on',j===i));};
+ const info=document.createElement('div');info.className='meta';info.style.margin='6px 0 0';d.appendChild(info);
+ const strip=document.createElement('div');strip.id='strip';ok.forEach((k,i)=>{const c=toCanvas(fr[k]);c.title='Frame '+(k+1);c.tabIndex=0;c.setAttribute('role','button');c.setAttribute('aria-label','Frame '+(k+1));c.onclick=()=>{play=false;btnPlay.textContent='Play';tick();show(i);};c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();c.click();}};strip.appendChild(c);});d.appendChild(strip);
+ const speed=document.createElement('select');for(const [v,l] of [[250,'Slow'],[140,'Normal'],[70,'Fast']]){const o=document.createElement('option');o.value=v;o.textContent=l;speed.appendChild(o);}speed.value=140;
+ const tick=()=>{clearInterval(anim);if(play&&ok.length>1)anim=setInterval(()=>show((cur+1)%ok.length),+speed.value);};speed.onchange=tick;
+ const btnPlay=document.createElement('button');btnPlay.textContent=play?'Pause':'Play';btnPlay.disabled=ok.length<2;btnPlay.onclick=()=>{play=!play;btnPlay.textContent=play?'Pause':'Play';tick();};
+ const zs=document.createElement('select');for(const z of [1,2,3,4]){const o=document.createElement('option');o.value=z;o.textContent=z+'x';zs.appendChild(o);}zs.value=zoom;zs.onchange=()=>{zoom=+zs.value;show(cur);};
+ const r1=document.createElement('div');r1.className='row';r1.append(btnPlay,speed,zs);d.appendChild(r1);
+ const fam=cat.family?cat.family(it):null;
+ row(d,[['Save as a sprite set (PNG + rules)',()=>saveSet([it],it.name||'id'+it.id)],...(fam&&fam.items.length>1?[['Save the whole '+fam.label+' ('+fam.items.length+')',()=>saveSet(fam.items,fam.name)]]:[]),['Save this frame (PNG)',()=>{const f=fr[ok[cur]];toCanvas(f).toBlob(b=>save(b,base(it)+'-frame'+(ok[cur]+1)+'.png'));}]]);
+ note(d,'A sprite set lays the frames out in cells ruled by a 1-pixel grid (the hard border of each frame), with a rules file (.json) recording every size and position, so the set can be cut back into what the game needs.');
+ show(0);tick();}
+function row(d,btns){const r=document.createElement('div');r.className='row';for(const [l,f] of btns){const b=document.createElement('button');b.textContent=l;b.onclick=f;r.appendChild(b);}d.appendChild(r);}
+function note(d,t){const p=document.createElement('p');p.className='meta';p.textContent=t;d.appendChild(p);}
+const base=it=>(cat.title.split(' ').pop().toLowerCase())+'-'+(it.name?it.name.replace(/[^a-z0-9]+/gi,'-'):'id'+it.id);
+function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);}
+/* ---------- sprite sets: several pictures on one sheet, ruled by a 1-pixel grid, with a rules file to bring them back ----------
+   One band per picture file (a unit's walk and attack, a terrain's walls and floors...), its frames left to right, wrapping after
+   16. Every cell in a band is the same size: the biggest frame of that file. Each frame keeps its own canvas size and sits in the
+   cell at the game's own anchor point (Xeen: a shared top-left; Thunderscape creatures: their feet and centre column), so slicing the cell at the recorded size gives the
+   frame back pixel for pixel. Grid lines are 1 pixel wide, in a colour the game's palette never uses. */
+const SET_COLS=16,SET_MAX_W=16000,SET_MAX_H=16000,SET_MAX_AREA=16.7e6;   /* iPhone and iPad refuse bigger pictures */
+function gridColour(){const used=new Set();for(let i=0;i<256;i++)used.add(pal[i*3]<<16|pal[i*3+1]<<8|pal[i*3+2]);
+ for(const c of [0xff00ff,0x00ffff,0xff0080,0x00ff40,0xfe01fe])if(!used.has(c))return c;for(let c=0xff00ff;c>0;c-=0x010101)if(!used.has(c))return c;return 0xff00ff;}
+function saveSet(items,label){items=items.filter(it=>it.kind==='picture'||it.kind==='screen');if(!items.length){toast('There are no pictures to save here.');return;}
+ const bands=[];for(const it of items){const fr=frames(it).map((f,i)=>f?{f,i}:null).filter(Boolean);if(!fr.length)continue;
+  const box=layoutOf(fr.map(o=>o.f)),cw=box.w,ch=box.h,cols=Math.min(fr.length,SET_COLS),rows=Math.ceil(fr.length/cols);bands.push({it,fr,cw,ch,cols,rows,box,total:frames(it).length});}
+ if(!bands.length){toast('These pictures have no frames that can be drawn.');return;}
+ const W=1+Math.max(...bands.map(b=>b.cols*(b.cw+1))),H=1+bands.reduce((s,b)=>s+b.rows*(b.ch+1),0);
+ if(W>SET_MAX_W||H>SET_MAX_H||W*H>SET_MAX_AREA){toast('That set is too big for one sheet ('+W+' x '+H+'). Narrow it down with Find, then try again.');return;}
+ const gc=gridColour(),hex='#'+gc.toString(16).padStart(6,'0');
+ const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle=hex;
+ let y=0;const rules=[];
+ for(const b of bands){const bw=b.cols*(b.cw+1)+1,bh=b.rows*(b.ch+1)+1;
+  /* the grid: every cell boxed by 1-pixel lines (shared between neighbours) */
+  for(let r=0;r<=b.rows;r++)g.fillRect(0,y+r*(b.ch+1),bw,1);for(let k=0;k<=b.cols;k++)g.fillRect(k*(b.cw+1),y,1,bh);
+  const cells=[];b.fr.forEach((o,n)=>{const cx=1+(n%b.cols)*(b.cw+1),cy=y+1+Math.floor(n/b.cols)*(b.ch+1),[ox,oy]=b.box.at(o.f),px=cx+ox,py=cy+oy;
+   g.drawImage(toCanvas(o.f),px,py);cells.push({frame:o.i+1,cell:{x:cx,y:cy,w:b.cw,h:b.ch},picture:{x:px,y:py,w:o.f.w,h:o.f.h}});});
+  rules.push({file:b.it.name||null,id:b.it.id,archive:b.it.game,title:b.it.title||null,read:b.it.read||null,frames_in_file:b.total,
+   band:{y,height:bh-1,columns:b.cols,rows:b.rows},cell:{w:b.cw,h:b.ch},anchor:{kind:cat.anchor||'per frame',x:b.box.ax,y:b.box.ay,note:'The game\'s anchor point for every frame, measured from the cell\'s top-left.'},cells});
+  y+=bh-1;}
+ const meta={format:'rabblings-sprite-set',version:1,tool:'Rabblings Asset Viewer',origin:'GAME_EXTRACTED',
+  note:'Exported from the user\'s own game files. The pictures belong to the game\'s owners: do not share them without permission.',
+  game:cat.title,set:label,colours:palName,
+  sheet:{width:W,height:H,grid:{colour:hex,width:1,note:'Grid lines are 1 pixel wide and sit between cells; no picture pixel is ever on a grid line. This colour is not in the game\'s palette.'},background:'transparent'},
+  rules:{
+   layout:'One band per picture file, top to bottom. In a band, frames run left to right in frame order, wrapping after '+SET_COLS+' columns. All cells in a band are the same size.',
+   placing:'Each frame is drawn at its own size where the game anchors it (anchor: Xeen frames share a top-left origin, Thunderscape creatures stand on their feet around a centre column), so the frames line up as they move in the game. picture.x, picture.y, picture.w, picture.h is each frame\'s own rectangle: cutting it gives the frame back exactly.',
+   editing:['Paint only inside cells; leave the grid lines alone.','Keep the frame count and order for each file.','A frame may grow up to its cell size; the cell is the hard border.','See-through pixels must be fully transparent (alpha 0); everything else fully opaque.','Use only the game\'s own colours ('+palName+') if the picture will go back into the original game; the Rabblings Engine also accepts other colours.'],
+   bringing_back:'Cut each cell at cell.x, cell.y, cell.w, cell.h, then trim to the picture rectangle (or to the painted pixels if it grew). frames_in_file says how many frames the game expects; empty frames in the game file are skipped and keep their numbers.'},
+  pictures:rules};
+ const nm=base({name:label})+'-set';
+ c.toBlob(bl=>{if(!bl){toast('This browser could not make a picture that big. Narrow the set down with Find, then try again.');return;}save(bl,nm+'.png');setTimeout(()=>save(new Blob([JSON.stringify(meta,null,1)],{type:'application/json'}),nm+'.json'),300);toast('Saved '+bands.length+' picture'+(bands.length>1?'s':'')+' as a set: '+nm+'.png and its rules file '+nm+'.json.');});}
+
+/* ---------- sounds ---------- */
+let ac=null,src=null;
+async function soundDetail(d,it){const v=await cat.sound(it);if(!d.isConnected||sel!==it)return;if(!v){d.appendChild(Object.assign(document.createElement('p'),{textContent:'This sound could not be read.'}));return;}
+ note(d,(v.samples.length/v.rate).toFixed(2)+' seconds · '+v.rate+' samples a second · 8-bit');
+ const cv=document.createElement('canvas');cv.width=340;cv.height=110;cv.style.width='100%';cv.style.background='#120e0b';cv.style.borderRadius='8px';d.appendChild(cv);
+ const g=cv.getContext('2d');g.strokeStyle='#d8b25a';g.beginPath();for(let x=0;x<340;x++){const a=Math.floor(x*v.samples.length/340),b=Math.floor((x+1)*v.samples.length/340);let lo=0,hi=0;for(let i=a;i<b;i++){lo=Math.min(lo,v.samples[i]);hi=Math.max(hi,v.samples[i]);}g.moveTo(x+.5,55-hi*52);g.lineTo(x+.5,55-lo*52+1);}g.stroke();
+ row(d,[['Play',()=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(src)src.stop();const buf=ac.createBuffer(1,v.samples.length,v.rate);buf.getChannelData(0).set(v.samples);src=ac.createBufferSource();src.buffer=buf;src.connect(ac.destination);src.start();}catch(e){toast('This browser could not play it.');}}],
+  ['Stop',()=>{if(src)src.stop();src=null;}],['Save as WAV',()=>save(wav(v),base(it)+'.wav')]]);}
+function wav(v){const n=v.samples.length,b=new DataView(new ArrayBuffer(44+n*2));const w=(o,s)=>{for(let i=0;i<s.length;i++)b.setUint8(o+i,s.charCodeAt(i));};
+ w(0,'RIFF');b.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,v.rate,true);b.setUint32(28,v.rate*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,n*2,true);
+ for(let i=0;i<n;i++)b.setInt16(44+i*2,Math.max(-32768,Math.min(32767,Math.round(v.samples[i]*32767))),true);return new Blob([b],{type:'audio/wav'});}
+</script>
+</body>
+</html>

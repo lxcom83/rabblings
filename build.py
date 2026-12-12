@@ -41,7 +41,7 @@ def file_list():
     for root, _, names in os.walk('site'):
         for n in names:
             rel = os.path.relpath(os.path.join(root, n), 'site').replace(os.sep, '/')
-            if rel not in ('CNAME', 'index.html', 'sw.js', 'mapview.html', 'mapview-ai-guide.md') and 'LICENSE' not in rel and not rel.startswith('vendor/') and not rel.startswith('mud/') and rel not in ('stats.html', 'stats.js') \
+            if rel not in ('CNAME', 'index.html', 'sw.js', 'mapview.html', 'mapview-ai-guide.md') and 'LICENSE' not in rel and not rel.startswith('vendor/') and not rel.startswith('mud/') and not rel.startswith('engine/') and rel not in ('stats.html', 'stats.js') \
                     and not (rel.startswith('img/journal/') and not re.search(r'-(thumb|head)\.webp$|hero-peoples\.webp$', rel)) and not rel.startswith('img/shot-'):
                 files.append(rel)
     return sorted(set(files))
@@ -65,7 +65,7 @@ write('docs/freeplay-maps.json', json.dumps(dict(re.findall(r"\{id:'([^']+)'[^{}
 stamp = hashlib.sha1(''.join(open(f).read() for f in ('docs/play/index.html', 'docs/builder/index.html', 'docs/index.html')).encode()).hexdigest()[:10]
 # Search engines: a sitemap of the public pages and a robots.txt pointing to it
 SITE = 'https://rabblings.com/'
-_pages = ['', 'play/', 'mud.html', 'mud/', 'lore.html', 'globe.html', 'maps.html', 'builder/', 'engine.html', 'engine-technical.html'] + \
+_pages = ['', 'play/', 'mud.html', 'mud/', 'lore.html', 'globe.html', 'maps.html', 'builder/', 'engine/'] + \
     ['journal/' + n for n in sorted(os.listdir('site/journal')) if n.endswith('.html')] + ['privacy.html']
 write('docs/sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
       + ''.join('  <url><loc>' + SITE + p + '</loc></url>\n' for p in _pages) + '</urlset>\n')
