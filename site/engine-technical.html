@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rabblings Engine: technical summary</title>
+<meta name="description" content="What the Rabblings Engine can and cannot do today: map formats, modding and what is planned.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="img/mark-64.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=IM+Fell+English:ital@0;1&family=Pirata+One&display=swap">
+<link rel="stylesheet" href="style.css">
+<meta name="theme-color" content="#100c09">
+<style>
+ .tech table{width:100%;border-collapse:collapse;margin:12px 0 22px;font-size:17px}
+ .tech th,.tech td{text-align:left;padding:8px 10px;border-bottom:1px solid #4a3824;vertical-align:top}
+ .tech h2{margin-top:30px}
+ .tech li{margin-bottom:6px}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top"><div class="wrap">
+ <a class="brand" href="./"><img class="mark" src="img/mark-64.png" width="30" height="30" alt="">Rabblings</a>
+ <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+ <nav class="nav" id="nav" aria-label="Main"><a class="play" href="./#main">Games</a><a href="lore.html">Lore</a><a href="lore.html#peoples">Races</a><a href="globe.html">Globe</a><a href="maps.html">Community maps</a><a href="./#news">News</a><button class="acct-btn" id="acct-btn" type="button">Sign in</button></nav>
+</div></header>
+
+<main id="main"><section class="band tech"><div class="wrap">
+ <div class="sec-head"><p class="kicker">The Rabblings Engine</p><h1>Technical summary</h1>
+  <p>What the engine can and cannot do today, and what is planned. The same content is available as a plain <a href="engine.md">Markdown file</a> for tools and AI assistants.</p></div>
+
+ <h2>What it is</h2>
+ <p>A first-person 3D engine that runs in the browser, built on Three.js. Our own code. It ships no maps, art, music or text from any other game. Players load files they own, and those files stay on their device.</p>
+
+ <h2>Status</h2>
+ <table>
+  <tr><th>Feature</th><th>Status</th></tr>
+  <tr><td>Read Doom, Heretic and Hexen maps (.wad, .pk3, UDMF text maps)</td><td>Working</td></tr>
+  <tr><td>Walk loaded maps in a browser test page (the Map Lab)</td><td>Working</td></tr>
+  <tr><td>Rooms, doors, lifts, keys, exits, teleporters, secret rooms, damaging floors</td><td>Working</td></tr>
+  <tr><td>Monsters and pickups mapped to engine roles and items</td><td>Working, names are placeholders</td></tr>
+  <tr><td>Rabblings materials for walls and floors, or the file's own art</td><td>Working</td></tr>
+  <tr><td>Hexen scripted events and moving walls</td><td>Read, not yet run</td></tr>
+  <tr><td>Moving floors, ceilings, crushers and stairs</td><td>Read, not yet run</td></tr>
+  <tr><td>World of Xeen (player's own files)</td><td>Planned, being designed</td></tr>
+  <tr><td>Terrain: smoothed outdoor ground, water, cliffs</td><td>Planned</td></tr>
+  <tr><td>Doorways between maps</td><td>Planned</td></tr>
+  <tr><td>Game setup files (YAML) that describe each game</td><td>Planned, not built</td></tr>
+  <tr><td>Level editor</td><td>Planned</td></tr>
+  <tr><td>Asset extractor for supported games</td><td>Planned</td></tr>
+ </table>
+
+ <h2>Map kinds</h2>
+ <ol>
+  <li>Rooms with floor and ceiling heights (Doom style). Used by Doom maps.</li>
+  <li>Tile grid with smoothed terrain. Planned for outdoor areas.</li>
+  <li>Tile grid rooms. Planned for indoor areas.</li>
+ </ol>
+
+ <h2>Inputs</h2>
+ <ul>
+  <li>Doom, Heretic and Hexen maps: .wad files, or .pk3 packs containing maps.</li>
+  <li>Map formats read: classic Doom, Hexen and UDMF (text) layouts.</li>
+  <li>Supported game files are read in the browser. Nothing is uploaded.</li>
+ </ul>
+
+ <h2>Modding</h2>
+ <ul>
+  <li>Available now: the importer reads the map files above. Players can load their own maps in the Map Lab.</li>
+  <li>Planned: YAML game files that describe a game's setup (its rules, monsters, items and maps). Not built yet, so no game can be added by YAML today.</li>
+  <li>Planned: a map editor for the three map kinds.</li>
+ </ul>
+
+ <h2>Not supported today</h2>
+ <ul>
+  <li>No multiplayer.</li>
+  <li>No map editing in the browser yet.</li>
+  <li>No YAML game setup yet, so no game is listed as supported.</li>
+  <li>Hexen scripts and moving parts of Doom maps do not run yet.</li>
+ </ul>
+
+ <h2>Platforms and licence</h2>
+ <p>Any modern desktop or phone browser with WebGL. Licensed under PolyForm Noncommercial 1.0.0, the same as Rabblings. All engine code is our own. <a href="https://github.com/lxcom83/rabblings-engine">Source on GitHub</a>.</p>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+ <nav class="fnav" aria-label="Footer"><a href="play/">Play</a><a href="builder/">Map builder</a><a href="lore.html">Lore</a><a href="globe.html">Globe</a><a href="maps.html">Community maps</a><a href="account.html">Account</a><a href="privacy.html">Privacy</a></nav>
+ <p class="colophon">Your maps and progress stay in your browser unless you share them.</p>
+</div></footer>
+<script src="races.js"></script>
+<script src="account.js"></script>
+<script src="site.js"></script>
+</body>
+</html>
