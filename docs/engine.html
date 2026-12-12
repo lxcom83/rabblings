@@ -27,6 +27,8 @@
  .way p{margin:0 0 12px}
  .way .btn{margin-top:auto;align-self:flex-start}
  .games{margin:12px 0}
+ .tool-open{margin-top:auto}
+ .tool-open .btn{margin-top:10px}
  .games-label{display:block;font:400 17px/1.2 var(--fell);margin-bottom:6px}
  .games-select{width:100%;min-height:44px;font:400 18px var(--fell);background:#1a130e;color:var(--ink,#f4ecd8);border:1px solid #4a3824;padding:8px}
  .files{font-size:15px;color:#b9a68a;margin:0 0 12px}
@@ -84,7 +86,13 @@
    <p>Build your own levels with the Rabblings Engine level editor, and make them your own.</p>
    <p>The asset extractor pulls the art, sound and maps out of the supported games you own, so your engine can use them.</p>
    <p class="soon">Coming soon. Neither tool is open yet.</p>
-   <button class="btn small" type="button" disabled>Open the tools</button>
+   <form class="tool-open" id="tool-open">
+    <label class="games-label" for="tool-pick">Choose a tool</label>
+    <select id="tool-pick" class="games-select" disabled>
+     <option value="">No tools open yet</option>
+    </select>
+    <button class="btn small" id="tool-go" type="submit" disabled>Open in new tab</button>
+   </form>
   </article>
 
  </div>
@@ -103,5 +111,13 @@
 <script src="races.js"></script>
 <script src="account.js"></script>
 <script src="site.js"></script>
+<script>
+(function(){
+ var f=document.getElementById('tool-open');if(!f)return;
+ f.addEventListener('submit',function(e){e.preventDefault();
+  var sel=document.getElementById('tool-pick');var url=sel&&sel.value;
+  if(url)window.open(url,'_blank','noopener');});
+})();
+</script>
 </body>
 </html>
