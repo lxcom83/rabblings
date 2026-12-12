@@ -21,8 +21,9 @@
  .way h2{margin-top:6px}
  .way p{margin:0 0 12px}
  .way .btn{margin-top:auto;align-self:flex-start}
- .drop{border:2px dashed #4a3824;padding:18px 14px;text-align:center;margin:12px 0;opacity:.85}
- .drop p{margin:0 0 10px}
+ .games{margin:12px 0}
+ .games-label{display:block;font:400 17px/1.2 var(--fell);margin-bottom:6px}
+ .games-select{width:100%;min-height:44px;font:400 18px var(--fell);background:#1a130e;color:var(--ink,#f4ecd8);border:1px solid #4a3824;padding:8px}
  .files{font-size:15px;color:#b9a68a;margin:0 0 12px}
  .soon{font-family:var(--fell);font-size:17px;color:#c9a66b;margin:0 0 12px}
  .privacy-note{text-align:center;margin-top:30px;font-size:17px}
@@ -60,12 +61,17 @@
    <h2>The classics, reborn</h2>
    <p>Walk the worlds you already love in 3D, with your own copies of the games. Doom, Heretic and Hexen maps load from their .wad or .pk3 files, and World of Xeen loads from your GOG copy.</p>
    <p>Then make them yours. Mod support lets you change monsters, items and maps, and share what you make.</p>
-   <div class="drop" role="group" aria-label="Add game files">
-    <p>Drop game folders or files here</p>
-    <p class="files">Doom, Heretic or Hexen: .wad, .pk3<br>World of Xeen: XEEN.CC, XEEN.CUR, DARK.CC, DARK.CUR</p>
+   <div class="games">
+    <label class="games-label" for="eng-game">Supported games</label>
+    <select id="eng-game" class="games-select" disabled>
+     <option>Doom, Heretic or Hexen</option>
+     <option>World of Xeen (with Swords of Xeen)</option>
+    </select>
+    <p class="files">Pick a game, then import the files it needs from your own copy.</p>
+    <p class="files">Signed in? Save the Google Drive location for each game, so next time it is one click.</p>
    </div>
    <p class="soon">Coming soon. Nothing here is live yet.</p>
-   <button class="btn small" type="button" disabled>Add game files</button>
+   <button class="btn small" type="button" disabled>Import files</button>
   </article>
 
   <article class="panel way">
