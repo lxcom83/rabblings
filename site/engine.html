@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Rabblings Engine</title>
+<meta name="description" content="The Rabblings Engine: one engine for the Rabblings games, the classic worlds you can walk in 3D, and maps you can build yourself. Your game files stay on your device.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="img/mark-64.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=IM+Fell+English:ital@0;1&family=Pirata+One&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#100c09">
+<style>
+ .engine-intro{max-width:760px;margin:0 auto;text-align:center}
+ .ways{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:28px}
+ .way{display:flex;flex-direction:column;position:relative}
+ .way .tag{position:absolute;top:-12px;left:16px;font:400 15px/1 var(--fell);letter-spacing:.06em;text-transform:uppercase;background:#2a1d13;color:var(--sepia,#c9a66b);border:1px solid #4a3824;padding:5px 10px}
+ .way h2{margin-top:6px}
+ .way p{margin:0 0 12px}
+ .way .btn{margin-top:auto;align-self:flex-start}
+ .drop{border:2px dashed #4a3824;padding:18px 14px;text-align:center;margin:12px 0;opacity:.85}
+ .drop p{margin:0 0 10px}
+ .files{font-size:15px;color:#b9a68a;margin:0 0 12px}
+ .soon{font-family:var(--fell);font-size:17px;color:#c9a66b;margin:0 0 12px}
+ .privacy-note{text-align:center;margin-top:30px;font-size:17px}
+ @media (max-width:860px){.ways{grid-template-columns:1fr;gap:28px}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top"><div class="wrap">
+ <a class="brand" href="./"><img class="mark" src="img/mark-64.png" width="30" height="30" alt="">Rabblings</a>
+ <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+ <nav class="nav" id="nav" aria-label="Main"><a class="play" href="./#main">Games</a><a href="lore.html">Lore</a><a href="lore.html#peoples">Races</a><a href="globe.html">Globe</a><a href="maps.html">Community maps</a><a href="./#news">News</a><button class="acct-btn" id="acct-btn" type="button">Sign in</button></nav>
+</div></header>
+
+<main id="main">
+<section class="band"><div class="wrap">
+ <div class="sec-head engine-intro">
+  <p class="kicker">The Rabblings Engine</p>
+  <h1>One engine, three ways in</h1>
+  <p>Any game files you add stay on this device. They are read in this page only, never uploaded or saved.</p>
+ </div>
+
+ <div class="ways">
+
+  <article class="panel way">
+   <span class="tag">Play the classics</span>
+   <h2>Your own classic worlds</h2>
+   <p>Walk worlds you already own in 3D. Doom, Heretic and Hexen maps load from their .wad or .pk3 files, and World of Xeen loads from your GOG copy.</p>
+   <div class="drop" role="group" aria-label="Add game files">
+    <p>Drop game folders or files here</p>
+    <p class="files">Doom, Heretic or Hexen: .wad, .pk3<br>World of Xeen: XEEN.CC, XEEN.CUR, DARK.CC, DARK.CUR</p>
+   </div>
+   <p class="soon">Coming soon. Nothing here is live yet.</p>
+   <button class="btn small" type="button" disabled>Add game files</button>
+  </article>
+
+  <article class="panel way">
+   <span class="tag">Play the Ascension demo</span>
+   <h2>Rabblings Ascension</h2>
+   <p>Fight through the Kiln-King's works, gather five elemental crystals and reach the rift.</p>
+   <p class="soon">Coming soon. The demo is still being built.</p>
+   <button class="btn go" type="button" disabled>Play</button>
+  </article>
+
+  <article class="panel way">
+   <span class="tag">Build your own</span>
+   <h2>Your maps, your rules</h2>
+   <p>Pick a map from your files and set its monsters, items and exit to suit your game. Maps you make can be shared with the community.</p>
+   <p class="soon">Coming soon. The builder for the engine is not open yet.</p>
+   <button class="btn small" type="button" disabled>Open the builder</button>
+  </article>
+
+ </div>
+
+ <p class="privacy-note"><a href="privacy.html">What we store, and why</a> &middot; <a href="maps.html">Community maps</a></p>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+ <nav class="fnav" aria-label="Footer"><a href="play/">Play</a><a href="builder/">Map builder</a><a href="lore.html">Lore</a><a href="globe.html">Globe</a><a href="maps.html">Community maps</a><a href="account.html">Account</a><a href="privacy.html">Privacy</a></nav>
+ <p>The Rabblings games are free to play and source available, by Luke83. <a href="https://github.com/lxcom83/rabblings">Source on GitHub</a> &middot; <a href="https://github.com/lxcom83/rabblings/blob/main/LICENSE.md">Licence</a></p>
+ <p class="colophon">Your maps and progress stay in your browser unless you share them.</p>
+</div></footer>
+<script src="races.js"></script>
+<script src="account.js"></script>
+<script src="site.js"></script>
+</body>
+</html>
