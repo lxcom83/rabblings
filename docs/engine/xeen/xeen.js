@@ -89,7 +89,7 @@ function readMaze(b,id){
   wallTypes:Array.from(b.slice(782,798)),surfaceTypes:Array.from(b.slice(798,814)),floorType:b[814]};
  m.outdoors=!!(m.flags2&0x8000);
  m.style=TERRAIN[b[826]]||'town';   // indoor wall style
- m.run=[b[815],b[824]];   // where Time Distortion (and running from a fight) puts the party on this map
+ m.run=[b[815],b[824]];m.wallKind=b[826];   // where Time Distortion (and running from a fight) puts the party on this map
  return m;}
 // one square: walls are 4 bits each (west, south, east, north from low to high); y grows northward
 function square(m,x,y){const v=m.wall[y*16+x],c=m.cell[y*16+x];
@@ -137,6 +137,9 @@ function readCharacter(chr,k){const u16=(b,o)=>b[o]|b[o+1]<<8,o=k*354;if(!chr||o
  let name='';for(let j=0;j<16&&chr[o+j];j++)name+=String.fromCharCode(chr[o+j]);if(!name.trim())return null;
  return {slot:k,name,female:!!chr[o+16],race:RACES[chr[o+17]]||'?',cls:CLASSES[chr[o+19]]||'?',
   stats:STATS.map((n,j)=>({name:n,value:chr[o+20+j*2]})),level:chr[o+35],hp:u16(chr,o+342),sp:u16(chr,o+344),
+  /* skills (18 at 39), awards (64 at 57: low and high nibble), experience (4 at 348), the year of birth (2 at 346) */
+  skills:Array.from(chr.slice(o+39,o+57)).map(v=>v?1:0),awards:Array.from(chr.slice(o+57,o+121)).flatMap((v,i)=>[[i,v&15],[i+64,v>>4]]).filter(a=>a[1]).map(a=>a[0]),
+  exp:(chr[o+348]|chr[o+349]<<8|chr[o+350]<<16|chr[o+351]<<24)>>>0,born:u16(chr,o+346),
   /* belongings: weapons at 166, armour 202, jewellery 238, other things 274; 9 slots of 4 bytes: material, item (from 1), bonus, worn (0 = carried) */
   gear:['weapons','armour','jewellery','other'].map((cat,c)=>{const g=[];for(let s=0;s<9;s++){const q=o+166+c*36+s*4;if(chr[q+1])g.push({cat,mat:chr[q],id:chr[q+1],bonus:chr[q+2],worn:chr[q+3],v:2});}return g;}).flat()};}
 /* everyone in MAZE.CHR: the game's ready-made adventurers wait at the inns */
