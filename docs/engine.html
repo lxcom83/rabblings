@@ -30,6 +30,7 @@
  .games-select{width:100%;min-height:44px;font:400 18px var(--fell);background:#1a130e;color:var(--ink,#f4ecd8);border:1px solid #4a3824;padding:8px}
  .files{font-size:15px;color:#b9a68a;margin:0 0 12px}
  .soon{font-family:var(--fell);font-size:17px;color:#c9a66b;margin:0 0 12px}
+ .signin-note{text-align:center;margin:18px auto 0;max-width:720px;font-size:17px;color:#c9a66b}
  .privacy-note{text-align:center;margin-top:30px;font-size:17px}
  @media (max-width:860px){.ways{grid-template-columns:1fr;gap:28px}}
 </style>
@@ -50,7 +51,8 @@
   <p>Any game files you add stay on this device. They are read in this page only, never uploaded or saved.</p>
  </div>
 
- <div class="ways">
+ <p class="signin-note">Signed in? You can save a Google Drive location for each game, so next time it is one click.</p>
+<div class="ways">
 
   <article class="panel way">
    <span class="tag">Play the Ascension demo</span>
@@ -70,9 +72,6 @@
     <select id="eng-game" class="games-select" disabled>
      <option>No games set up yet</option>
     </select>
-    <p class="files">Doom, Heretic and Hexen maps can already be read by the engine. Game setup, including the YAML files that describe each game, is still being built, so no game is listed here yet.</p>
-    <p class="files">World of Xeen is planned next. Once a game is set up, you pick it here and import its files from your computer or Google Drive.</p>
-    <p class="files">Signed in? You will be able to save a Google Drive location for each game, so next time it is one click.</p>
    </div>
    <p class="soon">Coming soon. Nothing here is live yet.</p>
    <button class="btn small" type="button" disabled>Import files</button>
