@@ -11,16 +11,20 @@ A first-person 3D engine that runs in the browser. Our own code. It ships no map
 or text taken from any other game. Players add files they already own, and those files are read
 in the page only: never uploaded, never saved.
 
-## No older game is supported
+## Older games, rejuvenated
 
-Be precise about this. The engine does not play Doom, Heretic, Hexen, World of Xeen or
-Thunderscape. It reads some of their files and uses what it reads in its own way. Do not
-describe any of them as supported, playable or emulated.
+The aim is to bring games people already own up to date. The art, sound and world all come
+from the player's own copy: the engine scales it up, modernises the interface and brings the
+rules forward, with free movement, widescreen and controller support.
+
+Be precise about how far that has got. None of them is finished, so the engine does not yet
+play Doom, Heretic, Hexen, World of Xeen or Thunderscape as themselves. Do not describe any of
+them as supported, playable or emulated.
 
 | Older game | What the engine actually does | How far along |
 | --- | --- | --- |
 | Doom, Heretic, Hexen | Not a game mode of its own: it is a feature inside Rabblings Ascension. Reads the map layout only from `.wad` and `.pk3` (classic Doom, Hexen and UDMF layouts): rooms, doors, lifts, keys, exits, teleporters, secret rooms, damaging floors. The map is then played as Ascension, with our creatures, mana and rift. None of those games' art, monsters, weapons or rules is used. | Map import inside Ascension |
-| World of Xeen, Swords of Xeen | Walks their worlds in 3D from the player's own game files. Clouds and Darkside load together. | Furthest along, still far from the real game |
+| World of Xeen, Swords of Xeen | Walks their worlds in 3D from the player's own game files, with the game's own art scaled up and a modernised interface. Clouds and Darkside load together. | Furthest along, still far from the whole game |
 | Thunderscape | Walks the maps from the player's own `game.gog`, with their scenes, questions and map links. | Early test |
 
 ## Working now
