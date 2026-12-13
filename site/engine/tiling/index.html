@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Tile checker</title>
+<title>Tile checker: Rabblings Engine</title>
 <meta name="description" content="Check whether a texture repeats cleanly, see the join, and heal it. Your images stay on your device.">
 <link rel="icon" href="../../img/mark-64.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,11 +15,12 @@
  #drop{border:2px dashed #4a3824;padding:22px;text-align:center;margin:18px 0;color:#b9a68a;transition:background .15s}
  #drop.over{background:#2a1d13;border-color:var(--sepia,#c9a66b)}
  #drop .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
- input[type=file]{display:none}
+ input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ .btn:focus-within{outline:2px solid var(--sepia,#c9a66b);outline-offset:2px}
  .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
  .results{display:grid;gap:18px;margin-top:8px}
  .tile-row{display:grid;grid-template-columns:168px minmax(0,1fr);gap:18px;align-items:start}
- .tile-row canvas.thumb{width:168px;height:168px;image-rendering:pixelated;border:1px solid #4a3824;background:#120d09}
+ .tile-row canvas.tile-thumb{width:168px;height:auto;max-height:200px;image-rendering:pixelated;border:1px solid #4a3824;background:#120d09;display:block}
  .meta h3{margin:0 0 4px;font-size:22px;word-break:break-all}
  .verdict{font:400 19px/1.3 var(--fell);margin:0 0 8px}
  .ok{color:#9fcf84}.bad{color:#e0784f}.meh{color:#d8b45c}
@@ -31,9 +32,9 @@
  dialog.big::backdrop{background:rgba(0,0,0,.8)}
  .big-head{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid #4a3824}
  .big-body{padding:18px;display:grid;gap:14px;justify-items:center}
- .big-body canvas{max-width:100%;height:auto;image-rendering:pixelated;border:1px solid #4a3824}
+ .big-body canvas{max-width:100%;max-height:min(70vh,768px);height:auto;image-rendering:pixelated;border:1px solid #4a3824}
  .fine{color:#9c8b73}
- @media (max-width:620px){.tile-row{grid-template-columns:1fr}.tile-row canvas.thumb{width:100%;height:auto}}
+ @media (max-width:620px){.tile-row{grid-template-columns:1fr}.tile-row canvas.tile-thumb{width:100%;max-height:none}}
 </style>
 </head>
 <body>
@@ -49,7 +50,7 @@
   <p class="kicker">Rabblings tools</p>
   <h1>Tile checker</h1>
   <p>Drop in a texture and see whether it repeats cleanly. It scores the join, shows you the tile repeated so you can spot the seam, and can heal the seam for you.</p>
-  <p class="fine">Your images stay on this device. They are read in this page only, never uploaded or saved.</p>
+  <p class="fine">Your images stay on this device. They are read in this page only and never uploaded. Nothing leaves the browser unless you press Download.</p>
  </div>
 
  <div id="drop">Drop texture images here
@@ -65,15 +66,17 @@
   <span class="fine" id="count"></span>
  </div>
 
- <div class="results" id="out"></div>
+ <p class="fine" id="skipped" role="status" aria-live="polite"></p>
+ <div class="results" id="out" aria-live="polite"></div>
 
  <article class="panel" style="margin-top:26px">
   <h2>How to read it</h2>
   <p>The score compares the join, where a tile meets its own next copy, against the ordinary
-  variation inside the tile. A tile that repeats cleanly scores about <b>1</b>. Above <b>2</b>
-  there is a line you can see on the wall, and above <b>4</b> it is obvious.</p>
-  <p>Across and down are scored separately, because a tile often fails one and not the other.
-  Down is the one you notice most on a wall.</p>
+  variation inside the tile. A tile that repeats cleanly scores about <b>1 or below</b>. Above
+  <b>2</b> there is a line you can see on the wall, and above <b>4</b> it is obvious. A healed
+  tile often lands well under 1, because the blend leaves the join smoother than the rest of
+  the tile.</p>
+  <p>Across and down are scored separately, because a tile often fails one and not the other.</p>
   <p><b>Heal</b> shifts the tile by half, so its old edges meet in the middle, then blends that
   cross away. It fixes the line without redrawing anything, and it works best on rough,
   irregular surfaces: rock, earth, plaster, rust. On regular brickwork it can smudge a course,
@@ -116,8 +119,11 @@
   for(let x=0;x<w;x++)for(let c=0;c<3;c++)vs+=Math.abs(at(x,0,c)-at(x,h-1,c));
   for(let y=0;y<h;y++)for(let x=1;x<w;x++)for(let c=0;c<3;c++)hi+=Math.abs(at(x,y,c)-at(x-1,y,c));
   for(let y=1;y<h;y++)for(let x=0;x<w;x++)for(let c=0;c<3;c++)vi+=Math.abs(at(x,y,c)-at(x,y-1,c));
-  hs/=h*3; vs/=w*3; hi/=h*(w-1)*3; vi/=w*(h-1)*3;
-  return {across:hs/Math.max(hi,0.01), down:vs/Math.max(vi,0.01)};
+  hs/=h*3; vs/=w*3;
+  // a tile under 2 pixels wide or tall has no inside to compare the join against
+  const across = w<2 ? null : hs/Math.max(hi/(h*(w-1)*3),0.01);
+  const down   = h<2 ? null : vs/Math.max(vi/(w*(h-1)*3),0.01);
+  return {across:across, down:down};
  }
 
  /* ---- the fix: shift by half so the old edges meet in the middle, then blend that cross away ---- */
@@ -136,7 +142,7 @@
    for(let o=0;o<other;o++)for(let i=mid-f;i<mid+f;i++){
     const t=Math.abs(i-mid)/f, wgt=(1-t)*(1-t);      // strongest right on the seam
     if(wgt<=0)continue;
-    for(let c=0;c<3;c++){
+    for(let c=0;c<4;c++){
      let acc=0;
      for(let j=0;j<5;j++){
       const q=((i+j-2)%len+len)%len;
@@ -144,7 +150,7 @@
       acc+=copy[idx]*k[j];
      }
      acc/=ks;
-     const idx=vert?((((i%len)+len)%len)*w+o<<2)+c:((o*w+(((i%len)+len)%len))<<2)+c;
+     const idx=vert?(((((i%len)+len)%len)*w+o)<<2)+c:((o*w+(((i%len)+len)%len))<<2)+c;
      out.data[idx]=copy[idx]*(1-wgt)+acc*wgt;
     }
    }
@@ -154,25 +160,33 @@
  }
 
  function verdict(s){
-  const worst=Math.max(s.across,s.down);
+  const got=[s.across,s.down].filter(v=>v!==null);
+  if(!got.length)return ['meh','Too small to score'];
+  const worst=Math.max.apply(null,got);
   if(worst<2)return ['ok','Repeats cleanly'];
   if(worst<4)return ['meh','A join you can see'];
   return ['bad','An obvious seam'];
  }
- const n1=v=>v.toFixed(1);
+ const n1=v=>v===null?'\u2014':v.toFixed(1);
 
  function toCanvas(d){const c=document.createElement('canvas');c.width=d.width;c.height=d.height;c.getContext('2d').putImageData(d,0,0);return c;}
 
  function draw3x3(cv,d,showJoin){
-  const n=3, cell=Math.floor(cv.width/n), g=cv.getContext('2d');
-  const src=toCanvas(d);
+  const n=3, g=cv.getContext('2d'), src=toCanvas(d);
+  /* keep the tile's own shape: fit a 3x3 of it inside the canvas, letterboxed */
+  const ar=d.width/d.height;
+  let cw=cv.width/n, ch=cw/ar;
+  if(ch*n>cv.height){ch=cv.height/n;cw=ch*ar;}
+  cw=Math.max(1,Math.floor(cw));ch=Math.max(1,Math.floor(ch));
+  const ox=Math.floor((cv.width-cw*n)/2), oy=Math.floor((cv.height-ch*n)/2);
+  g.fillStyle='#120d09';g.fillRect(0,0,cv.width,cv.height);
   g.imageSmoothingEnabled=false;
-  for(let y=0;y<n;y++)for(let x=0;x<n;x++)g.drawImage(src,x*cell,y*cell,cell,cell);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)g.drawImage(src,ox+x*cw,oy+y*ch,cw,ch);
   if(showJoin){
    g.strokeStyle='rgba(255,120,60,.9)';g.lineWidth=1;g.setLineDash([6,5]);
    for(let i=1;i<n;i++){
-    g.beginPath();g.moveTo(i*cell+.5,0);g.lineTo(i*cell+.5,cell*n);g.stroke();
-    g.beginPath();g.moveTo(0,i*cell+.5);g.lineTo(cell*n,i*cell+.5);g.stroke();
+    g.beginPath();g.moveTo(ox+i*cw+.5,oy);g.lineTo(ox+i*cw+.5,oy+ch*n);g.stroke();
+    g.beginPath();g.moveTo(ox,oy+i*ch+.5);g.lineTo(ox+cw*n,oy+i*ch+.5);g.stroke();
    }
    g.setLineDash([]);
   }
@@ -185,7 +199,7 @@
   items.forEach((it,i)=>{
    const row=document.createElement('div');row.className='tile-row';
    const shown=it.healed||it.data;
-   const th=document.createElement('canvas');th.className='thumb';th.width=168;th.height=168;
+   const th=document.createElement('canvas');th.className='tile-thumb';th.width=168;th.height=168;
    draw3x3(th,shown,false);
    const s=it.healed?score(it.healed):it.score;
    const [cls,word]=verdict(s);
@@ -200,7 +214,7 @@
    const acts=meta.querySelector('.acts');
    const mk=(label,fn)=>{const b=document.createElement('button');b.className='btn small';b.type='button';b.textContent=label;b.onclick=fn;acts.appendChild(b);return b;};
    mk('See it repeated',()=>openBig(i));
-   if(!it.healed) mk('Heal the seam',()=>{it.healed=heal(it.data);render();});
+   if(!it.healed) mk('Heal the seam',function(){const b=this;b.disabled=true;b.textContent='Healing\u2026';setTimeout(()=>{it.healed=heal(it.data);render();},16);});
    else{ mk('Download',()=>save(i)); mk('Undo',()=>{it.healed=null;render();}); }
    row.appendChild(th);row.appendChild(meta);out.appendChild(row);
   });
@@ -217,21 +231,21 @@
 
  let bigIdx=-1,bigJoin=false;
  function openBig(i){
+  const it=items[i];if(!it)return;
   bigIdx=i;bigJoin=false;
-  const it=items[i];
   $('big-name').textContent=it.name+(it.healed?' (healed)':'');
   const s=it.healed?score(it.healed):it.score;
-  $('big-note').textContent='Repeated three by three. Across '+n1(s.across)+', down '+n1(s.down)+'. A clean tile scores about 1.';
+  $('big-note').textContent='Repeated three by three. Across '+n1(s.across)+', down '+n1(s.down)+'. A clean tile scores about 1 or below.';
   draw3x3($('big-canvas'),it.healed||it.data,false);
   $('big-toggle').textContent='Show the join';
   const d=$('big');if(typeof d.showModal==='function'){if(!d.open)d.showModal();}else d.setAttribute('open','');
  }
- $('big-toggle').onclick=()=>{bigJoin=!bigJoin;const it=items[bigIdx];draw3x3($('big-canvas'),it.healed||it.data,bigJoin);$('big-toggle').textContent=bigJoin?'Hide the join':'Show the join';};
+ $('big-toggle').onclick=()=>{const it=items[bigIdx];if(!it){$('big').close();return;}bigJoin=!bigJoin;draw3x3($('big-canvas'),it.healed||it.data,bigJoin);$('big-toggle').textContent=bigJoin?'Hide the join':'Show the join';};
  $('big-close').onclick=()=>$('big').close();
 
+ const skipped=[];
  function addFile(f){
   return new Promise(res=>{
-   if(!/^image\//.test(f.type)){res();return;}
    const img=new Image();
    img.onload=()=>{
     const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
@@ -240,22 +254,30 @@
     items.push({name:f.name,data:d,healed:null,score:score(d)});
     URL.revokeObjectURL(img.src);res();
    };
-   img.onerror=()=>{URL.revokeObjectURL(img.src);res();};
+   img.onerror=()=>{skipped.push(f.name);URL.revokeObjectURL(img.src);res();};
    img.src=URL.createObjectURL(f);
   });
  }
- async function take(list){for(const f of list)await addFile(f);render();}
+ async function take(list){
+  skipped.length=0;
+  for(const f of list)await addFile(f);
+  $('skipped').textContent=skipped.length
+   ? 'Could not read '+skipped.join(', ')+'. This browser opens PNG, JPEG, GIF, WebP and SVG. Formats like TGA, PSD, DDS and EXR have to be saved as PNG first.'
+   : '';
+  render();
+ }
 
  $('files').onchange=e=>{take([...e.target.files]);e.target.value='';};
  {const d=$('drop');
   d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over');});
   d.addEventListener('dragleave',()=>d.classList.remove('over'));
   d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('over');take([...e.dataTransfer.files]);});}
- $('clear').onclick=()=>{items.length=0;render();};
- $('healall').onclick=()=>{items.forEach(it=>{if(!it.healed)it.healed=heal(it.data);});render();items.forEach((_,i)=>setTimeout(()=>save(i),i*350));};
+ $('clear').onclick=()=>{items.length=0;bigIdx=-1;if($('big').open)$('big').close();$('skipped').textContent='';render();};
+ $('healall').onclick=()=>{const b=$('healall');b.disabled=true;b.textContent='Healing\u2026';setTimeout(()=>{items.forEach(it=>{if(!it.healed)it.healed=heal(it.data);});render();b.disabled=false;b.textContent='Heal them all and download';items.forEach((_,i)=>setTimeout(()=>save(i),i*350));},16);};
 
  /* an example made in the page, so the tool can be tried with nothing to hand */
  $('demo').onclick=()=>{
+  for(let i=items.length-1;i>=0;i--)if(items[i].name==='example-stone.png')items.splice(i,1);
   const n=256,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');
   g.fillStyle='#7a3f22';g.fillRect(0,0,n,n);
   for(let r=0;r<8;r++){const y=r*32,off=(r%2)*28;
@@ -270,7 +292,7 @@
   const grd=g.createLinearGradient(0,n*0.7,0,n);grd.addColorStop(0,'rgba(0,0,0,0)');grd.addColorStop(1,'rgba(0,0,0,.45)');
   g.fillStyle=grd;g.fillRect(0,n*0.7,n,n*0.3);
   const d=g.getImageData(0,0,n,n);
-  items.push({name:'example-brick.png',data:d,healed:null,score:score(d)});
+  items.push({name:'example-stone.png',data:d,healed:null,score:score(d)});
   render();
  };
 })();
