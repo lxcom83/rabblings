@@ -39,6 +39,7 @@ them as supported, playable or emulated.
 | --- | --- |
 | Rabblings Ascension: Kilnworks demo | Our own game. Plays with no files to add |
 | Map builder | Draw walls, doors and floors, place monsters, signs and doorways, link maps, test-play; saves in the browser and exports a zip |
+| Tile checker | Scores whether a texture repeats cleanly, shows the tile repeated, and heals the seam. Runs in the browser; images are never uploaded |
 | Game format | Plain YAML: one `game.yaml`, one `maps/<id>.yaml` per map, optional `events/<id>.yaml` |
 | Game controllers | Bluetooth or wired, with a key and button setup screen |
 
