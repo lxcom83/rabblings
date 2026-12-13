@@ -1,132 +1,154 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rabblings Engine</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Rabblings Engine</title>
+<meta name="description" content="The Rabblings Engine: play the Rabblings Ascension demo, walk the classic worlds you already own in 3D, or build your own maps. Your game files stay on your device.">
 <meta name="claude:search" content="The menu of a browser first-person game engine. Play the Rabblings Ascension Kilnworks demo, load your own Doom-style map files and play them with the Ascension creatures and spells, or load World of Xeen and Swords of Xeen game files to walk their worlds in 3D. Files stay on the visitor's device.">
+<link rel="icon" href="../img/mark-64.png">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=IM+Fell+English:ital@0;1&family=Pirata+One&display=swap">
+<link rel="stylesheet" href="../style.css">
+<meta name="theme-color" content="#100c09">
 <style>
-/* VOICE warm workshop menu; IDEA a kiln-lit tool bench with three doors; PICTURE glowing door cards; COLOUR kiln dark, ember orange, violet rift; TYPE system sans; LAYOUT one column of doors under a shared drop zone */
-:root{--bg:#140d0a;--card:#22160f;--line:#5a3c24;--ink:#f4e6d0;--dim:#b89c80;--ember:#ff9a2a;--rift:#a676ff}
-*{box-sizing:border-box}
-html,body{margin:0;height:100%;background:radial-gradient(circle at 50% -10%,#3a2214,var(--bg) 60%);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-#menu{max-width:1120px;margin:0 auto;padding:28px 18px 40px}
-h1{margin:0;font-size:40px;line-height:1.05;color:var(--ember)}
-.sub{color:var(--dim);margin:6px 0 18px}
-#drop{border:2px dashed var(--line);border-radius:14px;padding:18px;text-align:center;background:rgba(34,22,15,.6);transition:background .15s}
-#drop.over{background:#3a2516;border-color:var(--ember)}
-#drop .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
-button,label.btn{font:inherit;background:#3a2516;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 16px;cursor:pointer;min-height:44px}
-button.go,a.go{background:var(--ember);color:#22160f;border:0;font-weight:600}
-a.go{font:inherit;font-weight:600;border-radius:9px;padding:11px 16px;min-height:44px;box-sizing:border-box}
-button:disabled{opacity:.4;cursor:default}
-input[type=file]{display:none}
-.ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:18px;align-items:stretch}
-.way{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;height:100%;position:relative}
-.way .ic{width:56px;height:56px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#2c1c12;image-rendering:pixelated;margin-bottom:10px}
-.way .ic img{max-width:48px;max-height:48px}
-.way .tag{font:600 12px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--ember);margin-bottom:8px}
-.way h2{margin:0 0 6px;font-size:20px}.way p{margin:0 0 10px;color:var(--dim)}
-.way .foot{margin-top:auto;padding-top:12px}
-.way .go,.way a.go{width:100%;text-align:center;display:block}
-.wide{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:16px}
-.wide h2{margin:0 0 6px;font-size:20px}.wide p{margin:0 0 12px;color:var(--dim)}
-.wide .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.wide a.go{display:block;text-align:center;text-decoration:none}
-select{font:inherit;background:#3a2516;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 12px;min-height:44px;width:100%}
-.g{display:none;margin-top:12px}.g.on{display:block}
-.maps{display:grid;gap:10px}.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.grp .small{width:100%}.maps button{padding:6px 12px;min-height:38px;font-size:14px}
-.f{display:inline-block;margin:0 6px 6px 0;font:12px ui-monospace,monospace;padding:3px 7px;border-radius:6px;background:#2c1c12;color:var(--dim)}.f.ok{background:#1f4a2a;color:#a8f0b8}
-#note{min-height:1.5em;color:var(--rift);margin-top:10px;font-size:14px}
-.small{font-size:13px;color:var(--dim)}
-#play{position:fixed;inset:0;display:none;background:#000}#play iframe{border:0;width:100%;height:100%}
-#back.right{left:auto;right:8px;top:auto;bottom:8px}
-#back{position:fixed;left:8px;top:8px;z-index:5;display:none;font-size:13px;padding:6px 12px;min-height:34px;opacity:.85}
-@media (max-width:900px){.ways{grid-template-columns:1fr}.wide .row{grid-template-columns:1fr}}
-@media (max-width:560px){h1{font-size:32px}}
+ .engine-intro{max-width:760px;margin:0 auto;text-align:center}
+ .signin-note{text-align:center;margin:18px auto 0;max-width:720px;font-size:17px;color:#c9a66b}
+ .ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:28px;align-items:stretch}
+ .ways>.way{margin-top:0}
+ .way{display:flex;flex-direction:column;position:relative;height:100%}
+ .way .tag{position:absolute;top:-12px;left:16px;font:400 15px/1 var(--fell);letter-spacing:.06em;text-transform:uppercase;background:#2a1d13;color:var(--sepia,#c9a66b);border:1px solid #4a3824;padding:5px 10px}
+ .way h2{margin-top:6px}
+ .way p{margin:0 0 12px}
+ .way .foot{margin-top:auto;padding-top:12px}
+ .way .foot .btn{width:100%}
+ .pick-label{display:block;font:400 17px/1.2 var(--fell);margin-bottom:6px}
+ .pick{width:100%;min-height:44px;font:400 18px var(--fell);background:#1a130e;color:var(--ink,#f4ecd8);border:1px solid #4a3824;padding:8px}
+ .g{display:none;margin-top:12px}.g.on{display:block}
+ #drop{border:2px dashed #4a3824;padding:14px;text-align:center;margin:12px 0;font-size:16px;color:#b9a68a;transition:background .15s}
+ #drop.over{background:#2a1d13;border-color:var(--sepia,#c9a66b)}
+ #drop .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+ input[type=file]{display:none}
+ #note{min-height:1.4em;color:#c9a66b;margin-top:8px;font-size:15px}
+ .maps{display:grid;gap:10px}
+ .grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.grp .fine{width:100%}
+ .maps .btn{min-height:38px;font-size:16px;padding:6px 12px}
+ .f{display:inline-block;margin:0 6px 6px 0;font:12px ui-monospace,monospace;padding:3px 7px;border:1px solid #4a3824;background:#1a130e;color:#b9a68a}
+ .f.ok{border-color:#4e7a3a;color:#bfe3a8}
+ .wide{margin-top:22px}
+ .wide .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:4px}
+ .wide .row .btn{width:100%}
+ #play{position:fixed;inset:0;display:none;background:#000;z-index:60}
+ #play iframe{border:0;width:100%;height:100%}
+ #back{position:fixed;left:8px;top:8px;z-index:61;display:none;min-height:34px;font-size:15px;padding:6px 12px;opacity:.85}
+ #back.right{left:auto;right:8px;top:auto;bottom:8px}
+ @media (max-width:860px){.ways{grid-template-columns:1fr;gap:28px}.wide .row{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<div id="menu">
- <h1>Rabblings Engine</h1>
- <p class="sub">One engine, three ways in. Any game files you add stay on this device: they are read in this page only, never uploaded or saved.</p>
- <p class="sub" style="margin-top:-6px">Game controllers work too: pair yours by Bluetooth (or plug it in) and press any button. <button class="btn" id="padbtn" style="padding:4px 10px">Controller and keys</button></p>
-<div class="ways">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top"><div class="wrap">
+ <a class="brand" href="../"><img class="mark" src="../img/mark-64.png" width="30" height="30" alt="">Rabblings</a>
+ <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+ <nav class="nav" id="nav" aria-label="Main"><a class="play" href="../#main">Games</a><a href="../lore.html">Lore</a><a href="../lore.html#peoples">Races</a><a href="../globe.html">Globe</a><a href="../maps.html">Community maps</a><a href="./" aria-current="page">Engine</a><a href="../#news">News</a><button class="acct-btn" id="acct-btn" type="button">Sign in</button></nav>
+</div></header>
 
-  <section class="way">
-   <div class="ic"><img src="art/ascension/demo/kilnborn/angles_00.png" alt=""></div>
-   <p class="tag">Play our game</p>
+<main id="main"><section class="band"><div class="wrap">
+ <div id="menu">
+ <div class="sec-head engine-intro">
+  <p class="kicker">The Rabblings Engine</p>
+  <h1>One engine, three ways in</h1>
+  <p>Any game files you add stay on this device. They are read in this page only, never uploaded or saved.</p>
+ </div>
+ <p class="signin-note">Game controllers work too: pair yours by Bluetooth or plug it in, then press any button. <button class="btn small" id="padbtn" type="button">Controller and keys</button></p>
+
+ <div class="ways">
+
+  <article class="panel way">
+   <span class="tag">Play the Ascension demo</span>
    <h2>Rabblings Ascension</h2>
    <p>Fight through the Kiln-King's works, gather five elemental crystals and reach the rift.</p>
-   <p class="small">The Kilnworks demo. Nothing to add: it plays straight away.</p>
-   <div class="foot"><button class="go" id="playKiln">Play the demo</button></div>
-  </section>
+   <p class="fine">The Kilnworks demo. Nothing to add: it plays straight away.</p>
+   <div class="foot"><button class="btn go" id="playKiln" type="button">Play the demo</button></div>
+  </article>
 
-  <section class="way">
-   <div class="ic"><img src="art/ascension/demo/gnawling/angles_00.png" alt=""></div>
-   <p class="tag">Play and mod the classics</p>
+  <article class="panel way">
+   <span class="tag">Play and mod the classics</span>
    <h2>The classics, reborn</h2>
-   <p>Walk the worlds you already own in 3D, with free movement, widescreen and controller support. Pick a game, then add your own copy of its files.</p>
-   <label class="small" for="pick">Supported games</label>
-   <select id="pick" aria-label="Supported games">
+   <p>Walk the worlds you already love in 3D, with your own copies of the games: free movement, widescreen and controller support.</p>
+   <p>Then make them yours. Mod support lets you change monsters, items and maps, and share what you make.</p>
+   <label class="pick-label" for="pick">Supported games</label>
+   <select id="pick" class="pick" aria-label="Supported games">
     <option value="doom">Doom, Heretic or Hexen</option>
     <option value="xeen">World of Xeen and Swords of Xeen</option>
     <option value="thunder">Thunderscape (early test)</option>
    </select>
 
    <div id="drop">Drop game folders or files here
-    <div class="row"><label class="btn">Choose a folder<input id="folder" type="file" webkitdirectory multiple></label>
-     <label class="btn">Choose files<input id="files" type="file" multiple accept=".wad,.WAD,.pk3,.PK3,.zip,.cc,.CC,.cur,.CUR,.dat,.DAT"></label></div>
+    <div class="row"><label class="btn small">Choose a folder<input id="folder" type="file" webkitdirectory multiple></label>
+     <label class="btn small">Choose files<input id="files" type="file" multiple accept=".wad,.WAD,.pk3,.PK3,.zip,.cc,.CC,.cur,.CUR,.dat,.DAT"></label></div>
     <div id="note"></div></div>
 
    <div class="g on" data-g="doom">
-    <p class="small">Add a .wad or .pk3 and pick a map. Its monsters become the Kilnworks creatures, its weapons and ammo become mana, its exit becomes a rift.</p>
-    <div class="maps" id="maps"><span class="small">No map files added yet.</span></div>
+    <p class="fine">Add a .wad or .pk3 and pick a map. Its monsters become the Kilnworks creatures, its weapons and ammo become mana, its exit becomes a rift.</p>
+    <div class="maps" id="maps"><span class="fine">No map files added yet.</span></div>
    </div>
 
    <div class="g" data-g="xeen">
-    <p class="small">Add your game folders to walk their worlds in 3D. Clouds and Darkside load together as World of Xeen.</p>
+    <p class="fine">Add your game folders to walk their worlds in 3D. Clouds and Darkside load together as World of Xeen.</p>
     <div id="xeenfiles"></div>
    </div>
 
    <div class="g" data-g="thunder">
-    <p class="small">Add your GOG copy's game.gog to walk the maps of World of Aden: Thunderscape in 3D, with its scenes, questions and map links. Fights and the party come later.</p>
+    <p class="fine">Add your GOG copy's game.gog to walk the maps of World of Aden: Thunderscape in 3D, with its scenes, questions and map links. Fights and the party come later.</p>
    </div>
 
    <div class="foot">
-    <button class="go" id="playXeen" disabled hidden>Enter</button>
-    <a class="go" id="playThunder" href="thunder/index.html" hidden>Open</a>
-    <p class="small" id="doomhint">Added maps appear above. Choose one to play.</p>
+    <button class="btn go" id="playXeen" type="button" disabled hidden>Enter</button>
+    <a class="btn go" id="playThunder" href="thunder/index.html" hidden>Open Thunderscape</a>
    </div>
-  </section>
+  </article>
 
-  <section class="way">
-   <div class="ic"><img src="art/ascension/demo/warden/angles_00.png" alt=""></div>
-   <p class="tag">Rabblings tools</p>
+  <article class="panel way">
+   <span class="tag">Rabblings tools</span>
    <h2>Build your own</h2>
-   <p>Make your own levels: draw walls, doors and floors, place monsters, signs and doorways, link maps together and test-play them. Saves in this browser and saves out as a zip.</p>
-   <label class="small" for="tool">Choose a tool</label>
-   <select id="tool" aria-label="Choose a tool">
+   <p>Draw walls, doors and floors, place monsters, signs and doorways, link maps together and test-play them. Your work saves in this browser, and saves out as a zip.</p>
+   <p class="fine">The asset extractor for supported games is still being built.</p>
+   <label class="pick-label" for="tool">Choose a tool</label>
+   <select id="tool" class="pick" aria-label="Choose a tool">
     <option value="builder/index.html">Map builder</option>
    </select>
-   <p class="small">The asset extractor for supported games is still being built.</p>
-   <div class="foot"><button class="go" id="toolgo">Open in a new tab</button></div>
-  </section>
+   <div class="foot"><button class="btn" id="toolgo" type="button">Open in a new tab</button></div>
+  </article>
 
  </div>
 
- <section class="wide">
+ <article class="panel wide">
   <h2>Technical documents</h2>
   <p>How the engine works, what it can and cannot do, and how to write your own game for it.</p>
   <div class="row">
-   <a class="go" href="docs/index.html">Making games</a>
-   <a class="go" href="engine.md">Summary for AI tools</a>
-   <a class="go" href="https://github.com/lxcom83/rabblings-engine">Source on GitHub</a>
+   <a class="btn small" href="docs/index.html">Making games</a>
+   <a class="btn small" href="engine.md">Summary for AI tools</a>
+   <a class="btn small" href="https://github.com/lxcom83/rabblings-engine" rel="noopener">Source on GitHub</a>
   </div>
- </section>
-</div>
+ </article>
+
+ <p class="privacy-note" style="text-align:center;margin-top:26px"><a href="../privacy.html">What we store, and why</a> &middot; <a href="../maps.html">Community maps</a> &middot; <a href="https://discord.gg/fpNdHbarZT" rel="noopener">Join the Discord</a></p>
+ </div>
+</div></section></main>
+
+<footer><div class="wrap">
+ <nav class="fnav" aria-label="Footer"><a href="../play/">Play</a><a href="../builder/">Map builder</a><a href="../lore.html">Lore</a><a href="../globe.html">Globe</a><a href="../maps.html">Community maps</a><a href="./">Engine</a><a href="../account.html">Account</a><a href="../privacy.html">Privacy</a></nav>
+ <p>The Rabblings games are free to play and source available, by Luke83. <a href="https://github.com/lxcom83/rabblings">Source on GitHub</a> &middot; <a href="https://github.com/lxcom83/rabblings/blob/main/LICENSE.md">Licence</a></p>
+ <p class="colophon">Your maps and progress stay in your browser unless you share them.</p>
+</div></footer>
+
 <div id="play"><iframe id="frame" title="Game" allow="fullscreen; pointer-lock; gamepad"></iframe></div>
-<button id="back" title="Press Esc first to free the mouse">◀ Menu</button>
+<button id="back" class="btn small" title="Press Esc first to free the mouse">&#9664; Menu</button>
+<script src="../races.js"></script>
+<script src="../account.js"></script>
+<script src="../site.js"></script>
 <script src="import/doom/wad.js"></script>
 <script src="input/pad.js"></script>
 <script>
@@ -189,7 +211,6 @@ window.engineMenu={take,open,close,get wads(){return wads;}};
   for(const g of document.querySelectorAll('.g'))g.classList.toggle('on',g.dataset.g===v);
   $('playXeen').hidden=v!=='xeen';
   $('playThunder').hidden=v!=='thunder';
-  $('doomhint').hidden=v!=='doom';
  };
  $('pick').addEventListener('change',e=>show(e.target.value));
  show($('pick').value);
