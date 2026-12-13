@@ -11,26 +11,34 @@ A first-person 3D engine that runs in the browser. Our own code. It ships no map
 or text taken from any other game. Players add files they already own, and those files are read
 in the page only: never uploaded, never saved.
 
+## No older game is supported
+
+Be precise about this. The engine does not play Doom, Heretic, Hexen, World of Xeen or
+Thunderscape. It reads some of their files and uses what it reads in its own way. Do not
+describe any of them as supported, playable or emulated.
+
+| Older game | What the engine actually does | How far along |
+| --- | --- | --- |
+| Doom, Heretic, Hexen | Reads the map layout only from `.wad` and `.pk3` (classic Doom, Hexen and UDMF layouts): rooms, doors, lifts, keys, exits, teleporters, secret rooms, damaging floors. The map is then played as Rabblings Ascension, with our creatures, mana and rift. None of those games' art, monsters, weapons or rules is used. | Map import only |
+| World of Xeen, Swords of Xeen | Walks their worlds in 3D from the player's own game files. Clouds and Darkside load together. | Furthest along, still far from the real game |
+| Thunderscape | Walks the maps from the player's own `game.gog`, with their scenes, questions and map links. | Early test |
+
 ## Working now
 
 | Feature | Notes |
 | --- | --- |
-| Rabblings Ascension: Kilnworks demo | Plays with no files to add |
-| Doom, Heretic and Hexen maps | `.wad` and `.pk3`; classic Doom, Hexen and UDMF map layouts |
-| Doom maps played Ascension style | Monsters become Kilnworks creatures, weapons and ammo become mana, the exit becomes a rift |
-| Rooms, doors, lifts, keys, exits, teleporters, secret rooms, damaging floors | From the map file |
-| World of Xeen and Swords of Xeen | Walk their worlds in 3D from the player's own game files; Clouds and Darkside load together |
-| Thunderscape | Early test: walks the maps with their scenes, questions and map links |
+| Rabblings Ascension: Kilnworks demo | Our own game. Plays with no files to add |
 | Map builder | Draw walls, doors and floors, place monsters, signs and doorways, link maps, test-play; saves in the browser and exports a zip |
 | Game format | Plain YAML: one `game.yaml`, one `maps/<id>.yaml` per map, optional `events/<id>.yaml` |
 | Game controllers | Bluetooth or wired, with a key and button setup screen |
 
 ## Not working yet
 
+- Playing any of the older games above as themselves.
 - Thunderscape fights and the party.
 - Hexen scripted events and moving walls: read from the file, not run.
 - Moving floors, ceilings, crushers and stairs: read from the file, not run.
-- An asset extractor for supported games.
+- An asset extractor.
 - Multiplayer. There is none, and none is planned for now.
 
 ## Writing a game for it

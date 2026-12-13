@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>The Rabblings Engine</title>
-<meta name="description" content="The Rabblings Engine: play the Rabblings Ascension demo, walk the classic worlds you already own in 3D, or build your own maps. Your game files stay on your device.">
+<meta name="description" content="The Rabblings Engine: play the Rabblings Ascension demo, bring in files from older games you own, or build your own maps. Your game files stay on your device.">
 <meta name="claude:search" content="The menu of a browser first-person game engine. Play the Rabblings Ascension Kilnworks demo, load your own Doom-style map files and play them with the Ascension creatures and spells, or load World of Xeen and Swords of Xeen game files to walk their worlds in 3D. Files stay on the visitor's device.">
 <link rel="icon" href="../img/mark-64.png">
 <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
@@ -74,15 +74,14 @@
   </article>
 
   <article class="panel way">
-   <span class="tag">Play and mod the classics</span>
-   <h2>The classics, reborn</h2>
-   <p>Walk the worlds you already love in 3D, with your own copies of the games: free movement, widescreen and controller support.</p>
-   <p>Then make them yours. Mod support lets you change monsters, items and maps, and share what you make.</p>
-   <label class="pick-label" for="pick">Supported games</label>
-   <select id="pick" class="pick" aria-label="Supported games">
-    <option value="doom">Doom, Heretic or Hexen</option>
-    <option value="xeen">World of Xeen and Swords of Xeen</option>
-    <option value="thunder">Thunderscape (early test)</option>
+   <span class="tag">Bring in older games</span>
+   <h2>Older games, brought in</h2>
+   <p>Bring files from games you already own into the engine. None of these games is supported yet: what works is listed below, game by game.</p>
+   <label class="pick-label" for="pick">Bring in files from</label>
+   <select id="pick" class="pick" aria-label="Bring in files from">
+    <option value="doom">Doom, Heretic or Hexen: maps only</option>
+    <option value="xeen">World of Xeen and Swords of Xeen: furthest along</option>
+    <option value="thunder">Thunderscape: early test</option>
    </select>
 
    <div id="drop">Drop game folders or files here
@@ -91,17 +90,17 @@
     <div id="note"></div></div>
 
    <div class="g on" data-g="doom">
-    <p class="fine">Add a .wad or .pk3 and pick a map. Its monsters become the Kilnworks creatures, its weapons and ammo become mana, its exit becomes a rift.</p>
+    <p class="fine">The map layout only: rooms, doors, lifts, keys and the exit. Everything else is ours, so you play it as Rabblings Ascension. The monsters become Kilnworks creatures, the weapons and ammo become mana, and the exit becomes a rift. The games themselves are not supported, and none of their art or rules is used.</p>
     <div class="maps" id="maps"><span class="fine">No map files added yet.</span></div>
    </div>
 
    <div class="g" data-g="xeen">
-    <p class="fine">Add your game folders to walk their worlds in 3D. Clouds and Darkside load together as World of Xeen.</p>
+    <p class="fine">The furthest along: add your game folders to walk their worlds in 3D. Clouds and Darkside load together as World of Xeen. Still a long way from playing the real game.</p>
     <div id="xeenfiles"></div>
    </div>
 
    <div class="g" data-g="thunder">
-    <p class="fine">Add your GOG copy's game.gog to walk the maps of World of Aden: Thunderscape in 3D, with its scenes, questions and map links. Fights and the party come later.</p>
+    <p class="fine">An early test. Add your GOG copy's game.gog to walk the maps of World of Aden: Thunderscape in 3D, with its scenes, questions and map links. No fights and no party yet.</p>
    </div>
 
    <div class="foot">
@@ -114,7 +113,7 @@
    <span class="tag">Rabblings tools</span>
    <h2>Build your own</h2>
    <p>Draw walls, doors and floors, place monsters, signs and doorways, link maps together and test-play them. Your work saves in this browser, and saves out as a zip.</p>
-   <p class="fine">The asset extractor for supported games is still being built.</p>
+   <p class="fine">The asset extractor is still being built.</p>
    <label class="pick-label" for="tool">Choose a tool</label>
    <select id="tool" class="pick" aria-label="Choose a tool">
     <option value="builder/index.html">Map builder</option>
