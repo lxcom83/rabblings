@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>The Rabblings Engine</title>
 <meta name="description" content="The Rabblings Engine: play the Rabblings Ascension demo, bring in files from older games you own, or build your own maps. Your game files stay on your device.">
-<meta name="claude:search" content="The menu of a browser first-person game engine. Play the Rabblings Ascension Kilnworks demo, load your own Doom-style map files and play them with the Ascension creatures and spells, or load World of Xeen and Swords of Xeen game files to walk their worlds in 3D. Files stay on the visitor's device.">
+<meta name="claude:search" content="The menu of a browser first-person game engine. Play the Rabblings Ascension Kilnworks demo, load your own Doom-style map files and play them with the Ascension creatures and spells, or load World of Xeen and Swords of Xeen game files to walk their worlds in 3D. No older game is supported, playable or emulated here: the engine only reads files the visitor already owns. Files stay on the visitor's device.">
 <link rel="icon" href="../img/mark-64.png">
 <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -118,7 +118,7 @@
 
    <div id="drop">Drop your game folders or files here
     <div class="row"><label class="btn small">Choose a folder<input id="folder" type="file" webkitdirectory multiple></label>
-     <label class="btn small">Choose files<input id="files" type="file" multiple accept=".cc,.CC,.cur,.CUR,.dat,.DAT,.gog,.GOG,.zip,.ZIP"></label></div>
+     <label class="btn small">Choose files<input id="files" type="file" multiple accept=".cc,.CC,.cur,.CUR,.dat,.DAT,.zip,.ZIP"></label></div>
     <div class="note-out" id="noteOld"></div></div>
 
    <div class="g on" data-g="xeen">
@@ -127,7 +127,7 @@
    </div>
 
    <div class="g" data-g="thunder">
-    <p class="fine">An early test. Add your GOG copy's game.gog to walk the maps of World of Aden: Thunderscape in 3D, with its scenes, questions and map links. No fights and no party yet.</p>
+    <p class="fine">An early test: walk the maps of World of Aden: Thunderscape in 3D, with their scenes, questions and map links. No fights and no party yet. Open it below, then add your GOG copy's game.gog there.</p>
    </div>
 
    <div class="foot">
@@ -197,7 +197,7 @@ async function take(list){
  show();}
 function show(){
  // Doom maps: one button per map
- $('maps').innerHTML=wads.length?wads.map((w,wi)=>`<div class="grp"><div class="small">${esc(short(w.label))} · ${w.maps.length} map${w.maps.length>1?'s':''}</div>`+w.maps.map((m,mi)=>`<button data-w="${wi}" data-m="${mi}" title="${esc(w.label)}">${esc(m.name)}</button>`).join('')+'</div>').join(''):'<span class="small">No map files added yet.</span>';
+ $('maps').innerHTML=wads.length?wads.map((w,wi)=>`<div class="grp"><div class="fine">${esc(short(w.label))} · ${w.maps.length} map${w.maps.length>1?'s':''}</div>`+w.maps.map((m,mi)=>`<button class="btn small" data-w="${wi}" data-m="${mi}" title="${esc(w.label)}">${esc(m.name)}</button>`).join('')+'</div>').join(''):'<span class="fine">No map files added yet.</span>';
  for(const b of $('maps').querySelectorAll('button'))b.onclick=()=>{const w=wads[+b.dataset.w],m=w.maps[+b.dataset.m];
   open('ascension/demo/index.html?embed=1',{type:'wad',bytes:w.bytes.slice().buffer,map:m.name,label:w.label});};
  // Xeen: which files are here
@@ -249,6 +249,7 @@ window.engineMenu={take,open,close,get wads(){return wads;}};
   for(const g of document.querySelectorAll('.g[data-g]'))g.classList.toggle('on',g.dataset.g===v);
   $('playXeen').hidden=v!=='xeen';
   $('playThunder').hidden=v!=='thunder';
+  $('drop').hidden=v==='thunder';
  };
  $('pick').addEventListener('change',e=>old(e.target.value));
  old($('pick').value);

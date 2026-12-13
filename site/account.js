@@ -77,7 +77,7 @@
    if(!/^\d{6,10}$/.test(code)){say('acct-code-msg','Type the code from the email. It is 6 digits.',true);return;}
    b.disabled=true;say('acct-code-msg','Checking…');
    load().then(function(c){return c.auth.verifyOtp({email:email,token:code,type:'email'});})
-    .then(function(r){b.disabled=false;if(r.error)throw r.error;$('acct-code-in').value='';$('acct-email').textContent=email;view('in');say('acct-in-msg','');say('acct-code-msg','');})
+    .then(function(r){b.disabled=false;if(r.error)throw r.error;$('acct-code-in').value='';$('acct-email').textContent=email;view('in');say('acct-in-msg','');say('acct-code-msg','');return getUser().then(loadName).then(function(n){$('acct-name').value=n||'';}).catch(function(){});})
     .catch(function(err){b.disabled=false;var m=String(err&&err.message||'');say('acct-code-msg',/expired|invalid|otp|token/i.test(m)?'That code is wrong or has expired. Use another email to get a new one.':friendly(err),true);});});
   $('acct-save').addEventListener('submit',function(e){e.preventDefault();say('acct-in-msg','Saving…');saveName($('acct-name').value).then(function(){say('acct-in-msg','Saved. This name now shows in every Rabblings game.');}).catch(function(err){say('acct-in-msg',err.message,true);});});
   $('acct-signout').addEventListener('click',function(){signOut().then(function(){view('out');say('acct-out-msg','You are signed out.');});});
