@@ -7,9 +7,15 @@ Modding reference and a guide for AI helpers: `docs/index.html` on this site.
 
 ## What it is
 
-A first-person 3D engine that runs in the browser. Our own code. It ships no maps, art, music
-or text taken from any other game. Players add files they already own, and those files are read
-in the page only: never uploaded, never saved.
+A first-person 3D engine that runs in the browser. Our own code. It ships no maps, art or
+music from any other game. Players add files they already own, and those files are read in the
+page only: never uploaded, never saved.
+
+The one exception is the **rulesets**: plain YAML holding a game's monsters, items, spells and
+characters, read from the game itself so the rebuilt version behaves as it should. They ship
+with the engine because a game cannot run without one, and a mod cannot be written without
+one. Players never touch them, since the engine loads the right one. They are downloadable
+from the engine page for modders.
 
 ## Older games, rejuvenated
 
@@ -52,6 +58,14 @@ working two-map template and a checklist are on the "Making games" page, which a
 section written for AI helpers. Use only the engine's own creature names: gnawling, kilnborn,
 cinderling, warden, weaveleech, tallyman, kilnking, bloatmaw, flenser, hollowed and
 wretchmonger. Other names are not drawn.
+
+### Modding a rejuvenated game
+
+Each rejuvenated game has a vanilla ruleset: `rulesets/<game>/` holding `monsters.yaml`,
+`items.yaml`, `spells.yaml` and `characters.yaml`. Download them from the engine page, singly
+or as one zip. Put your changes in your own copy and load it alongside the game: an entry you
+set overrides the one it names by its id, and everything you leave alone stays as it was.
+Players who only want to play need none of this.
 
 ## Platforms and licence
 
