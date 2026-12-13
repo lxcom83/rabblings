@@ -19,7 +19,7 @@ describe any of them as supported, playable or emulated.
 
 | Older game | What the engine actually does | How far along |
 | --- | --- | --- |
-| Doom, Heretic, Hexen | Reads the map layout only from `.wad` and `.pk3` (classic Doom, Hexen and UDMF layouts): rooms, doors, lifts, keys, exits, teleporters, secret rooms, damaging floors. The map is then played as Rabblings Ascension, with our creatures, mana and rift. None of those games' art, monsters, weapons or rules is used. | Map import only |
+| Doom, Heretic, Hexen | Not a game mode of its own: it is a feature inside Rabblings Ascension. Reads the map layout only from `.wad` and `.pk3` (classic Doom, Hexen and UDMF layouts): rooms, doors, lifts, keys, exits, teleporters, secret rooms, damaging floors. The map is then played as Ascension, with our creatures, mana and rift. None of those games' art, monsters, weapons or rules is used. | Map import inside Ascension |
 | World of Xeen, Swords of Xeen | Walks their worlds in 3D from the player's own game files. Clouds and Darkside load together. | Furthest along, still far from the real game |
 | Thunderscape | Walks the maps from the player's own `game.gog`, with their scenes, questions and map links. | Early test |
 

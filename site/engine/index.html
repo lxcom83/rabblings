@@ -26,6 +26,10 @@
  .pick-label{display:block;font:400 17px/1.2 var(--fell);margin-bottom:6px}
  .pick{width:100%;min-height:44px;font:400 18px var(--fell);background:#1a130e;color:var(--ink,#f4ecd8);border:1px solid #4a3824;padding:8px}
  .g{display:none;margin-top:12px}.g.on{display:block}
+#dropAsc{border:2px dashed #4a3824;padding:14px;text-align:center;margin:12px 0;font-size:16px;color:#b9a68a;transition:background .15s}
+ #dropAsc.over{background:#2a1d13;border-color:var(--sepia,#c9a66b)}
+ #dropAsc .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+ .note-out{min-height:1.4em;color:#c9a66b;margin-top:8px;font-size:15px}
  #drop{border:2px dashed #4a3824;padding:14px;text-align:center;margin:12px 0;font-size:16px;color:#b9a68a;transition:background .15s}
  #drop.over{background:#2a1d13;border-color:var(--sepia,#c9a66b)}
  #drop .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
@@ -66,35 +70,58 @@
  <div class="ways">
 
   <article class="panel way">
-   <span class="tag">Play the Ascension demo</span>
+   <span class="tag">Play our game</span>
    <h2>Rabblings Ascension</h2>
    <p>Fight through the Kiln-King's works, gather five elemental crystals and reach the rift.</p>
-   <p class="fine">The Kilnworks demo. Nothing to add: it plays straight away.</p>
-   <div class="foot"><button class="btn go" id="playKiln" type="button">Play the demo</button></div>
+
+   <div id="asc-shut">
+    <p class="fine">The Kilnworks demo plays straight away. You can also bring in your own Doom, Heretic or Hexen maps and play them as Ascension.</p>
+    <div class="foot"><button class="btn go" id="ascopen" type="button">Open Ascension</button></div>
+   </div>
+
+   <div id="asc-open" hidden>
+    <label class="pick-label" for="ascpick">Choose a way to play</label>
+    <select id="ascpick" class="pick" aria-label="Choose a way to play">
+     <option value="demo">The Kilnworks demo</option>
+     <option value="maps">Your own Doom, Heretic or Hexen maps</option>
+    </select>
+
+    <div class="g on" data-a="demo">
+     <p class="fine">Our own five-crystal demo. Nothing to add: it plays straight away.</p>
+    </div>
+
+    <div class="g" data-a="maps">
+     <p class="fine">The map layout only: rooms, doors, lifts, keys and the exit. Everything else is ours, so you play it as Ascension. The monsters become Kilnworks creatures, the weapons and ammo become mana, and the exit becomes a rift. Those games are not supported, and none of their art or rules is used.</p>
+     <div id="dropAsc">Drop a .wad or .pk3 here
+      <div class="row"><label class="btn small">Choose a folder<input id="folderAsc" type="file" webkitdirectory multiple></label>
+       <label class="btn small">Choose files<input id="filesAsc" type="file" multiple accept=".wad,.WAD,.pk3,.PK3,.zip,.ZIP"></label></div>
+      <div class="note-out" id="noteAsc"></div></div>
+     <div class="maps" id="maps"><span class="fine">No map files added yet.</span></div>
+    </div>
+
+    <div class="foot">
+     <button class="btn go" id="playKiln" type="button">Play the demo</button>
+     <button class="btn small" id="ascback" type="button" style="margin-top:8px">Back</button>
+    </div>
+   </div>
   </article>
 
   <article class="panel way">
    <span class="tag">Bring in older games</span>
    <h2>Older games, brought in</h2>
-   <p>Bring files from games you already own into the engine. None of these games is supported yet: what works is listed below, game by game.</p>
+   <p>Bring files from games you already own into the engine. Neither game is supported yet: what works is listed below.</p>
    <label class="pick-label" for="pick">Bring in files from</label>
    <select id="pick" class="pick" aria-label="Bring in files from">
-    <option value="doom">Doom, Heretic or Hexen: maps only</option>
     <option value="xeen">World of Xeen and Swords of Xeen: furthest along</option>
     <option value="thunder">Thunderscape: early test</option>
    </select>
 
-   <div id="drop">Drop game folders or files here
+   <div id="drop">Drop your game folders or files here
     <div class="row"><label class="btn small">Choose a folder<input id="folder" type="file" webkitdirectory multiple></label>
-     <label class="btn small">Choose files<input id="files" type="file" multiple accept=".wad,.WAD,.pk3,.PK3,.zip,.cc,.CC,.cur,.CUR,.dat,.DAT"></label></div>
-    <div id="note"></div></div>
+     <label class="btn small">Choose files<input id="files" type="file" multiple accept=".cc,.CC,.cur,.CUR,.dat,.DAT,.gog,.GOG,.zip,.ZIP"></label></div>
+    <div class="note-out" id="noteOld"></div></div>
 
-   <div class="g on" data-g="doom">
-    <p class="fine">The map layout only: rooms, doors, lifts, keys and the exit. Everything else is ours, so you play it as Rabblings Ascension. The monsters become Kilnworks creatures, the weapons and ammo become mana, and the exit becomes a rift. The games themselves are not supported, and none of their art or rules is used.</p>
-    <div class="maps" id="maps"><span class="fine">No map files added yet.</span></div>
-   </div>
-
-   <div class="g" data-g="xeen">
+   <div class="g on" data-g="xeen">
     <p class="fine">The furthest along: add your game folders to walk their worlds in 3D. Clouds and Darkside load together as World of Xeen. Still a long way from playing the real game.</p>
     <div id="xeenfiles"></div>
    </div>
@@ -143,6 +170,7 @@
  <p class="colophon">Your maps and progress stay in your browser unless you share them.</p>
 </div></footer>
 
+<div id="note" hidden></div>
 <div id="play"><iframe id="frame" title="Game" allow="fullscreen; pointer-lock; gamepad"></iframe></div>
 <button id="back" class="btn small" title="Press Esc first to free the mouse">&#9664; Menu</button>
 <script src="../races.js"></script>
@@ -206,13 +234,39 @@ window.engineMenu={take,open,close,get wads(){return wads;}};
 <script>
 {
  const $=id=>document.getElementById(id);
- const show=v=>{
-  for(const g of document.querySelectorAll('.g'))g.classList.toggle('on',g.dataset.g===v);
+
+ /* Ascension: open the game, then choose the demo or your own maps */
+ const asc=v=>{
+  for(const g of document.querySelectorAll('.g[data-a]'))g.classList.toggle('on',g.dataset.a===v);
+  $('playKiln').hidden=v!=='demo';
+ };
+ $('ascopen').addEventListener('click',()=>{$('asc-shut').hidden=true;$('asc-open').hidden=false;asc($('ascpick').value);});
+ $('ascback').addEventListener('click',()=>{$('asc-open').hidden=true;$('asc-shut').hidden=false;});
+ $('ascpick').addEventListener('change',e=>asc(e.target.value));
+
+ /* Older games: Xeen or Thunderscape */
+ const old=v=>{
+  for(const g of document.querySelectorAll('.g[data-g]'))g.classList.toggle('on',g.dataset.g===v);
   $('playXeen').hidden=v!=='xeen';
   $('playThunder').hidden=v!=='thunder';
  };
- $('pick').addEventListener('change',e=>show(e.target.value));
- show($('pick').value);
+ $('pick').addEventListener('change',e=>old(e.target.value));
+ old($('pick').value);
+
+ /* the engine writes one note; show it under whichever drop zone is open */
+ const note=$('note');
+ const mirror=()=>{for(const id of ['noteAsc','noteOld'])$(id).textContent=note.textContent;};
+ new MutationObserver(mirror).observe(note,{childList:true,characterData:true,subtree:true});
+
+ /* the Ascension drop zone feeds the same reader */
+ const take=list=>Promise.resolve(window.engineMenu.take(list)).then(mirror);
+ $('filesAsc').addEventListener('change',e=>{take([...e.target.files]);e.target.value='';});
+ $('folderAsc').addEventListener('change',e=>{take([...e.target.files]);e.target.value='';});
+ {const d=$('dropAsc');
+  d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over');});
+  d.addEventListener('dragleave',()=>d.classList.remove('over'));
+  d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('over');take([...e.dataTransfer.files]);});}
+
  $('toolgo').addEventListener('click',()=>{
   const a=document.createElement('a');
   a.href=$('tool').value;a.target='_blank';a.rel='noopener';
