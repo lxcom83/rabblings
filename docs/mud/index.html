@@ -1692,26 +1692,49 @@ const NOTE={c:0,'c#':1,d:2,'d#':3,e:4,f:5,'f#':6,g:7,'g#':8,a:9,'a#':10,b:11};
 const n2f=m=>440*Math.pow(2,(m-69)/12);
 function nm(s){ const m=s.match(/^([a-g]#?)(\d)$/); return (+m[2]+1)*12+NOTE[m[1]]; }
 function mel(s){ return s.trim().split(/\s+/).map(t=>t==='.'?null:t==='-'?0:nm(t)); }
+// chord shapes: 0 minor, 1 major, 2 diminished, 3 cluster (root, minor second, fifth), 4 tritone
+const CH=[[0,3,7],[0,4,7],[0,3,6],[0,1,7],[0,6,7]];
 const SONGS={
- // title: a slow pipe-organ hymn for a muddy little god
- title:{style:'organ',bpm:70,chords:['d2','c2','a#1','a1','d2','f2','g2','a1'],kind:[0,1,1,1,0,1,1,1],
-  lead:mel(`d4 . f4 a4 d5 - c5 a4  g4 . e4 g4 c5 - - .  f4 . a#4 d5 f5 - d5 a#4  a4 - c#5 . e5 - - .
-            f5 . e5 d5 a4 . d5 f5  a5 - g5 f5 c5 - a4 c5  b4 . d5 g5 f5 e5 d5 b4  c#5 - e5 . a4 - - .`)},
- // building up: bells over a light kit
- calm:{bpm:92,soft:1,voice:'bell',chords:['f2','c2','d2','a#1','f2','a1','a#1','c2'],kind:[1,1,0,1,1,0,1,2],
-  lead:mel(`c5 . f5 . a5 - g5 f5  e5 - c5 . g4 - - .  d5 . f5 . a5 - f5 d5  d5 - a#4 . f4 - - .
-            a4 . c5 f5 a5 . g5 a5  e5 - c5 . a4 . c5 e5  d5 . f5 . a#5 - a5 g5  g5 - e5 . c5 - - .`)},
- // rivals at the door
- tense:{bpm:152,stac:.65,chords:['e2','e2','c2','d2','e2','e2','c2','b1'],kind:[0,0,1,1,0,0,1,2],
-  lead:mel(`e4 e4 g4 e4 b4 e4 a4 g4  e4 e4 g4 e4 c5 b4 a4 g4  c5 . c5 e5 g5 . e5 c5  d5 . d5 f#5 a5 . f#5 d5
-            e5 . b4 e5 g5 f#5 e5 b4  e5 . b4 e5 a5 g5 f#5 e5  c5 e5 g5 e5 c5 . g4 c5  b4 d#5 f#5 b5 f#5 d#5 b4 .`)},
- // the odd lands: isles, caverns, spores, the shattered edge
- strange:{bpm:72,soft:1,voice:'bell',chords:['e2','f2','e2','d2','e2','f2','g2','f2'],kind:[0,1,0,0,0,1,0,1],
-  lead:mel(`e5 - . f5 e5 - b4 .  a4 - c5 . f5 - - .  g5 - f5 e5 b4 - - .  d5 - f5 . a5 - g5 f5
-            e5 - . g5 b5 - a5 g5  f5 - c5 . a4 - c5 .  d5 . g5 . a#5 - a5 g5  f5 - e5 . f5 - - .`)},
- win:{once:1,bpm:170,chords:['c3','f2','g2','c3'],kind:[1,1,1,1],lead:mel(`c5 e5 g5 c6 a5 f5 c5 a5 g5 b5 d6 g5 c6 . c6 .`)},
- lose:{once:1,bpm:92,chords:['a2','f2','e2','a1'],kind:[0,1,2,0],lead:mel(`e5 d5 c5 a4 c5 a4 f4 - e4 g#4 b4 d5 a4 . . .`)}
+ // title: a slow funeral organ over a falling lament bass, with a bell tolling under it
+ title:{style:'organ',bpm:52,toll:2,chords:['d2','c#2','c2','b1','a#1','a1','g#1','a1'],kind:[0,2,1,2,1,0,2,1],
+  lead:mel(`d4 - - - a4 - - -   g#4 - - - g4 - f4 -   e4 - - - f4 - e4 -   d4 - - - c#4 - - -
+            d4 - f4 - a4 - - -   a#4 - - - a4 - g#4 -   g4 - f4 - e4 - f4 -   e4 - - - - - - -`)},
+ // building up: a drone, a heartbeat, and an out-of-tune music box
+ calm:{style:'dread',bpm:64,voice:'box',heart:1,whisper:4,padVol:.045,
+  chords:['a1','a1','f1','e1','a1','a1','a#1','e1'],kind:[0,0,1,2,0,0,1,2],
+  lead:mel(`a5 - - . c6 - b5 .   . . e5 - - - . .   f5 - e5 - d#5 - - -   . . . . . . . .
+            a5 - - . c6 - d6 .   d#6 - - - b5 - . .   c6 - b5 - a5 - f5 -   e5 - - - - - . .`)},
+ // rivals at the door: war drums, a grinding low figure and horns
+ tense:{style:'dread',bpm:108,voice:'horn',toll:2,padVol:.04,ost:[0,0,1,0,0,0,1,0,0,0,1,0,6,0,1,0],
+  toms:'x..x..x.x..x..x.',snare:'....x.......x...',stab:[0,10],
+  chords:['e2','e2','f2','e2','e2','e2','a#1','b1'],kind:[0,0,0,0,0,0,2,2],
+  lead:mel(`e4 - - . f4 - e4 .   g4 - f4 - e4 - - .   e4 - - . f4 - g4 .   a#4 - - - a4 - - .
+            b4 - - . c5 - b4 .   a#4 - a4 - g4 - f4 .   e4 - f4 - e4 - d4 -   e4 - - - - - . .`)},
+ // the odd lands: isles, caverns, spores, the shattered edge. No key to stand on.
+ strange:{style:'dread',bpm:50,voice:'box',whisper:2,toll:4,padVol:.05,
+  chords:['e1','f1','e1','a#1','e1','f1','c#2','a#1'],kind:[3,3,4,3,3,3,4,3],
+  lead:mel(`e5 - - - . . a#5 -   - - . . f5 - - -   . . . . b5 - a#5 -   - - . . . . . .
+            c6 - - - . . f#5 -   - - . . e5 - f5 -   - - - - . . . .   a#4 - - - - - . .`)},
+ // a grim little triumph: minor all the way, until the last chord
+ win:{once:1,style:'dread',bpm:84,voice:'horn',toms:'x...x...x.x.x...',padVol:.05,
+  chords:['d2','a#1','g1','d2'],kind:[0,1,0,1],
+  lead:mel(`d4 - a4 - d5 - - -   c5 - a#4 - a4 - - -   g4 - a#4 - d5 - g5 -   f#5 - - - - - - -`)},
+ // defeat: everything slides downhill into the mud
+ lose:{once:1,style:'dread',bpm:58,voice:'horn',toll:1,padVol:.05,
+  chords:['a1','g#1','g1','a1'],kind:[0,2,2,0],
+  lead:mel(`a4 - g#4 - g4 - f#4 -   f4 - e4 - d#4 - d4 -   c#4 - - - c4 - - -   a3 - - - - - - -`)}
 };
+// a slow, breathing drone: three detuned saws through a closed filter
+function pad(t,f,dur,vol,cut){ const a=AU.ctx, g=a.createGain(), lp=a.createBiquadFilter(); lp.type='lowpass'; lp.Q.value=4;
+  lp.frequency.setValueAtTime(cut||Math.min(900,f*3),t); lp.frequency.linearRampToValueAtTime((cut||Math.min(900,f*3))*1.6,t+dur*.5); lp.frequency.linearRampToValueAtTime(cut||Math.min(900,f*3),t+dur);
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+Math.min(1.2,dur*.3)); g.gain.setValueAtTime(vol,t+dur*.8); g.gain.linearRampToValueAtTime(0,t+dur+.6);
+  lp.connect(g); g.connect(AU.obus||AU.bus);
+  for(const d of [1,1.0065,.9942]){ const o=a.createOscillator(); o.type='sawtooth'; o.frequency.value=f*d; o.connect(lp); o.start(t); o.stop(t+dur+.7); } }
+// a funeral bell: inharmonic partials, long decay
+function toll(t,f,vol){ fm(t,f,2.4,{ratio:1.41,idx:2.8,dec:1.4,sus:.08,vol,hold:.35,r:1.2},AU.obus||AU.bus); fm(t,f*2.76,1.2,{ratio:1,idx:.4,dec:.8,sus:.1,vol:vol*.35,hold:.3,r:.6},AU.obus||AU.bus); }
+function heart(t,vol){ thump(t,AU.bus,vol,70,38,.22); thump(t+.17,AU.bus,vol*.7,66,36,.2); }
+function tom(t,vol,f){ thump(t,AU.bus,vol,f*1.7,f,.32); nz(t,.08,vol*.25,240,'lowpass'); }
+function whisper(t,dur){ nz(t,dur,.05,380,'bandpass',AU.obus,1400,6); nz(t+dur*.3,dur*.7,.03,900,'bandpass',AU.obus,300,8); }
 (function(){ const off=()=>{try{if(AU.ctx&&AU.ctx.state==='running')AU.ctx.suspend();}catch(e){}}, on=()=>{try{if(AU.ctx&&AU.ctx.state==='suspended'&&!document.hidden)AU.ctx.resume();}catch(e){}};
  document.addEventListener('visibilitychange',()=>document.hidden?off():on()); addEventListener('pagehide',off); addEventListener('pageshow',on); addEventListener('freeze',off); addEventListener('resume',on); })();
 function playSong(n){ AU.want=n; if(!AU.ctx) return; const s=SONGS[n]; if(s&&AU.music&&AU.song===s) return;
@@ -1719,19 +1742,24 @@ function playSong(n){ AU.want=n; if(!AU.ctx) return; const s=SONGS[n]; if(s&&AU.
 function auPump(){ const a=AU.ctx; if(!a||!AU.song) return; const s=AU.song, sp=60/AU.bpm/4;
   while(AU.next<a.currentTime+.16){ const st=AU.step, t=AU.next, len=s.chords.length*16;
     if(s.once&&st>=len){ AU.song=null; return; }
-    const bar=(st>>4)%s.chords.length, b=st&15, root=nm(s.chords[bar]);
-    if(s.style==='organ'){ const third=s.kind[bar]?4:3, bl=sp*16;
-      if(b===0){ organ(t,n2f(root-12),bl*.98,.065,[[1,1,'sine'],[2,.5,'sine'],[.5,.6,'sine']]); for(const iv of [12,12+third,19,24]) organ(t,n2f(root+iv),bl*.96,.028); }
-      if(b===8&&bar%2) organ(t,n2f(root+31),sp*7,.012,[[1,1,'sine'],[3,.4,'sine']]);
-      if(st%2===0){ const i=(st>>1)%s.lead.length, m=s.lead[i]; if(m){ let run=1; while(s.lead[(i+run)%s.lead.length]===0) run++; organ(t,n2f(m),sp*2*run*.94,.052,[[1,1,'sine'],[2,.6,'sine'],[4,.3,'sine'],[3,.15,'triangle']]); } }
+    const bar=(st>>4)%s.chords.length, b=st&15, root=nm(s.chords[bar]), iv=CH[s.kind[bar]]||CH[0], bl=sp*16;
+    if(b===0&&s.toll&&bar%s.toll===0) toll(t,n2f(root+24),.05);
+    if(s.style==='organ'){
+      if(b===0){ organ(t,n2f(root-12),bl*.98,.07,[[1,1,'sine'],[2,.5,'sine'],[.5,.7,'sine']]); for(const x of [12+iv[1],12+iv[2],24]) organ(t,n2f(root+x),bl*.96,.026); pad(t,n2f(nm('d1')),bl,.03,220); }
+      if(b===8&&bar%2) organ(t,n2f(root+iv[1]+24),sp*7,.011,[[1,1,'sine'],[3,.4,'sine']]);
+      if(st%2===0){ const i=(st>>1)%s.lead.length, m=s.lead[i]; if(m){ let run=1; while(s.lead[(i+run)%s.lead.length]===0) run++; organ(t,n2f(m),sp*2*run*.94,.05,[[1,1,'sine'],[2,.6,'sine'],[4,.3,'sine'],[3,.15,'triangle']]); } }
       AU.next+=sp; AU.step++; continue; }
-    const bp=[0,0,12,0,0,0,12,7,0,0,12,0,7,0,12,10];
-    if(b%2===0||b===7||b===15) fm(t,n2f(root+bp[b]),sp*1.4,VOICE.bass);
-    const third=s.kind[bar]?4:3;
-    if(s.soft){ const ar=[0,third,7,12,7,third]; if(b%2===0) fm(t,n2f(root+24+ar[(b>>1)%6]),sp*1.8,{...VOICE.bell,vol:.05}); if(b===0) kick(t); if(b===8) nz(t,.06,.1,2600); if(b%4===2) nz(t,.02,.04,8000); }
-    else { if(b%4===2) for(const iv of [12,12+third,19]) fm(t,n2f(root+iv+12),sp*1.2,VOICE.brass);
-     if(b===0||b===8||b===10) kick(t); if(b===4||b===12) nz(t,.11,.2,1800); if(b%2===0) nz(t,.03,.07,7000); }
-    if(st%2===0){ const i=(st>>1)%s.lead.length, m=s.lead[i]; if(m){ let run=1; while(s.lead[(i+run)%s.lead.length]===0) run++; const V=VOICE[s.voice||'lead']; fm(t,n2f(m),sp*2*run*(s.stac||.92),V); fm(t+sp*1.5,n2f(m+12),sp,{...V,vol:.035}); } }
+    // dread: drone + chord pad, then whatever pulse the song asks for
+    if(b===0){ pad(t,n2f(root-12),bl,(s.padVol||.045)*1.2,160); for(const x of iv) pad(t,n2f(root+12+x),bl,(s.padVol||.045)*.55); }
+    if(s.whisper&&b===4&&bar%s.whisper===0) whisper(t,bl*.9);
+    if(s.heart&&(b===0||b===8)) heart(t,b?.22:.3);
+    if(s.ost&&s.ost[b]!=null&&(b%2===0||s.ost[b])) fm(t,n2f(root+s.ost[b]),sp*.9,{...VOICE.bass,vol:.22,dec:.06});
+    if(s.toms&&s.toms[b]==='x') tom(t,b===0?.5:.34,b===0?55:70+(b%3)*8);
+    if(s.snare&&s.snare[b]==='x') nz(t,.16,.13,900,'bandpass',AU.bus,500,1.5);
+    if(s.stab&&s.stab.includes(b)) for(const x of iv) fm(t,n2f(root+x),sp*2.2,{...VOICE.brass,vol:.07,w:'sawtooth'});
+    if(st%2===0){ const i=(st>>1)%s.lead.length, m=s.lead[i]; if(m){ let run=1; while(s.lead[(i+run)%s.lead.length]===0) run++; const dur=sp*2*run*.94;
+      if(s.voice==='box'){ const d=1+(Math.random()-.5)*.012; fm(t,n2f(m)*d,dur,{...VOICE.bell,vol:.06,dec:.5,sus:.04},AU.obus); fm(t+.012,n2f(m)*1.008,dur*.6,{...VOICE.bell,vol:.025,dec:.3},AU.obus); }
+      else { fm(t,n2f(m),dur,{ratio:1,idx:1.8,dec:.35,sus:.5,vol:.11,hold:.8,a:.06,w:'triangle'}); fm(t,n2f(m-12),dur,{ratio:1,idx:1,dec:.4,sus:.4,vol:.05,hold:.7,a:.08}); } } }
     AU.next+=sp; AU.step++; }
 }
 // made-up speech: buzzy syllables through two moving vowel filters; each people has its own pitch
