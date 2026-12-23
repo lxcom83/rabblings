@@ -25,7 +25,7 @@
  .way .foot .btn{width:100%}
  .pick-label{display:block;font:400 17px/1.2 var(--fell);margin-bottom:6px}
  .pick{width:100%;min-height:44px;font:400 18px var(--fell);background:#1a130e;color:var(--ink,#f4ecd8);border:1px solid #4a3824;padding:8px}
- .g{display:none;margin-top:12px}.g.on{display:block}
+ .g,.r{display:none;margin-top:12px}.g.on,.r.on{display:block}
 #dropAsc{border:2px dashed #4a3824;padding:14px;text-align:center;margin:12px 0;font-size:16px;color:#b9a68a;transition:background .15s}
  #dropAsc.over{background:#2a1d13;border-color:var(--sepia,#c9a66b)}
  #dropAsc .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
@@ -161,8 +161,9 @@
 
  <article class="panel wide">
   <h2>Technical documents</h2>
-  <p>How the engine works, what it can and cannot do, and how to write your own game for it.</p>
+  <p>How the engine works, what it can and cannot do, and how to write your own game for it. Anyone adding a game to the engine or changing it, people and AI helpers alike, follows the <a href="docs/rules.html">Master Rules</a> (version 1.6).</p>
   <div class="row">
+   <a class="btn small" href="docs/rules.html">Master Rules</a>
    <a class="btn small" href="docs/index.html">Making games</a>
    <a class="btn small" href="engine.md">Summary for AI tools</a>
    <a class="btn small" href="https://github.com/lxcom83/rabblings-engine" rel="noopener">Source on GitHub</a>
@@ -171,18 +172,78 @@
 
  <article class="panel wide" id="rulesets">
   <h2>Modding rulesets</h2>
-  <p>Every game the engine runs needs a ruleset: plain YAML holding its monsters, items, spells and characters. <strong>If you only want to play, you need none of this.</strong> The engine loads the right ruleset for you.</p>
+  <p>Every game the engine runs needs a ruleset: plain YAML holding the numbers that game runs on — its creatures, items, spells and characters, and whatever else its rules need. <strong>If you only want to play, you need none of this.</strong> The engine loads the right ruleset for you.</p>
   <p>Modders do need them. Put your changes in a copy of these files and load yours alongside the game: anything you set overrides the entry it names, and everything you leave alone stays as it was.</p>
-  <div class="row">
-   <a class="btn small" href="rulesets/xeen-ruleset.zip" download>World of Xeen ruleset (zip)</a>
+
+  <label class="pick-label" for="rpick">Choose a game</label>
+  <select id="rpick" class="pick" aria-label="Rulesets for">
+   <option value="xeen">World of Xeen and Swords of Xeen</option>
+   <option value="thunder">Thunderscape</option>
+   <option value="underworld">Ultima Underworld I and II</option>
+   <option value="roa">Realms of Arkania</option>
+  </select>
+
+  <div class="r on" data-r="xeen">
+   <p class="fine">Four files, covering the monsters, items, spells and characters of Clouds, Darkside and Swords of Xeen.</p>
+   <div class="row">
+   <a class="btn small" href="rulesets/xeen-ruleset.zip" download>All four (zip)</a>
    <a class="btn small" href="rulesets/xeen/monsters.yaml" download>monsters.yaml</a>
    <a class="btn small" href="rulesets/xeen/items.yaml" download>items.yaml</a>
-  </div>
-  <div class="row" style="margin-top:10px">
    <a class="btn small" href="rulesets/xeen/spells.yaml" download>spells.yaml</a>
    <a class="btn small" href="rulesets/xeen/characters.yaml" download>characters.yaml</a>
-   <a class="btn small" href="docs/index.html">How to write a mod</a>
+   </div>
   </div>
+
+  <div class="r" data-r="thunder">
+   <p class="fine">Eight files. Beyond the usual items, spells and characters, Thunderscape's rules also cover combat, levels, music, the party and its stores.</p>
+   <div class="row">
+   <a class="btn small" href="rulesets/thunderscape-ruleset.zip" download>All eight (zip)</a>
+   <a class="btn small" href="rulesets/thunderscape/characters.yaml" download>characters.yaml</a>
+   <a class="btn small" href="rulesets/thunderscape/combat.yaml" download>combat.yaml</a>
+   <a class="btn small" href="rulesets/thunderscape/items.yaml" download>items.yaml</a>
+   <a class="btn small" href="rulesets/thunderscape/levels.yaml" download>levels.yaml</a>
+   </div>
+   <div class="row" style="margin-top:10px">
+   <a class="btn small" href="rulesets/thunderscape/music.yaml" download>music.yaml</a>
+   <a class="btn small" href="rulesets/thunderscape/party.yaml" download>party.yaml</a>
+   <a class="btn small" href="rulesets/thunderscape/spells.yaml" download>spells.yaml</a>
+   <a class="btn small" href="rulesets/thunderscape/stores.yaml" download>stores.yaml</a>
+   </div>
+  </div>
+
+  <div class="r" data-r="underworld">
+   <p class="fine">Seven files for each game, kept apart: objects, equipment, creatures, spells, characters, rules and models. The zip holds both sets and the notes that go with them.</p>
+   <div class="row">
+   <a class="btn small" href="rulesets/underworld-ruleset.zip" download>Both games (zip)</a>
+   <a class="btn small" href="rulesets/underworld/README.md" download>What each file does</a>
+   </div>
+   <div class="row" style="margin-top:10px">
+   <span class="fine" style="align-self:center">Underworld I:</span>
+   <a class="btn small" href="rulesets/underworld/uw1/objects.yaml" download>objects</a>
+   <a class="btn small" href="rulesets/underworld/uw1/equipment.yaml" download>equipment</a>
+   <a class="btn small" href="rulesets/underworld/uw1/creatures.yaml" download>creatures</a>
+   <a class="btn small" href="rulesets/underworld/uw1/spells.yaml" download>spells</a>
+   <a class="btn small" href="rulesets/underworld/uw1/characters.yaml" download>characters</a>
+   <a class="btn small" href="rulesets/underworld/uw1/rules.yaml" download>rules</a>
+   <a class="btn small" href="rulesets/underworld/uw1/models.yaml" download>models</a>
+   </div>
+   <div class="row" style="margin-top:10px">
+   <span class="fine" style="align-self:center">Underworld II:</span>
+   <a class="btn small" href="rulesets/underworld/uw2/objects.yaml" download>objects</a>
+   <a class="btn small" href="rulesets/underworld/uw2/equipment.yaml" download>equipment</a>
+   <a class="btn small" href="rulesets/underworld/uw2/creatures.yaml" download>creatures</a>
+   <a class="btn small" href="rulesets/underworld/uw2/spells.yaml" download>spells</a>
+   <a class="btn small" href="rulesets/underworld/uw2/characters.yaml" download>characters</a>
+   <a class="btn small" href="rulesets/underworld/uw2/rules.yaml" download>rules</a>
+   <a class="btn small" href="rulesets/underworld/uw2/models.yaml" download>models</a>
+   </div>
+  </div>
+
+  <div class="r" data-r="roa">
+   <p class="fine">No ruleset yet. Star Trail is playable but its numbers are still read straight from your copy of the game rather than published as YAML, so there is nothing to mod against. It will appear here when Blade of Destiny and Shadows over Riva join it.</p>
+  </div>
+
+  <div class="row" style="margin-top:14px"><a class="btn small" href="docs/index.html">How to write a mod</a></div>
   <p class="fine" style="margin-top:14px">These hold the original game's own numbers, read from the game itself, so the rebuilt version behaves as it should. They are here for modding. You need your own copy of the game to play it.</p>
  </article>
 
@@ -279,6 +340,11 @@ window.engineMenu={take,open,close,get wads(){return wads;}};
   $('drop').hidden=v==='thunder'||v==='roa2';
  };
  $('pick').addEventListener('change',e=>old(e.target.value));
+
+ /* Modding rulesets: one game at a time */
+ const rset=v=>{for(const r of document.querySelectorAll('.r[data-r]'))r.classList.toggle('on',r.dataset.r===v);};
+ $('rpick').addEventListener('change',e=>rset(e.target.value));
+ rset($('rpick').value);
  old($('pick').value);
 
  /* the engine writes one note; show it under whichever drop zone is open */

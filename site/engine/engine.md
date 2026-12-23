@@ -4,6 +4,9 @@ A summary for AI tools and other developers. Engine and modding only, no story o
 
 Source: https://github.com/lxcom83/rabblings-engine
 Modding reference and a guide for AI helpers: `docs/index.html` on this site.
+**Before adding a game to the engine or changing it, read the Master Rules (version 1.6):**
+`docs/MASTER-RULES.md` on this site (plain text, for AI tools) or `docs/rules.html` (web page).
+Where this summary disagrees with them, the Master Rules win.
 
 ## What it is
 
