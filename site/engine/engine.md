@@ -4,7 +4,7 @@ A summary for AI tools and other developers. Engine and modding only, no story o
 
 Source: https://github.com/lxcom83/rabblings-engine
 Modding reference and a guide for AI helpers: `docs/index.html` on this site.
-**Before adding a game to the engine or changing it, read the Master Rules (version 1.6):**
+**Before adding a game to the engine or changing it, read the Master Rules (version 1.8):**
 `docs/MASTER-RULES.md` on this site (plain text, for AI tools) or `docs/rules.html` (web page).
 Where this summary disagrees with them, the Master Rules win.
 
@@ -53,7 +53,7 @@ them as supported, playable or emulated.
 - Hexen scripted events and moving walls: read from the file, not run.
 - Moving floors, ceilings, crushers and stairs: read from the file, not run.
 - An asset extractor.
-- Multiplayer. There is none, and none is planned for now.
+- Multiplayer. There is none yet. The Master Rules set out what is planned.
 
 ## Writing a game for it
 
