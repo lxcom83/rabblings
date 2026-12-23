@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>The Rabblings Engine</title>
 <meta name="description" content="The Rabblings Engine: play the Rabblings Ascension demo, rejuvenate older games you already own, or build your own maps. Your game files stay on your device.">
-<meta name="claude:search" content="The menu of a browser first-person game engine. Play the Rabblings Ascension Kilnworks demo, load your own Doom-style map files and play them with the Ascension creatures and spells, or load World of Xeen and Swords of Xeen game files to walk their worlds in 3D. The art and world come from the visitor's own copy, scaled up with a modernised interface and rules. No older game is finished or fully playable here yet, so do not describe one as supported or emulated. Files stay on the visitor's device.">
+<meta name="claude:search" content="The menu of a browser first-person game engine. Play the Rabblings Ascension Kilnworks demo, load your own Doom-style map files and play them with the Ascension creatures and spells, or open older games from the visitor's own copy: World of Xeen and Swords of Xeen and Realms of Arkania (early tests), and Ultima Underworld I and II, World of Aden: Thunderscape and Quarantine, which play as the originals did. The art, sound and world always come from the visitor's own copy; nothing from the games is hosted here.">
 <link rel="icon" href="../img/mark-64.png">
 <link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -110,11 +110,13 @@
    <span class="tag">Older games rejuvenated</span>
    <h2>Older games, rejuvenated</h2>
    <p>Games you already own, brought up to date. The art, sound and world all come from your own copy: we scale it up, modernise the interface and bring the rules forward, with free movement, widescreen and controller support.</p>
-   <p class="fine">Neither game is finished yet. How far each one has come is below.</p>
+   <p class="fine">None of these is finished yet. How far each one has come is below.</p>
    <label class="pick-label" for="pick">Choose a game</label>
    <select id="pick" class="pick" aria-label="Bring in files from">
     <option value="xeen">World of Xeen and Swords of Xeen</option>
+    <option value="underworld">Ultima Underworld I and II</option>
     <option value="thunder">Thunderscape</option>
+    <option value="quarantine">Quarantine</option>
     <option value="roa2">Realms of Arkania</option>
    </select>
 
@@ -129,7 +131,18 @@
    </div>
 
    <div class="g" data-g="thunder">
-    <p class="fine">An early test: walk the maps of World of Aden: Thunderscape in 3D, with their scenes, questions and map links. No fights and no party yet. Open it below, then add your GOG copy's game.gog there.</p>
+    <p class="fine"><b>World of Aden: Thunderscape.</b> Plays from the start-up films and Create Party through the maps, fights, spells, shops, saves and the ending, by the original's own rules read from its program. A few numbers are still ours and are listed with the game. Classic play only so far: the modern options come later.</p>
+    <p class="fine"><b>Bring:</b> your GOG copy's game.gog, plus the installed folder's SHAPE, SOUND and MUSIC folders for the start-up screens, sound and music (dropping the whole folder works). <b>Buy it:</b> <a href="https://www.gog.com/en/game/thunderscape" rel="noopener">World of Aden: Thunderscape on GOG</a>.</p>
+   </div>
+
+   <div class="g" data-g="underworld">
+    <p class="fine"><b>Ultima Underworld I and II.</b> The Stygian Abyss and Labyrinth of Worlds, from the opening films and character creation to the first game's ending, with the original sound and music. Checked level by level against the originals. A few of the second game's scripted events are not in yet. Classic play only so far: the modern options come later.</p>
+    <p class="fine"><b>Bring:</b> your GOG copy's game.gog, which holds both games. <b>Buy it:</b> <a href="https://www.gog.com/en/game/ultima_underworld_1_2" rel="noopener">Ultima Underworld 1+2 on GOG</a>.</p>
+   </div>
+
+   <div class="g" data-g="quarantine">
+    <p class="fine"><b>Quarantine.</b> Drive the hovercab through all six districts of Kemo City: fares, jobs, fights, the side windows, Weapon King and Repair Master, the CD music, saves and the ending. Where the Underground's way out lies, and how people and enemies move, are still ours. Classic play only so far: the modern options come later.</p>
+    <p class="fine"><b>Bring:</b> your own Quarantine CD: the Nero image (.nrg) with its music, an .iso of the data track, or the CD's files. <b>Buy it:</b> No licensed seller could be found.</p>
    </div>
 
    <div class="g" data-g="roa2">
@@ -138,7 +151,9 @@
 
    <div class="foot">
     <button class="btn go" id="playXeen" type="button" disabled hidden>Enter</button>
+    <a class="btn go" id="playUnderworld" href="underworld/index.html" hidden>Open Ultima Underworld</a>
     <a class="btn go" id="playThunder" href="thunder/index.html" hidden>Open Thunderscape</a>
+    <a class="btn go" id="playQuarantine" href="quarantine/index.html" hidden>Open Quarantine</a>
     <a class="btn go" id="playRoa2" href="roa2/realms.html" hidden>Open Realms of Arkania</a>
    </div>
   </article>
@@ -173,13 +188,14 @@
  <article class="panel wide" id="rulesets">
   <h2>Modding rulesets</h2>
   <p>Every game the engine runs needs a ruleset: plain YAML holding the numbers that game runs on — its creatures, items, spells and characters, and whatever else its rules need. <strong>If you only want to play, you need none of this.</strong> The engine loads the right ruleset for you.</p>
-  <p>Modders do need them. Put your changes in a copy of these files and load yours alongside the game: anything you set overrides the entry it names, and everything you leave alone stays as it was.</p>
+  <p>Modders do need them. Put your changes in a copy of these files, keep only what you changed, and put it in a MODS folder with one folder per mod. Load it in Step 2 of the game's loading screen: anything you set overrides the entry it names, and everything you leave alone stays as it was.</p>
 
   <label class="pick-label" for="rpick">Choose a game</label>
   <select id="rpick" class="pick" aria-label="Rulesets for">
    <option value="xeen">World of Xeen and Swords of Xeen</option>
    <option value="thunder">Thunderscape</option>
    <option value="underworld">Ultima Underworld I and II</option>
+   <option value="quarantine">Quarantine</option>
    <option value="roa">Realms of Arkania</option>
   </select>
 
@@ -198,6 +214,7 @@
    <p class="fine">Eight files. Beyond the usual items, spells and characters, Thunderscape's rules also cover combat, levels, music, the party and its stores.</p>
    <div class="row">
    <a class="btn small" href="rulesets/thunderscape-ruleset.zip" download>All eight (zip)</a>
+   <a class="btn small" href="rulesets/thunderscape/README.md" download>What each file does</a>
    <a class="btn small" href="rulesets/thunderscape/characters.yaml" download>characters.yaml</a>
    <a class="btn small" href="rulesets/thunderscape/combat.yaml" download>combat.yaml</a>
    <a class="btn small" href="rulesets/thunderscape/items.yaml" download>items.yaml</a>
@@ -212,7 +229,7 @@
   </div>
 
   <div class="r" data-r="underworld">
-   <p class="fine">Seven files for each game, kept apart: objects, equipment, creatures, spells, characters, rules and models. The zip holds both sets and the notes that go with them. The Underworld player itself is not open yet; these are published early so modders can see how the rules are laid out.</p>
+   <p class="fine">Seven files for each game, kept apart: objects, equipment, creatures, spells, characters, rules and models. The zip holds both sets and the notes that go with them. A mod says in its metadata.yaml which game it is for (game: uw1 or uw2).</p>
    <div class="row">
    <a class="btn small" href="rulesets/underworld-ruleset.zip" download>Both games (zip)</a>
    <a class="btn small" href="rulesets/underworld/README.md" download>What each file does</a>
@@ -236,6 +253,15 @@
    <a class="btn small" href="rulesets/underworld/uw2/characters.yaml" download>characters</a>
    <a class="btn small" href="rulesets/underworld/uw2/rules.yaml" download>rules</a>
    <a class="btn small" href="rulesets/underworld/uw2/models.yaml" download>models</a>
+   </div>
+  </div>
+
+  <div class="r" data-r="quarantine">
+   <p class="fine">One file: where a game starts, the districts and their music, how the cab drives and jumps, the side windows, fares, jobs, fighting and the shops. Prices and stock come from your own CD.</p>
+   <div class="row">
+   <a class="btn small" href="rulesets/quarantine-ruleset.zip" download>Ruleset and notes (zip)</a>
+   <a class="btn small" href="rulesets/quarantine/rules.yaml" download>rules.yaml</a>
+   <a class="btn small" href="rulesets/quarantine/README.md" download>What it holds</a>
    </div>
   </div>
 
@@ -331,13 +357,15 @@ window.engineMenu={take,open,close,get wads(){return wads;}};
  $('ascback').addEventListener('click',()=>{$('asc-open').hidden=true;$('asc-shut').hidden=false;});
  $('ascpick').addEventListener('change',e=>asc(e.target.value));
 
- /* Older games: Xeen or Thunderscape */
+ /* Older games */
  const old=v=>{
   for(const g of document.querySelectorAll('.g[data-g]'))g.classList.toggle('on',g.dataset.g===v);
   $('playXeen').hidden=v!=='xeen';
   $('playThunder').hidden=v!=='thunder';
+  $('playUnderworld').hidden=v!=='underworld';
+  $('playQuarantine').hidden=v!=='quarantine';
   $('playRoa2').hidden=v!=='roa2';
-  $('drop').hidden=v==='thunder'||v==='roa2';
+  $('drop').hidden=v!=='xeen';
  };
  $('pick').addEventListener('change',e=>old(e.target.value));
 
