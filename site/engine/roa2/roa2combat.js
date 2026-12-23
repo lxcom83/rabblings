@@ -87,12 +87,31 @@ const DEFAULT_RULES={
   power_blow_high_roll_max:3,  // ...the power-blow window widens to this
   facing_flanking:false,       // attacks from the flank (-3 PA, +1 AT) or rear (no parry, +2 AT) — positional battle only
   morale_rout:false,           // a monster pack whose total life falls below morale_hp_percent gives up (ends the mop-up)
-  morale_hp_percent:35};
+  morale_hp_percent:35,
+  // --- from the manual (pages 18-21), numbers that are our stand-ins until we find the program's own:
+  //   attack modes (Character Options): aggressive "a better chance of success" but may not parry; careful "bettering the
+  //   chances of successfully parrying", "the momentum of the strike is reduced"; normal "equal consideration".
+  mode_aggressive:{attack:2,parry:-3},
+  mode_careful:{attack:-2,parry:2},
+  //   guard: "prepares to attack anything that moves into range adjacent"; "like a careful mode attack, the character's
+  //   parry is strengthened"; costs no points and ends the turn.
+  guard_parry:2,
+  //   initiative: "Everyone has a chance based on their initiative": each round everyone rolls this die and acts in that
+  //   order, highest first (ties: heroes first). The program's own formula is still to find.
+  initiative_die:20,
+  //   burden: "Some characters may have less than eight points if they are encumbered" (endurance and strength decide how
+  //   much). Stand-in: a hero carries strength x carry_per_strength ounces freely; each further carry_step ounces cost a
+  //   point, down to min_points.
+  carry_per_strength:100,carry_step:100,min_points:4};
 // GHunt's faster option: the same rules with easier hits and harder parries, so more swings land and fights end sooner.
 // Pick it in the lab or in the YAML (combat_rules_presets). The original rules stay the default.
 const RULE_PRESETS={original:DEFAULT_RULES,faster:{...DEFAULT_RULES,name:'faster',attack_bonus:3,parry_bonus:-4},
   // the shared combat_rules.yaml upgrades, all turned on
-  upgraded:{...DEFAULT_RULES,name:'upgraded',glancing_on_parry:true,power_blow:true,facing_flanking:true,morale_rout:true}};
+  // Rabblings combat. Tuned 23 Dec (simulated on the game's first 40 battles) to bring fights down from about 17 rounds
+  // (original rules) to about 8: easier hits (+3), parries glance for three quarters, wider power-blow windows, and a
+  // pack routs below half its life. The heroes' win chance stays about the same as with the original rules.
+  upgraded:{...DEFAULT_RULES,name:'upgraded',glancing_on_parry:true,power_blow:true,facing_flanking:true,morale_rout:true,guard_bonus:3,
+    attack_bonus:3,glancing_weapon_mult:.75,power_blow_roll_max:3,power_blow_high_roll_max:4,morale_hp_percent:50}};
 // Our stand-in for a hero's missile value: like the attack base, (IN + DX + ST) / 5, plus the missile or thrown skill.
 function rangedValue(h,skill){const a=h.attributes;return Math.round((a.intuition.now+a.dexterity.now+a.strength.now)/5)+h.skills[skill];}
 function bandOf(distance,rules){return Math.floor(Math.max(0,distance-1)/rules.squares_per_band);}
