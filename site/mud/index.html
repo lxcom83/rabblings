@@ -469,10 +469,16 @@ function placeLockedGround(spots){
  if(G.biome!=='sky') for(let j=0;j<N;j++)for(let i=0;i<N;i++) if(!G.tt[j*N+i]&&isWater(i,j)&&far(i,j,4)&&rnd()<.55) lockTile(i,j,TT.DEEP);
  else for(let j=0;j<N;j++)for(let i=0;i<N;i++) if(G.tt[j*N+i]===TT.BRIDGE) for(const [x,y] of [[i,j],[i+1,j],[i,j+1],[i+1,j+1]]) G.lockC[ci(x,y)]=true;
  // bedrock ridges: one or two crooked ridges away from the starts
+ const ridgeBase={}, pads=G.buildings.filter(B=>B.type==='shrine').map(B=>[B.i,B.j]).concat(G.sites.map(q=>[q.i,q.j]));
  for(let r=0;r<1+(rnd()<.6?1:0);r++){ let i=Math.floor(rnd(6,N-6)), j=Math.floor(rnd(6,N-6)); const ang=rnd(Math.PI*2), len=Math.floor(rnd(5,9));
   for(let n=0;n<len;n++){ const a=Math.round(i+Math.cos(ang)*n+rnd(-.6,.6)), b=Math.round(j+Math.sin(ang)*n+rnd(-.6,.6));
    if(!inMap(a,b)||!far(a,b,4.5)||G.bld[b*N+a]||isWater(a,b)||G.tt[b*N+a]) continue;
-   for(const [x,y] of [[a,b],[a+1,b],[a,b+1],[a+1,b+1]]) if(!G.lockC[ci(x,y)]) { raise(x,y,1); raise(x,y,1); }
+   if(G.buildings.some(B=>B.type==='shrine'&&Math.hypot(B.i-a,B.j-b)<7)||G.sites.some(q=>Math.hypot(q.i-a,q.j-b)<7)) continue;
+   // a ridge stands 2 above the ground it was laid on; shared corners are not raised twice, so it never piles into a peak
+   const snap=G.H.slice();
+   for(const [x,y] of [[a,b],[a+1,b],[a,b+1],[a+1,b+1]]) if(!G.lockC[ci(x,y)]) { const k=ci(x,y); if(ridgeBase[k]===undefined) ridgeBase[k]=G.H[k]; while(G.H[k]<ridgeBase[k]+2&&raise(x,y,1)){} }
+   // on a steep hillside a raise can push the whole slope up into a shrine; if it touched the ground round any shrine or shrine stone, undo this piece
+   if(pads.some(([pi,pj])=>{ for(let y=pj-2;y<=pj+3;y++)for(let x=pi-2;x<=pi+3;x++){ if(x<0||y<0||x>N||y>N) continue; const k=ci(x,y); if(G.H[k]!==snap[k]) return true; } return false; })){ G.H=snap; continue; }
    lockTile(a,b,TT.BEDROCK); } }
  // ancient paving: a small ruin of 2 x 3 tiles on level ground
  let ruins=G.biome==='ruins'?3:1;
