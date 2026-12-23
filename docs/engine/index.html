@@ -117,6 +117,7 @@
     <option value="underworld">Ultima Underworld I and II</option>
     <option value="thunder">Thunderscape</option>
     <option value="quarantine">Quarantine</option>
+    <option value="doom">Doom II and Final Doom</option>
     <option value="roa2">Realms of Arkania</option>
    </select>
 
@@ -136,13 +137,18 @@
    </div>
 
    <div class="g" data-g="underworld">
-    <p class="fine"><b>Ultima Underworld I and II.</b> The Stygian Abyss and Labyrinth of Worlds, from the opening films and character creation to the first game's ending, with the original sound and music. Checked level by level against the originals. A few of the second game's scripted events are not in yet. Classic play only so far: the modern options come later.</p>
+    <p class="fine"><b>Ultima Underworld I and II.</b> The Stygian Abyss and Labyrinth of Worlds, from the opening films and character creation to the first game's ending, with the original sound and music. Checked level by level against the originals. The second game's scheduled events now run from its own files. Classic play only so far: the modern options come later.</p>
     <p class="fine"><b>Bring:</b> your GOG copy's game.gog, which holds both games. <b>Buy it:</b> <a href="https://www.gog.com/en/game/ultima_underworld_1_2" rel="noopener">Ultima Underworld 1+2 on GOG</a>.</p>
    </div>
 
    <div class="g" data-g="quarantine">
-    <p class="fine"><b>Quarantine.</b> Drive the hovercab through all six districts of Kemo City: fares, jobs, fights, the side windows, Weapon King and Repair Master, the CD music, saves and the ending. Where the Underground's way out lies, and how people and enemies move, are still ours. Classic play only so far: the modern options come later.</p>
+    <p class="fine"><b>Quarantine.</b> Drive the hovercab through all six districts of Kemo City: fares, jobs, fights, the side windows, Weapon King and Repair Master, the CD music, saves and the ending. People, traffic and enemies now ride the Underground's raised roads as in the original; where its way out lies and how people and enemies move are still ours. Classic play only so far: the modern options come later.</p>
     <p class="fine"><b>Bring:</b> your own Quarantine CD: the Nero image (.nrg) with its music, an .iso of the data track, or the CD's files. <b>Buy it:</b> No licensed seller could be found.</p>
+   </div>
+
+   <div class="g" data-g="doom">
+    <p class="fine"><b>Doom II and Final Doom (TNT: Evilution and The Plutonia Experiment).</b> An early test of the maps as the originals played them: the lighting, doors, lifts, moving floors, crushers and stairs, the weapons and monsters, the music, the menus, the map screen and saves. Monsters do not yet behave quite as the original's, and the title's demos and the help screens are not in yet.</p>
+    <p class="fine"><b>Bring:</b> your own DOOM2.WAD, TNT.WAD or PLUTONIA.WAD. <b>Buy it:</b> <a href="https://store.steampowered.com/app/2280/DOOM__DOOM_II/" rel="noopener">DOOM + DOOM II on Steam</a>, which includes TNT: Evilution and The Plutonia Experiment.</p>
    </div>
 
    <div class="g" data-g="roa2">
@@ -154,6 +160,7 @@
     <a class="btn go" id="playUnderworld" href="underworld/index.html" hidden>Open Ultima Underworld</a>
     <a class="btn go" id="playThunder" href="thunder/index.html" hidden>Open Thunderscape</a>
     <a class="btn go" id="playQuarantine" href="quarantine/index.html" hidden>Open Quarantine</a>
+    <a class="btn go" id="playDoom" href="doom/index.html" hidden>Open Doom</a>
     <a class="btn go" id="playRoa2" href="roa2/realms.html" hidden>Open Realms of Arkania</a>
    </div>
   </article>
@@ -196,6 +203,7 @@
    <option value="thunder">Thunderscape</option>
    <option value="underworld">Ultima Underworld I and II</option>
    <option value="quarantine">Quarantine</option>
+   <option value="doom">Doom II and Final Doom</option>
    <option value="roa">Realms of Arkania</option>
   </select>
 
@@ -262,6 +270,19 @@
    <a class="btn small" href="rulesets/quarantine-ruleset.zip" download>Ruleset and notes (zip)</a>
    <a class="btn small" href="rulesets/quarantine/rules.yaml" download>rules.yaml</a>
    <a class="btn small" href="rulesets/quarantine/README.md" download>What it holds</a>
+   </div>
+  </div>
+
+  <div class="r" data-r="doom">
+   <p class="fine">Five files: the player and status bar, the things on a map and what picking them up gives, the monsters and weapons, what each line special moves and how fast, and the level names and music.</p>
+   <div class="row">
+   <a class="btn small" href="rulesets/doom-ruleset.zip" download>All five (zip)</a>
+   <a class="btn small" href="rulesets/doom/rules.yaml" download>rules.yaml</a>
+   <a class="btn small" href="rulesets/doom/things.yaml" download>things.yaml</a>
+   <a class="btn small" href="rulesets/doom/monsters.yaml" download>monsters.yaml</a>
+   <a class="btn small" href="rulesets/doom/lines.yaml" download>lines.yaml</a>
+   <a class="btn small" href="rulesets/doom/levels.yaml" download>levels.yaml</a>
+   <a class="btn small" href="rulesets/doom/README.md" download>What it holds</a>
    </div>
   </div>
 
@@ -364,6 +385,7 @@ window.engineMenu={take,open,close,get wads(){return wads;}};
   $('playThunder').hidden=v!=='thunder';
   $('playUnderworld').hidden=v!=='underworld';
   $('playQuarantine').hidden=v!=='quarantine';
+  $('playDoom').hidden=v!=='doom';
   $('playRoa2').hidden=v!=='roa2';
   $('drop').hidden=v!=='xeen';
  };
