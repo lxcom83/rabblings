@@ -1200,17 +1200,19 @@ function drawTerrain(t){
    if(type===TT.BEDROCK) base='#4a4440'; if(type===TT.PAVING) base='#7a7262';
    const lx=(h[0]+h[3]-h[1]-h[2])/2, ly=(h[0]+h[1]-h[2]-h[3])/2; col=shade(base,Math.max(.55,Math.min(1.4,1+0.2*lx+0.1*ly))); }
   const flat=h[0]===h[1]&&h[1]===h[2]&&h[2]===h[3]&&h[0]>0;
-  let textured=false;
+  let textured=false; const ownWard=G.biome==='mire'||G.biome==='spore'; // the ward texture is drawn for the bog; other lands keep their own ground under a violet ward mark
   if(type===TT.BEDROCK&&FRAMES.t_bed0) textured=texTile('t_bed',p,i,j,Math.max(0,0.25-h[0]*0.03));
   else if(type===TT.PAVING) textured=texTile(FRAMES.t_pave0?'t_pave':'t_ruin',p,i,j,0.1);
-  else if(type===TT.WARD) textured=texTile(FRAMES.t_ward0?'t_ward':'t_vortex',p,i,j,0.05);
+  else if(type===TT.WARD&&ownWard) textured=texTile(FRAMES.t_ward0?'t_ward':'t_vortex',p,i,j,0.05);
   else if(type===TT.DEEP&&FRAMES.t_deep0) textured=texTile('t_deep',p,i,j,0.1*(1+Math.sin(t*1.5+i*.7+j*.5)));
-  else if(flat&&bt&&type===TT.NORMAL) textured=texTile(bt,p,i,j,Math.max(0,0.32-h[0]*0.05));
+  else if(flat&&bt&&(type===TT.NORMAL||type===TT.WARD)) textured=texTile(bt,p,i,j,Math.max(0,0.32-h[0]*0.05));
   else if(flat&&(G.biome==='mire'||G.biome==='spore')&&type===TT.NORMAL&&FRAMES.t_bog0) textured=texTile(MIRE_FLAT(h[0]),p,i,j,h[0]>5?.35:Math.max(0,0.25-h[0]*0.03));
   if(!textured&&(type===TT.NORMAL||type===TT.DEEP)&&h[0]+h[1]+h[2]+h[3]===0) textured=waterTile(p,i,j,t,type===TT.DEEP?.3:0);
   cx.beginPath(); cx.moveTo(p[0][0],p[0][1]); for(let k=1;k<4;k++) cx.lineTo(p[k][0],p[k][1]); cx.closePath();
   if(!textured){ cx.fillStyle=col; cx.fill(); }
   cx.strokeStyle='rgba(26,18,22,.16)'; cx.lineWidth=1; cx.stroke();
+  if(type===TT.WARD&&!ownWard){ cx.fillStyle='rgba(120,70,150,.16)'; cx.fill(); const mx=(p[0][0]+p[1][0]+p[2][0]+p[3][0])/4, my=(p[0][1]+p[1][1]+p[2][1]+p[3][1])/4;
+   cx.strokeStyle='rgba(154,86,172,.45)'; cx.lineWidth=1.2; cx.beginPath(); for(let k=0;k<4;k++){ const x=mx+(p[k][0]-mx)*.62, y=my+(p[k][1]-my)*.62; k?cx.lineTo(x,y):cx.moveTo(x,y);} cx.closePath(); cx.stroke(); }
   if(type===TT.BEDROCK&&!textured){ cx.save(); cx.clip(); cx.strokeStyle='rgba(20,14,12,.55)'; cx.lineWidth=1.2; for(let k=-4;k<=4;k++){ cx.beginPath(); cx.moveTo(p[0][0]+k*tw*.12,p[0][1]); cx.lineTo(p[0][0]+k*tw*.12+tw*.5,p[0][1]+th); cx.stroke(); } cx.restore();
    cx.strokeStyle='rgba(10,8,6,.8)'; cx.lineWidth=2; cx.stroke(); }
   if(type===TT.PAVING&&!textured){ cx.strokeStyle='rgba(40,32,24,.6)'; cx.lineWidth=1; const m01=[(p[0][0]+p[1][0])/2,(p[0][1]+p[1][1])/2], m32=[(p[3][0]+p[2][0])/2,(p[3][1]+p[2][1])/2], m03=[(p[0][0]+p[3][0])/2,(p[0][1]+p[3][1])/2], m12=[(p[1][0]+p[2][0])/2,(p[1][1]+p[2][1])/2];
