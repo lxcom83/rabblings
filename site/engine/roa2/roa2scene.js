@@ -21,7 +21,7 @@ function font(star){const f=root.ROA2BATTLE.readNVF(star.get('FONT.NVF')),map=ne
   const glyph=c=>map.get(c)||map.get(c.toUpperCase())||null;
   // the game writes <...> for speech; on screen the marks are „ and "
   const clean=t=>String(t).replace(/</g,'\u201e').replace(/>/g,'"').replace(/[\u200b\u00ad]/g,'');
-  const SP=4;
+  const SP=6;   // measured on the original's text line
   const width=t=>{let w=0;for(const c of clean(t)){const g=c===' '?null:glyph(c);w+=g?g.w+1:SP;}return Math.max(0,w-1);};
   function draw(rgba,W,t,x,y,col){for(const c of clean(t)){const g=c===' '?null:glyph(c);if(!g){x+=SP;continue;}
       for(let j=0;j<g.h;j++)for(let i=0;i<g.w;i++)if(g.pixels[j*g.w+i]){const o=((y+j)*W+x+i)*4;if(o>=0&&o<rgba.length){rgba[o]=col[0];rgba[o+1]=col[1];rgba[o+2]=col[2];rgba[o+3]=255;}}
@@ -83,7 +83,9 @@ function animate(bob,canvas){const r=bob,W=r.w,H=r.h;canvas.width=W;canvas.heigh
 // original), the priest otherwise. OUR CHOICE until the program's rule is decoded: other places alternate between the
 // keeper's two pictures by the place's number.
 const GODDESS=new Set([2,4,6,8,10,12,14]);
-function placeScene(kind,opt){const odd=((opt&&opt.number)|0)%2===1;
+// The flag byte in the place's own table row picks the keeper's picture: checked in Kvirasim (the shop of Jadwina
+// Greenston, flag 1, shows the woman; the Lovely Meadow, flag 0, the first tavern).
+function placeScene(kind,opt){const odd=opt&&opt.flag!=null?!!opt.flag:((opt&&opt.number)|0)%2===1;
   switch(kind){case 'temple':return GODDESS.has(opt&&opt.god)?'TEMPLE.BOB':'TEMPLE_M.BOB';
     case 'healer':return odd?'HEALERES.BOB':'HEALER.BOB';case 'inn':return odd?'INN_F.BOB':'INN.BOB';
     case 'smith':return odd?'SMITH_F.BOB':'SMITH.BOB';case 'tavern':return odd?'TAVERN_2.BOB':'TAVERN.BOB';
