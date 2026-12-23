@@ -76,7 +76,6 @@
      * Returns the stored entry, or null if they cancelled. */
     add: function (game, label) {
       if (!this.supported()) return Promise.resolve(null);
-      var self = this;
       return global.showDirectoryPicker({ id: 'rb-' + game, mode: 'read' }).then(function (handle) {
         var entry = {
           key: game + ':' + handle.name + ':' + Date.now(),
@@ -109,22 +108,20 @@
      * opts.maxDepth how far to look into subfolders (default 2)
      * opts.limit    stop after this many matches (default 400)
      *
-     * Resolves to { files: File[], entry } or rejects with an Error whose
+     * Resolves to { files: [{ file, path }], entry } or rejects with an Error whose
      * .reason is one of: 'denied', 'missing', 'unsupported'.
      */
     openFolder: function (key, opts) {
       opts = opts || {};
       var match = opts.match || null, maxDepth = opts.maxDepth == null ? 2 : opts.maxDepth,
-          limit = opts.limit || 400, self = this;
+          limit = opts.limit || 400;
       if (!this.supported()) return Promise.reject(fail('unsupported', 'This browser cannot remember folders.'));
 
-      return tx('readonly', function (s) { return s.get(key); }).then(function () {
-        return open().then(function (d) {
-          return req(d.transaction(STORE, 'readonly').objectStore(STORE).get(key)).then(function (entry) {
-            d.close();
-            if (!entry) throw fail('missing', 'That folder is no longer remembered.');
-            return entry;
-          });
+      return open().then(function (d) {
+        return req(d.transaction(STORE, 'readonly').objectStore(STORE).get(key)).then(function (entry) {
+          d.close();
+          if (!entry) throw fail('missing', 'That folder is no longer remembered.');
+          return entry;
         });
       }).then(function (entry) {
         var h = entry.handle;
@@ -153,28 +150,31 @@
   function fail(reason, msg) { var e = new Error(msg); e.reason = reason; return e; }
 
   /* Walk a directory handle and return matching files. Depth-limited so a
-   * player who points us at a whole drive does not hang the page. */
+   * player who points us at a whole drive does not hang the page. Each file
+   * comes back as { file, path }, path being where it sits inside the chosen
+   * folder ("DATA/STAR.DAT"), so files that share a name in different
+   * subfolders (CD layouts, uw1/uw2) can be told apart. */
   function collect(dir, match, maxDepth, limit) {
     var out = [];
-    function walk(h, depth) {
+    function walk(h, depth, prefix) {
       if (depth > maxDepth || out.length >= limit) return Promise.resolve();
-      var it = h.values(), chain = Promise.resolve();
+      var it = h.values();
       return (function step() {
         return it.next().then(function (r) {
           if (r.done || out.length >= limit) return;
           var e = r.value;
           if (e.kind === 'file') {
             if (!match || match.test(e.name)) {
-              return e.getFile().then(function (f) { out.push(f); }).catch(function () {}).then(step);
+              return e.getFile().then(function (f) { out.push({ file: f, path: prefix + e.name }); }).catch(function () {}).then(step);
             }
             return step();
           }
-          if (e.kind === 'directory') return walk(e, depth + 1).then(step);
+          if (e.kind === 'directory') return walk(e, depth + 1, prefix + e.name + '/').then(step);
           return step();
         });
-      })().then(function () { return chain; });
+      })();
     }
-    return walk(dir, 0).then(function () { return out; });
+    return walk(dir, 0, '').then(function () { return out; });
   }
 
   global.RBFolders = RB;
