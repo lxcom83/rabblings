@@ -440,7 +440,7 @@ function startLevel(){
  G.sides=[makeSide(0,G.pname)]; G.rivals.forEach((r,n)=>G.sides.push(makeSide(n+1,r.name)));
  G.time=0; G.demon=null; G.demonUsed=false; G.domT=new Array(k).fill(0); G.surge=0; G.twist=null; G.surgeT=rnd(45,75); G.eventT=rnd(30,50); G.fertile=[]; G.heroUsed=new Array(k).fill(false); G.news=null; G.over=null; G.petT=25; G.petition=null; G.dead=[]; G.levelOffer={crop:0,ore:0,beast:0,relic:0}; news({mire:'The Mire. Soft ground, soft heads.',ice:'The Rime Flats. Everything cracks, including tempers.',desert:'The Bake. Nothing grows but grudges.',vortex:'The Twisted Lands. The ground hums back.',ruins:'The Old Stones. Someone built here before. Badly.',sky:'The Floating Isles. Mind the edge.',cave:'The Caverns. Follow the glow.',ember:'The Ember Fields. The ground bleeds fire.',spore:'The Spore Wood. It grows on you.',shard:'The Shattered Border. The edges are going. Hurry.'}[G.biome]); G.news.time=6;
  // shrines: one per side in the corners, one neutral in the middle
- // shrines: one per side in the corners, one neutral in the middle; bigger maps get extra neutral ones (the middle one stays last: it carries the ward)
+ // shrines: one per side in the corners, one neutral in the middle; bigger maps get extra neutral ones (the middle one stays last)
  const spots=spotList(k);
  spots.forEach((p,n)=>{flattenArea(p[0],p[1],3,Math.max(2,hc(p[0],p[1])||2)); const SB=addBuilding('shrine',p[0],p[1],n<k?n:-1); SB.lvl=1; if(n===spots.length-1) SB.mid=true;});
  for(let sd=0;sd<k;sd++){const sh=spots[sd], dx=sh[0]<N/2?3:-3, dy=sh[1]<N/2?3:-3;
@@ -495,8 +495,6 @@ function placeLockedGround(spots){
   const h=Math.max(1,hc(i,j)); for(let b=j;b<=j+2;b++)for(let a=i;a<=i+3;a++) if(!G.lockC[ci(a,b)]) G.H[ci(a,b)]=h; fixSlopes2();
   for(let b=j;b<j+2;b++)for(let a=i;a<i+3;a++) lockTile(a,b,TT.PAVING);
   G.items.push({x:i+1.5,y:j+1}); ruins--; }
- // warded ground around the neutral shrine
- const m=spots[spots.length-1]; for(let b=m[1]-2;b<=m[1]+2;b++)for(let a=m[0]-2;a<=m[0]+2;a++) if(inMap(a,b)&&!G.tt[b*N+a]) G.tt[b*N+a]=TT.WARD;
  // anything that lost its flat ground in the process goes
  terrainChanged(N/2,N/2,N);
  placeDecor(spots);
