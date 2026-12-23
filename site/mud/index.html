@@ -456,19 +456,28 @@ function startLevel(){
   flattenArea(i,j,1,Math.max(1,hc(i,j)||1)); G.sites.push({i,j}); }
  const keep=spots.slice(0,-1).concat(G.sites.map(p=>[p.i,p.j]),[spots[spots.length-1]]);
  placeLockedGround(keep);
- // seat every shrine and shrine stone level with the ground round it, so none ends up sunk in a pit on a hillside
- for(const [pi,pj] of keep) seatPad(pi,pj);
  const st=stats(0), area=(N/28)*(N/28); const herds=Math.max(1,Math.round(4*area*(1+st.herd)));
  for(let n=0;n<herds;n++){const p=randLand(); if(p) for(let m=0;m<3;m++) G.beasts.push({kind:'grazer',x:p[0]+rnd(.5),y:p[1]+rnd(.5),tx:p[0],ty:p[1],t:0});}
  for(let n=0;n<Math.round(2*area);n++){const p=randLand(); if(p) G.beasts.push({kind:'stalker',x:p[0],y:p[1],tx:p[0],ty:p[1],t:0});}
  for(let n=0;n<4;n++){const p=randLand(); if(p) G.items.push({x:p[0]+.5,y:p[1]+.5});}
 }
-function seatPad(pi,pj){ const h0=hc(pi,pj), ring=[];
+function seatPad(pi,pj){ const h0=hc(pi,pj), ring=[], own=G.bld[pj*N+pi];
  for(let j=pj-5;j<=pj+6;j++)for(let i=pi-5;i<=pi+6;i++){ if(i<0||j<0||i>N||j>N) continue; const d=Math.max(Math.abs(i-pi-.5),Math.abs(j-pj-.5)); if(d>=3&&d<=5.5) ring.push(hc(i,j)); }
- if(!ring.length) return; ring.sort((a,b)=>a-b); const med=ring[ring.length>>1];
- if(med<=h0) return; const h=Math.min(MAXH,med);
- for(let j=pj-2;j<=pj+3;j++)for(let i=pi-2;i<=pi+3;i++){ if(i<0||j<0||i>N||j>N) continue; if(G.lockC[ci(i,j)]&&!(i>=pi&&i<=pi+1&&j>=pj&&j<=pj+1)) continue; G.H[ci(i,j)]=h; }
- fixSlopes2(); }
+ if(!ring.length) return; ring.sort((a,b)=>a-b); const med=ring[ring.length>>1]; if(med<=h0) return;
+ // ground that can't move: locked corners (water, rock, paving, bridges) and corners of any other building
+ const fixed=(x,y)=>{ if(G.lockC[ci(x,y)]) return true; for(let b=y-1;b<=y;b++)for(let a=x-1;a<=x;a++) if(inMap(a,b)){ const B=G.bld[b*N+a]; if(B&&B!==own) return true; } return false; };
+ const isOwn=(i,j)=>i>=pi&&i<=pi+1&&j>=pj&&j<=pj+1;
+ const pad=[]; for(let j=pj-2;j<=pj+3;j++)for(let i=pi-2;i<=pi+3;i++){ if(i<0||j<0||i>N||j>N) continue; if(fixed(i,j)&&!isOwn(i,j)) continue; pad.push([i,j]); }
+ // never raise higher than a 1-step ramp can climb from any fixed ground nearby
+ let h=Math.min(MAXH,med);
+ for(let y=pj-9;y<=pj+10;y++)for(let x=pi-9;x<=pi+10;x++){ if(x<0||y<0||x>N||y>N||isOwn(x,y)||!fixed(x,y)) continue;
+  let dd=99; for(const [i,j] of pad) dd=Math.min(dd,Math.max(Math.abs(i-x),Math.abs(j-y))); h=Math.min(h,hc(x,y)+dd); }
+ if(h<=h0) return;
+ for(const [i,j] of pad) G.H[ci(i,j)]=Math.max(G.H[ci(i,j)],h);
+ // ramp the ground up to the pad, one step per tile, only ever raising (the height cap above means fixed ground never needs to move)
+ const stack=pad.slice();
+ while(stack.length){ const [a,b]=stack.pop(), hh=hc(a,b);
+  for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){ const x=a+di,y=b+dj; if(x<0||y<0||x>N||y>N||fixed(x,y)) continue; const k=ci(x,y); if(G.H[k]<hh-1){ G.H[k]=hh-1; stack.push([x,y]); } } } }
 function placeLockedGround(spots){
  G.lockC=new Array((N+1)*(N+1)).fill(false);
  const far=(i,j,r)=>spots.every(p=>Math.hypot(p[0]-i,p[1]-j)>r);
@@ -495,6 +504,8 @@ function placeLockedGround(spots){
   const h=Math.max(1,hc(i,j)); for(let b=j;b<=j+2;b++)for(let a=i;a<=i+3;a++) if(!G.lockC[ci(a,b)]) G.H[ci(a,b)]=h; fixSlopes2();
   for(let b=j;b<j+2;b++)for(let a=i;a<i+3;a++) lockTile(a,b,TT.PAVING);
   G.items.push({x:i+1.5,y:j+1}); ruins--; }
+ // seat every shrine and shrine stone level with the ground round it, so none ends up sunk in a pit on a hillside
+ for(const [pi,pj] of spots) seatPad(pi,pj);
  // anything that lost its flat ground in the process goes
  terrainChanged(N/2,N/2,N);
  placeDecor(spots);
@@ -1677,7 +1688,7 @@ function fm(t,f,dur,o,dest){ const a=AU.ctx, c=a.createOscillator(), mo=a.create
   g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(o.vol||.2,t+(o.a||.004)); g.gain.setTargetAtTime((o.vol||.2)*(o.hold||.5),t+(o.a||.004),(o.dec||.12));
   g.gain.setTargetAtTime(0,t+dur,o.r||.03);
   mo.connect(mg); mg.connect(c.frequency); c.connect(g); g.connect(dest||AU.bus);
-  c.start(t); mo.start(t); const e=t+dur+.4; c.stop(e); mo.stop(e); }
+  c.start(t); mo.start(t); const e=t+dur+Math.max(.4,(o.r||.03)*5); c.stop(e); mo.stop(e); }
 function nz(t,dur,vol,fq,type,dest,sweep,q){ const a=AU.ctx, s=a.createBufferSource(), g=a.createGain(), fl=a.createBiquadFilter(); s.buffer=AU.noise; s.loop=true; fl.type=type||'highpass'; fl.frequency.setValueAtTime(fq,t); if(q) fl.Q.value=q;
   if(sweep) fl.frequency.exponentialRampToValueAtTime(sweep,t+dur);
   g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+dur); s.connect(fl); fl.connect(g); g.connect(dest||AU.bus); s.start(t,Math.random()*.5); s.stop(t+dur+.02); }
