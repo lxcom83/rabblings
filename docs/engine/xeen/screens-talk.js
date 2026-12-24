@@ -7,7 +7,7 @@ const TICK=1000/18.2,X=[10,45,81,117,153,189],FACES=X.map((x,i)=>[x,150,32,32,'F
 /* where the words over the view go: small or large letters, ink, row */
 const SIGN={2:'\x02\x0c08\x03c\t116\x0b025%s\x03l\x0cd\x01',3:'\x0c04\x03c\t116\x0b030%s\x03l\x0cd',4:'\x0c08\x03c\t120\x0b088%s\x03l\x0cd',39:'\x02\x0c08\x03c\t116\x0b090%s\x03l\x0cd\x01'};
 function create(H){
- const s=H.screen,W=(a,b,c)=>H.word(a,b,c),F=root.XeenProgram.fmt,put=(f,...a)=>{let i=0;return f.replace(/%[sud]/g,()=>String(a[i++]));};let held={sign:'',message:'',person:null,page:null},n=0;
+ const s=H.screen,W=(a,b)=>H.word(a,b),F=root.XeenProgram.fmt,put=(f,...a)=>{let i=0;return f.replace(/%[sud]/g,()=>String(a[i++]));};let held={sign:'',message:'',person:null,page:null},n=0;
  const faceFile=n=>'face'+String(n).padStart(2,'0')+'.fac',PERSON='\r\x0cd\x01\x0b014\x03c\t125%s\t000\x0b054%s';
  /* what stays on the frame until the party moves on */
  function drawHeld(to){to.forget();if(held.page){to.open(held.page.win);to.edge(held.page.win);to.text(held.page.win,held.page.text);}if(held.sign)to.text(3,held.sign);if(held.message){to.open(38);to.edge(38);to.text(38,'\r\x0cd\x01\x03c'+held.message);}
@@ -21,7 +21,8 @@ function create(H){
  /* what did not fit on a page comes on the next one, after a key */
  async function pages(win,t){hush();const mark=win===12?'\x03c':'';let rest=t,first=true;s.start();s.open(win);for(;;){const text='\r\x0cd\x01'+(first?'':mark)+(first&&win===12?'\x03c':'')+rest;first=false;s.edge(win);rest=s.text(win,text);s.setButtons([]);s.show();
    if(!rest){change({page:{win,text}});break;}await s.anyKey();}s.close(win);s.stop();}   /* the last page stays up: the script asks for the key, or the party walks on */
- function icons(){const y=H.words()||!(held.person||s.isOpen(40))?75:101;s.draw('global.icn',7,232,74);s.draw('confirm.icn',0,235,y);s.draw('confirm.icn',2,260,y);s.setButtons([[235,y,24,20,'Y'],[260,y,24,20,'N']]);}
+ /* with Text off the speaker's little window goes over the dark stone behind the two buttons ((game) 1b98:4910) */
+ function icons(again){const y=H.words()||!(held.person||s.isOpen(40))?75:101,p=held.person;s.draw('global.icn',7,232,74);if(!H.words()){if(again)again();else if(p){show(s,p.name,p.text,p.face,0);s.forget();}}s.draw('confirm.icn',0,235,y);s.draw('confirm.icn',2,260,y);s.setButtons([[235,y,24,20,'Y'],[260,y,24,20,'N']]);}
  async function yesKey(){for(;;){const k=await s.key();if(k==='Y')return true;if(k===null||k==='N'||k==='Escape')return false;}}
  const yesNo=async()=>{s.start();icons();s.show();const r=await yesKey();s.stop();H.hushSpeech();hush();return r;};
  const anyKey=async()=>{s.start();s.setButtons([]);s.show();await s.anyKey();s.stop();};
@@ -29,16 +30,16 @@ function create(H){
   let r=0;for(;;){const k=await s.key();if(k===null||k==='Escape')break;if(/^[1-6]$/.test(k)&&+k<=max){r=+k;break;}}s.stop();return r;}
  /* someone speaks. ask: a yes or no at the end (true, false); stay: the words stay up for the question the script asks next */
  async function person(name,t,face,ask,stay){hush();if(stay){change({person:{name,text:t,face}});return false;}s.start();let rest=t,r=false;
-  for(;;){const words=rest;rest=show(s,name,words,face,0);if(!rest&&ask)icons();else s.setButtons([]);s.show();
+  for(;;){const words=rest;rest=show(s,name,words,face,0);if(!rest&&ask)icons(()=>show(s,name,words,face,0));else s.setButtons([]);s.show();
    const aloud=H.spoken(),until=performance.now()+Math.min(6000,words.length*45),talks=()=>aloud?H.spoken():performance.now()<until;let k=null;   /* the mouth moves while the line is spoken, or about as long as the words would take */
-   for(;;){k=await s.key(talks()?TICK*3:null);if(k===null&&s.on){show(s,name,words,face,talks()?H.rnd(0,3):0);if(!rest&&ask)icons();s.show();continue;}if(rest||!ask||k===null||k==='Y'||k==='N'||k==='Escape')break;}
+   for(;;){k=await s.key(talks()?TICK*3:null);if(k===null&&s.on){const mouth=talks()?H.rnd(0,3):0;show(s,name,words,face,mouth);if(!rest&&ask)icons(()=>show(s,name,words,face,mouth));s.show();continue;}if(rest||!ask||k===null||k==='Y'||k==='N'||k==='Escape')break;}
    if(rest)continue;r=k==='Y';break;}
   s.close(11);s.close(40);s.stop();H.hushSpeech();return r;}
  /* someone asks for a number (0: never mind) */
  async function personNumber(name,t,face){hush();s.start();show(s,name,H.words()?t:t,face,0);s.setButtons([]);s.show();const r=await s.line(H.words()?11:40,{max:2,digits:true,just:1});s.close(11);s.close(40);s.stop();return Number(r)||0;}
  /* the number of the hero, from 1; 0: nobody */
  async function who(title,what){const L=H.party();if(L.length<2)return L.length;if(held.message||held.page)change({message:'',page:null});s.start();s.open(36);H.townScreen.faces();
-  for(;;){s.text(36,put('\x0cd\x01'+W('Who will','\r\x03c%s\n\nWhose turn to\n%s?\n\x0b055F1 - F%u'),title,what,L.length));s.setButtons(FACES);s.show();const k=await s.key();if(k===null||k==='Escape'){s.close(36);s.stop();return 0;}
+  for(;;){s.text(36,'\x0cd\x01\r'+put(W('Who will\n%s',XeenOurs.whoWill),title,what,L.length));s.setButtons(FACES);s.show();const k=await s.key();if(k===null||k==='Escape'){s.close(36);s.stop();return 0;}
    const f=/^F([1-6])$/.exec(k);if(f&&+f[1]<=L.length&&await H.canAct(L[f[1]-1])){s.close(36);s.stop();return +f[1];}}}
  async function password(q){s.start();s.open(6);s.text(6,'\r\x0cd\x01\x03c'+q+'\x0b024\t000');s.show();const r=await s.line(6,{max:30,just:1});s.close(6);s.stop();return r;}
  return {drawHeld,quiet,done,message,sign,pages,yesNo,anyKey,number,person,personNumber,who,password,sig:()=>n};}

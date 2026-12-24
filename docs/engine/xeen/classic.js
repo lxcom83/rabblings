@@ -3,6 +3,7 @@
    Classic screens are used while the screen layout is Xeen's own frame; every other layout keeps its own boxes. Our own code. */
 (function(root){
 'use strict';
+const O=root.XeenOurs;   /* our words where the game's own are missing (ours.js) */
 const TEACH={clouds:{28:10,30:15,73:20,49:100},dark:{29:30,31:50,37:200,43:100},swords:{}};
 /* temples: what the town adds for wounds, for the dead or stoned, for the eradicated, for a curse; and the gift asked for (153c:1f4e) */
 const TEMPLES={poor:[0,0,0,0,10],fair:[10,50,500,100,25],good:[20,100,1000,200,50],best:[100,500,5000,300,100],third:[50,100,1000,300,100]};   /* third: Swords' map 63 (1454:2034 there) */
@@ -17,7 +18,7 @@ function create(ctx){
  const lines=n=>{const k=ctx.side()+':'+n;if(!texts.has(k)){const b=/^(award|qnotes)/.test(n)?ctx.artDark(n):ctx.art(n);   /* the game keeps these two for both sides in DARK.CC */const L=b?root.RabText.decode(b).split('\0').slice(0,-1):[];texts.set(k,L);}return texts.get(k);};
  const P=()=>ctx.play(),party=()=>((P().party||{}).members||[]);
  const speech={until:0};
- const H={screen,side:ctx.side,party,rnd,purse:()=>{const p=P();if(p.bank===undefined){p.bank=0;p.bankGems=0;}return p;},word:(a,b,c)=>Pr.say(program,a,b,c),
+ const H={screen,side:ctx.side,party,rnd,purse:()=>{const p=P();if(p.bank===undefined){p.bank=0;p.bankGems=0;}return p;},word:(a,b)=>Pr.say(program,a,b),
   /* sounds. A keeper's mouth moves while the last one plays */
   snd:n=>{speech.until=performance.now()+ctx.sound(n)*1000;},speaking:()=>performance.now()<speech.until,fx:n=>ctx.fx(n),
   /* heroes */
@@ -26,7 +27,7 @@ function create(ctx){
   buff:k=>ctx.buff(k),awards:m=>m.awards||[],
   faceOf:m=>{const w=HL.worst(m),t=[2,2,2,1,1,4,4,4,3,2,4,3,3,5,6,7,0][w];return t>4?['dse.fac',t-5]:['char'+String(m.slot+1).padStart(2,'0')+'.fac',t];},
   gemOf:m=>m.hp<1?4:m.hp>m.maxHp?3:m.hp===m.maxHp?0:m.hp>=(m.maxHp>>2)?1:2,
-  async canAct(m){if(HL.able(m))return true;await town.note(Pr.fmt(H.word('is not in any condition','%s cannot do anything just now.'),m.name));return false;},
+  async canAct(m){if(HL.able(m))return true;await town.note(Pr.fmt(H.word('not in any condition',O.cannotAct),m.name));return false;},
   condition(m,k,n){m.cond=m.cond||{};m.cond[k]=Number(m.cond[k]||0)+n;},
   awardLines(m){const L=lines('award.bin');return (m.awards||[]).slice().sort((a,b)=>a-b).filter(a=>a<88).map(a=>Pr.fmt(L[a]||'',a===9&&ctx.side()!=='swords'?m.arena|0||1:a===17?(m.race==='Half-orc'?'H-Orc':m.race):1));},
   pass:min=>ctx.passTime(min),town:i=>lines('tavern.bin')[i]||'',

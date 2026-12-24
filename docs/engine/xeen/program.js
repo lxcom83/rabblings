@@ -1,5 +1,5 @@
 /* What Classic mode needs from the player's own copy of the game program (XEEN.DAT): its words, with their layout marks, and the small
-   pictures its windows are edged with. Its sentences are not kept here: each screen looks for its line by a few words of it, and without XEEN.DAT shows a line of our own and a plain edge. Short labels (Hit Points, Gold, Fire) are the same in both.
+   pictures its windows are edged with. Kept here are only the numbers of its windows and inks; a line is found by a piece of it, four words at most. Without XEEN.DAT the screens fall back to our own words (ours.js) and a plain edge.
    Both the CD version of World of Xeen and Swords of Xeen hold them the same way (a Borland C++ program whose data follows its code). */
 (function(root){
 'use strict';
@@ -27,10 +27,9 @@ function monsterTable(b){
  if(!b)return null;const first=ascii('Whirlwind\0'),name=o=>{let i=0;while(i<16&&b[o+i]>31&&b[o+i]<127)i++;if(!i)return false;for(;i<16;i++)if(b[o+i])return false;return true;};
  for(let at=indexOf(b,first);at>=0;at=indexOf(b,first,at+1)){let n=0;while(at+(n+1)*60<=b.length&&name(at+n*60)&&n<255)n++;if(n>=20&&at>=60)return b.slice(at-60,at+n*60);}   /* number 0 has no name; the list begins with it */
  return null;}
-/* one of the program's words, found by a piece of it ('=' in front: by the whole of it); ours when it isn't there.
-   start: the first two letters or marks of the program's own line, where ours begins another way */
-function say(P,piece,ours,start){const c=P.cache||(P.cache=new Map()),k=piece;if(!c.has(k))c.set(k,P.strings.find(piece[0]==='='?s=>s===piece.slice(1):s=>s.includes(piece)));const t=c.get(k);if(t===undefined)return ours;
- let i=ours?t.indexOf(start||ours.slice(0,2)):0;if(!(i>0&&i<=t.indexOf(piece.replace(/^=/,''))))return t;   /* some have a few numbers of a table run on in front: those go, layout marks stay */
+/* one of the program's words, found by a piece of it ('=' in front: by the whole of it); ours when it isn't there */
+function say(P,piece,ours){const c=P.cache||(P.cache=new Map()),k=piece;if(!c.has(k))c.set(k,P.strings.find(piece[0]==='='?s=>s===piece.slice(1):s=>s.includes(piece)));const t=c.get(k);if(t===undefined)return ours;
+ let i=ours?t.indexOf(ours.slice(0,2)):0;if(!(i>0&&i<=t.indexOf(piece.replace(/^=/,''))))return t;   /* some have a few numbers of a table run on in front: those go, layout marks stay */
  const marks=/(?:[\r\n\x01\x02]|\x03[lcr]|[\x07\x09\x0b]\d{3}|\x0c(?:d|\d\d)|\x08 ?)+$/.exec(t.slice(0,i));if(marks)i-=marks[0].length;return t.slice(i);}
 /* fill in a line's blanks the way C does: %s %d %u %lu %c %+d %02u %3d %% */
 function fmt(t,...a){let i=0;return t.replace(/%([+0]?)(\d*)l?([sduc%])/g,(m,f,w,k)=>{if(k==='%')return '%';const v=a[i++];if(k==='s'||k==='c')return String(v==null?'':v);

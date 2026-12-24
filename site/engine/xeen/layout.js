@@ -7,6 +7,7 @@
    The page hands in what it needs (ctx); nothing here reaches into the page. */
 (function(){
 'use strict';
+const esc=t=>window.XeenSettings.esc(t);
 const FACE_X=[10,45,81,117,153,189],FACE_Y=150,GEM_X=[13,50,86,122,158,194],GEM_Y=182;
 /* the buttons on Xeen's frame: [x,y,first picture in main.icn,what it does] (two pictures each: up, pressed) */
 const BUTTONS=[[235,75,0,'attack'],[260,75,2,'cast'],[286,75,4,'rest'],[235,96,6,'bash'],[260,96,8,'dismiss'],[286,96,10,'quests'],
@@ -66,6 +67,7 @@ function create(ctx){
   if(mode==='classic')drawClassic(force);else if(mode==='wide')drawWide(force);}
  function drawClassic(force){const P=ctx.party();const s=JSON.stringify([P&&P.members.map(m=>[m.slot,m.hp,m.maxHp,m.cond]),pressed&&pressed[2],ctx.extrasSig&&ctx.extrasSig()]);
   if(!force&&s===sig)return;sig=s;const bk=backPic();if(!bk){g.fillStyle='#222';g.fillRect(0,0,320,200);if(!warned){warned=true;ctx.say('Xeen\'s frame (back.raw) is not in these game files, so the Classic layout can\'t be drawn. Pick another screen layout in Settings.');}return;}
+  g.clearRect(0,0,320,200);   /* a sign, or a page of talk, that hung over the view a moment ago */
   g.drawImage(bk,0,0);{const l=ctx.logo&&ctx.logo(),p=l&&pic(l,0);if(p)g.drawImage(p,LOGO[0],LOGO[1]);}   /* Swords of Xeen lays its own name over Might and Magic's */
   for(const b of [...BUTTONS,GEM_BTN]){const p=pic('main.icn',b[2]+(pressed===b?1:0));if(p)g.drawImage(p,b[0],b[1]);}
   if(P)P.members.slice(0,6).forEach((m,i)=>{const ff=ctx.faceOf?ctx.faceOf(m):[faceFile(m),0],f=pic(ff[0],ff[1])||pic(faceFile(m),0);if(f)g.drawImage(f,FACE_X[i],FACE_Y);
@@ -77,7 +79,7 @@ function create(ctx){
    const face=el('div',null,'face');if(f){const c=el('canvas');c.width=32;c.height=32;c.getContext('2d').drawImage(f,0,0);face.appendChild(c);}
    if(m.hp<=0&&window.RabSkin){const bd=RabSkin.img('conditions','unconscious','down');bd.className='cond';face.appendChild(bd);}
    const pct=(a,b)=>Math.max(0,Math.min(100,b?a/b*100:0));
-   d.appendChild(face);const info=el('div',null,'info');info.innerHTML='<div class="nm"></div><div class="bar hp"><i></i><span>HP '+m.hp+'/'+m.maxHp+'</span></div>'+(m.maxSp?'<div class="bar sp"><i></i><span>SP '+m.sp+'/'+m.maxSp+'</span></div>':'');
+   d.appendChild(face);const info=el('div',null,'info');info.innerHTML='<div class="nm"></div><div class="bar hp"><i></i><span>HP '+esc(m.hp+'/'+m.maxHp)+'</span></div>'+(m.maxSp?'<div class="bar sp"><i></i><span>SP '+esc(m.sp+'/'+m.maxSp)+'</span></div>':'');
    info.querySelector('.nm').textContent=m.name;info.querySelector('.hp i').style.width=pct(m.hp,m.maxHp)+'%';if(m.maxSp)info.querySelector('.sp i').style.width=pct(m.sp,m.maxSp)+'%';
    info.title=m.name+' · HP '+m.hp+'/'+m.maxHp+(m.maxSp?' · SP '+m.sp+'/'+m.maxSp:'');d.appendChild(info);d.onclick=e=>{if(e.shiftKey||!(ctx.ready&&ctx.ready(m)))ctx.act('party');else if(ctx.pick)ctx.pick(m);};box.appendChild(d);}
   w.querySelector('.compass b').textContent='NESW'[ctx.facing()]||'';

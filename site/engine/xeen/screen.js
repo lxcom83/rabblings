@@ -95,7 +95,7 @@ function create(ctx){
  function press(x,y,slack){let best=null,bd=1e9;for(const b of buttons){const dx=Math.max(b[0]-x,0,x-(b[0]+b[2]-1)),dy=Math.max(b[1]-y,0,y-(b[1]+b[3]-1)),d=Math.hypot(dx,dy);if(d<bd){bd=d;best=b;}}
   give(best&&bd<=slack&&best[4]!=null&&best[4]!==0?best[4]:'click:'+Math.floor(x)+','+Math.floor(y));}
  function give(k){if(waiting){const w=waiting;waiting=null;w(k);}else if(queue.length<4)queue.push(k);}
- let away=false;function onKey(e){if(away||(ctx.boxUp&&ctx.boxUp())||e.ctrlKey||e.metaKey||e.altKey||/^F(5|11|12)$/.test(e.key))return;if(['Shift','Control','Alt','Meta','CapsLock'].includes(e.key))return;e.preventDefault();e.stopImmediatePropagation();
+ let away=false;function onKey(e){if(away||(ctx.boxUp&&ctx.boxUp())||e.ctrlKey||e.metaKey||e.altKey||/^F(11|12)$/.test(e.key))return;if(['Shift','Control','Alt','Meta','CapsLock'].includes(e.key))return;e.preventDefault();e.stopImmediatePropagation();
   if(e.repeat&&!/^Arrow|Backspace/.test(e.key))return;give(e.key.length===1?(ctx.typing?e.key:e.key.toUpperCase()):e.key);}
  /* the next key, or null after ms (no ms: wait for it) */
  function key(ms){if(queue.length)return Promise.resolve(queue.shift());return new Promise(r=>{let t=0;const w=k=>{clearTimeout(t);r(k);};waiting=w;if(ms!=null)t=setTimeout(()=>{if(waiting===w){waiting=null;r(null);}},ms);});}
@@ -105,8 +105,9 @@ function create(ctx){
   if(ctx.typeIn&&matchMedia('(pointer:coarse)').matches){away=true;try{const t=await ctx.typeIn(o);return t==null?null:String(t).slice(0,o.max||20).replace(o.digits?/[^0-9]/g:/^$/,'');}finally{away=false;}}   /* a phone has no keys: the page's own box brings up its keyboard */
   const max=o.max||20;let t=o.start||'';const at={...pen};const paint=c=>{const B=box(n),j=o.just||0;pen.x=at.x;pen.y=at.y;
    fill(B.l,at.y,B.r-B.l,9,PAPER);text(n,(j===1?'\x03c':'')+t);letter(CURSOR[c%6],pen.x,pen.y);show();};
+  const were=buttons;buttons=buttons.filter(b=>b[4]==='Escape'||b[4]==='Enter');   /* a click on an older question's Yes must not type a letter */
   ctx.typing=true;try{let c=0;for(;;){paint(c++);const k=await key(55);if(k===null)continue;if(k==='Enter'){return t;}if(k==='Escape')return null;if(k==='Backspace'){t=t.slice(0,-1);continue;}
-    if(k.length===1&&t.length<max&&(!o.digits||/[0-9]/.test(k)))t+=k;if(o.names)t=t.toLowerCase().replace(/(^| )./g,x=>x.toUpperCase());}}finally{ctx.typing=false;}}
+    if(k.length===1&&t.length<max&&(!o.digits||/[0-9]/.test(k)))t+=k;if(o.names)t=t.toLowerCase().replace(/(^| )./g,x=>x.toUpperCase());}}finally{ctx.typing=false;buttons=were;}}
  function reset(){pics.clear();font=fontOf=null;}
  /* how wide a word is in the small letters */
  const width=t=>{getFont();const was=st.small;st.small=128;let n=0;for(const c of t)n+=wide(c.charCodeAt(0));st.small=was;return n;};
