@@ -82,11 +82,16 @@
     <label class="pick-label" for="ascpick">Choose a way to play</label>
     <select id="ascpick" class="pick" aria-label="Choose a way to play">
      <option value="demo">The Kilnworks demo</option>
+     <option value="cinder">Cinderfall, the show map</option>
      <option value="maps">Your own Doom, Heretic or Hexen maps</option>
     </select>
 
     <div class="g on" data-a="demo">
      <p class="fine">Our own five-crystal demo. Nothing to add: it plays straight away.</p>
+    </div>
+
+    <div class="g" data-a="cinder">
+     <p class="fine">A bigger map, made in our map editor: a falling gantry, crushers, lifts over lava, a crypt that locks, and the Kiln-King under a storm.</p>
     </div>
 
     <div class="g" data-a="maps">
@@ -100,6 +105,7 @@
 
     <div class="foot">
      <button class="btn go" id="playKiln" type="button">Play the demo</button>
+     <button class="btn go" id="playCinder" type="button" hidden>Play Cinderfall</button>
      <button class="btn small" id="ascback" type="button" style="margin-top:8px">Back</button>
     </div>
    </div>
@@ -356,6 +362,7 @@ addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;
  if(e.data.type==='menu')close();});
 $('back').onclick=()=>{$('back').classList.remove('right');close();};$('playKiln').addEventListener('click',()=>$('back').classList.remove('right'));
 $('playKiln').onclick=()=>open('ascension/demo/index.html?embed=1',{type:'kilnworks'});
+$('playCinder').addEventListener('click',()=>$('back').classList.remove('right'));$('playCinder').onclick=()=>open('ascension/demo/index.html?embed=1',{type:'map',name:'cinderfall'});
 $('files').onchange=e=>{take([...e.target.files]);e.target.value='';};$('folder').onchange=e=>{take([...e.target.files]);e.target.value='';};
 /* GOG folders hold several copies of some files; always pick the same one: not a save copy, then the shallowest, then by name */
 const pathOf=f=>String(f.relPath||f.webkitRelativePath||f.name||'').toLowerCase();
@@ -377,7 +384,7 @@ window.engineMenu={take,open,close,get wads(){return wads;}};
  /* Ascension: open the game, then choose the demo or your own maps */
  const asc=v=>{
   for(const g of document.querySelectorAll('.g[data-a]'))g.classList.toggle('on',g.dataset.a===v);
-  $('playKiln').hidden=v!=='demo';
+  $('playKiln').hidden=v!=='demo';$('playCinder').hidden=v!=='cinder';
  };
  $('ascopen').addEventListener('click',()=>{$('asc-shut').hidden=true;$('asc-open').hidden=false;asc($('ascpick').value);});
  $('ascback').addEventListener('click',()=>{$('asc-open').hidden=true;$('asc-shut').hidden=false;});
