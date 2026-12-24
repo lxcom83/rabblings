@@ -127,8 +127,8 @@
     <div class="note-out" id="noteOld"></div></div>
 
    <div class="g on" data-g="xeen">
-    <p class="fine">The furthest along. Add your game folders to walk their worlds in 3D, with its own art scaled up. Clouds and Darkside load together as World of Xeen. Still a long way from the whole game.</p>
-    <div id="xeenfiles"></div>
+    <p class="fine"><b>World of Xeen and Swords of Xeen.</b> Being tested. Clouds and Darkside load together as World of Xeen, with the films, making a party, the towns, dungeons, quests, spells and fights, by the original's own rules. Choose the original's own screens or the whole window with free movement in its options. Not yet played through to the end.</p>
+    <p class="fine"><b>Bring:</b> your own copy's game folder (XEEN.CC, DARK.CC or SWRD.CC and the files beside them). Add it on the game's own page.</p>
    </div>
 
    <div class="g" data-g="thunder">
@@ -152,11 +152,12 @@
    </div>
 
    <div class="g" data-g="roa2">
-    <p class="fine">An early test of the Realms of Arkania series in 3D — walk the towns and dungeon levels with battles, overland travel and story events, built from your own copy of the game. Star Trail (book II) runs now as an early test; Blade of Destiny and Shadows over Riva will join it here. Open it below, then add your own copy (its STAR.EXE and DATA folder) there.</p>
+    <p class="fine"><b>Star Trail (Realms of Arkania II).</b> An early test, from the opening to the closing films, on the original's own screens: making a party, the towns and dungeons, conversations, shops, camps, travelling by map and compass, spells and battles. A newer battle screen can be switched on in the options (click the logo or press F9). Still missing: poisons, repairs, some spells, people in the streets and some events on the roads. Not yet played through from start to end.</p>
+    <p class="fine"><b>Bring:</b> your own copy (its STAR.EXE and DATA folder). Add it on the game's own page. Blade of Destiny and Shadows over Riva will join it here.</p>
    </div>
 
    <div class="foot">
-    <button class="btn go" id="playXeen" type="button" disabled hidden>Enter</button>
+    <a class="btn go" id="playXeen" href="xeen/index.html" hidden>Open World of Xeen</a>
     <a class="btn go" id="playUnderworld" href="underworld/index.html" hidden>Open Ultima Underworld</a>
     <a class="btn go" id="playThunder" href="thunder/index.html" hidden>Open Thunderscape</a>
     <a class="btn go" id="playQuarantine" href="quarantine/index.html" hidden>Open Quarantine</a>
@@ -168,13 +169,12 @@
   <article class="panel way">
    <span class="tag">Rabblings tools</span>
    <h2>Build your own</h2>
-   <p>Draw walls, doors and floors, place monsters, signs and doorways, link maps together and test-play them. Your work saves in this browser, and saves out as a zip.</p>
+   <p>One new map editor in place of the two older ones. Draw rooms of any shape or on a grid, stack floors above each other, add doors, lifts, stairs, lights and creatures, see it in 3D as you work and play from any spot. Maps made in the older builder open in it. Your work saves in this browser, and saves out as a zip.</p>
    <p class="fine">The tile checker tells you whether a texture repeats cleanly, and can heal the seam. The asset extractor is still being built.</p>
    <label class="pick-label" for="tool">Choose a tool</label>
    <select id="tool" class="pick" aria-label="Choose a tool">
-    <option value="builder/index.html">Map builder</option>
+    <option value="editor/index.html">Map editor</option>
     <option value="tiling/index.html">Tile checker</option>
-    <option value="editor/index.html">Level editor</option>
    </select>
    <div class="foot"><button class="btn" id="toolgo" type="button">Open in a new tab</button></div>
   </article>
@@ -208,9 +208,9 @@
   </select>
 
   <div class="r on" data-r="xeen">
-   <p class="fine">Four files, covering the monsters, items, spells and characters of Clouds, Darkside and Swords of Xeen.</p>
+   <p class="fine">Four files, covering the monsters, items, spells and characters of Clouds and Darkside. The zip also holds the Swords of Xeen set and the modern lighting.</p>
    <div class="row">
-   <a class="btn small" href="rulesets/xeen-ruleset.zip" download>All four (zip)</a>
+   <a class="btn small" href="rulesets/xeen-ruleset.zip" download>All of them (zip)</a>
    <a class="btn small" href="rulesets/xeen/monsters.yaml" download>monsters.yaml</a>
    <a class="btn small" href="rulesets/xeen/items.yaml" download>items.yaml</a>
    <a class="btn small" href="rulesets/xeen/spells.yaml" download>spells.yaml</a>
@@ -287,7 +287,20 @@
   </div>
 
   <div class="r" data-r="roa">
-   <p class="fine">No ruleset yet. Star Trail runs as an early test, but its numbers are still read straight from your copy of the game rather than published as YAML, so there is nothing to mod against yet.</p>
+   <p class="fine">Nine files for Star Trail: the characters, items, monsters, spells, combat, places, travel, music and the modern lighting.</p>
+   <div class="row">
+   <a class="btn small" href="rulesets/startrail-ruleset.zip" download>All of them (zip)</a>
+   <a class="btn small" href="rulesets/startrail/README.md" download>What each file does</a>
+   <a class="btn small" href="rulesets/startrail/characters.yaml" download>characters.yaml</a>
+   <a class="btn small" href="rulesets/startrail/combat.yaml" download>combat.yaml</a>
+   <a class="btn small" href="rulesets/startrail/items.yaml" download>items.yaml</a>
+   <a class="btn small" href="rulesets/startrail/looks.yaml" download>looks.yaml</a>
+   <a class="btn small" href="rulesets/startrail/monsters.yaml" download>monsters.yaml</a>
+   <a class="btn small" href="rulesets/startrail/music.yaml" download>music.yaml</a>
+   <a class="btn small" href="rulesets/startrail/places.yaml" download>places.yaml</a>
+   <a class="btn small" href="rulesets/startrail/spells.yaml" download>spells.yaml</a>
+   <a class="btn small" href="rulesets/startrail/travel.yaml" download>travel.yaml</a>
+   </div>
   </div>
 
   <div class="row" style="margin-top:14px"><a class="btn small" href="docs/index.html">How to write a mod</a></div>
@@ -333,11 +346,7 @@ function show(){
  // Doom maps: one button per map
  $('maps').innerHTML=wads.length?wads.map((w,wi)=>`<div class="grp"><div class="fine">${esc(short(w.label))} · ${w.maps.length} map${w.maps.length>1?'s':''}</div>`+w.maps.map((m,mi)=>`<button class="btn small" data-w="${wi}" data-m="${mi}" title="${esc(w.label)}">${esc(m.name)}</button>`).join('')+'</div>').join(''):'<span class="fine">No map files added yet.</span>';
  for(const b of $('maps').querySelectorAll('button'))b.onclick=()=>{const w=wads[+b.dataset.w],m=w.maps[+b.dataset.m];
-  open('ascension/demo/index.html?embed=1',{type:'wad',bytes:w.bytes.slice().buffer,map:m.name,label:w.label});};
- // Xeen: which files are here
- const games=[['Clouds','XEEN.CC','XEEN.CUR'],['Darkside','DARK.CC','DARK.CUR'],['Swords','SWRD.CC','SWRD.CUR']];
- $('xeenfiles').innerHTML=games.map(([g,a,b])=>`<span class="f ${xeenFiles.has(a)?'ok':''}">${a}</span><span class="f ${xeenFiles.has(b)?'ok':''}">${b}</span>`).join('');
- $('playXeen').disabled=!games.some(([,a,b])=>xeenFiles.has(a)&&xeenFiles.has(b));}
+  open('ascension/demo/index.html?embed=1',{type:'wad',bytes:w.bytes.slice().buffer,map:m.name,label:w.label});};}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const short=s=>String(s).split('/').pop().trim().slice(0,40);
 
@@ -350,7 +359,6 @@ addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;
  if(e.data.type==='menu')close();});
 $('back').onclick=()=>{$('back').classList.remove('right');close();};$('playKiln').addEventListener('click',()=>$('back').classList.remove('right'));
 $('playKiln').onclick=()=>open('ascension/demo/index.html?embed=1',{type:'kilnworks'});
-$('playXeen').onclick=()=>{open('xeen/index.html?embed=1',{type:'files',files:[...xeenFiles.values(),...datFiles]});$('back').classList.add('right');};
 $('files').onchange=e=>{take([...e.target.files]);e.target.value='';};$('folder').onchange=e=>{take([...e.target.files]);e.target.value='';};
 /* GOG folders hold several copies of some files; always pick the same one: not a save copy, then the shallowest, then by name */
 const pathOf=f=>String(f.relPath||f.webkitRelativePath||f.name||'').toLowerCase();
@@ -387,7 +395,7 @@ window.engineMenu={take,open,close,get wads(){return wads;}};
   $('playQuarantine').hidden=v!=='quarantine';
   $('playDoom').hidden=v!=='doom';
   $('playRoa2').hidden=v!=='roa2';
-  $('drop').hidden=v!=='xeen';
+  $('drop').hidden=true;   /* every game has its own loading screen now */
  };
  $('pick').addEventListener('change',e=>old(e.target.value));
 
