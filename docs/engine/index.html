@@ -124,6 +124,7 @@
     <option value="doom">Doom II and Final Doom</option>
     <option value="roa2">Realms of Arkania</option>
     <option value="redbaron">Red Baron 3D</option>
+    <option value="aces">Aces Over Europe</option>
    </select>
 
    <div id="drop">Drop your game folders or files here
@@ -162,8 +163,12 @@
    </div>
 
    <div class="g" data-g="redbaron">
-    <p class="fine">An early preview: every aircraft in its own paint, free flight and a dogfight over the game's own maps. The flying is ours for now.</p>
+    <p class="fine">An early preview: every aircraft in its own paint and its own flight model, the game's maps with their towns and aerodromes, working cockpits, dogfights and missions from the game's squadrons and dates.</p>
     <p class="fine">Next screen: load your installed game (GOG works).</p>
+   </div>
+   <div class="g" data-g="aces">
+    <p class="fine">An early test: the aircraft and map, the game's own cockpits, dogfights, and its historical and made-up missions. No sound yet.</p>
+    <p class="fine">Next screen: load your Aces Over Europe (DOS) files.</p>
    </div>
 
    <div class="foot">
@@ -174,6 +179,7 @@
     <a class="btn go" id="playDoom" href="doom/index.html" hidden>Open Doom</a>
     <a class="btn go" id="playRoa2" href="roa2/realms.html" hidden>Open Realms of Arkania</a>
     <a class="btn go" id="playRedbaron" href="redbaron/index.html" hidden>Open Red Baron 3D</a>
+    <a class="btn go" id="playAces" href="aces/index.html" hidden>Open Aces Over Europe</a>
    </div>
   </article>
 
@@ -407,6 +413,7 @@ window.engineMenu={take,open,close,get wads(){return wads;}};
   $('playDoom').hidden=v!=='doom';
   $('playRoa2').hidden=v!=='roa2';
   $('playRedbaron').hidden=v!=='redbaron';
+  $('playAces').hidden=v!=='aces';
   $('drop').hidden=true;   /* every game has its own loading screen now */
  };
  $('pick').addEventListener('change',e=>old(e.target.value));
