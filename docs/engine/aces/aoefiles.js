@@ -18,7 +18,9 @@
      RabAces.templates(bytes)      -> [{name, size, objects: [{shape, x, y, z}]}]   AW1.MBL: airfields, towns, bridges, set out in metres
      RabAces.world(bytes)          -> {objects: [{shape, x, y, z}], places: [{type, x, y, z, heading}]}   AW1.WD3, metres, x east, y north
      RabAces.ground(world, table, templates, o) -> what RabFlyGround.build takes ({n, nd, cell, height, square, texture}) and
-                                      {origin, pixels(key), polys, hills}: the flat ground drawn from the game's own polygons
+                                      {origin, pixels(key), polys, hills}: the flat ground drawn from the game's own polygons;
+                                      and what RabFlyLand.build takes for pieces on atlas pages: {keys, picture(key) -> {w, h, rgba},
+                                      slot(key) -> [page, col, row], pad: 0}; picture's alpha is 0 on water
      RabAces.aircraft(bytes)       -> [{text, role, maker, date, top, ceiling, climb, range, crew, engine, empty, length, span, loaded ...}]
                                       PLTEXT0.DAT: the game's own aircraft table, in the order of AIRCRAFT
      RabAces.flightModel(bytes)    -> {words, stall (mph), limit (mph), turn and roll (degrees a second), power [9]}   an .FMD, as far as it is read
@@ -30,6 +32,8 @@
      RabAces.sentences(bytes)      -> [[sentence]]   BRIEF.DAT, DEBRIEF.DAT, FLTPLAN.DAT ...: the game's sentences, in its groups
      RabAces.nameList(bytes)       -> [name]   PILOT0.TXT, VFNAME0.TXT, SFNAME0.TXT
      RabAces.date(day) -> {y, m, d, text}, RabAces.dayOf(y, m, d)   the game's days count from 31 December 1899
+     RabAces.sounds(files)         -> {patch, mt32: {timbres, program}, sim: [{n, name, sound}], named: Map(name -> {id, from, flags, sound})}
+                                      the game's sounds and songs, read by audio/sci.js (AOEMENUS, MEDALS, MACHGUN, *radialext ...)
      RabAces.AIRCRAFT              -> the 21 aircraft, in the game's order, by the names their files carry
      RabAces.FOOT                  -> 0.3048; a shape's unit is a tenth of a foot times 2^shift
 
@@ -149,6 +153,14 @@ function placed(w,tpl){const out=w.objects.map(o=>({shape:o.shape,x:o.x,y:o.y,z:
     for(const o of T.objects)out.push({shape:o.shape,x:pl.x+o.x*c-o.y*s,y:pl.y+o.x*s+o.y*c,z:pl.z+o.z,heading:pl.heading+o.heading,place:pl.type});}
   return out;}
 
+/* the runways: the concrete strips of the airbases' runway shapes (bs_rnwy*, colour 96, four corners), each as a rectangle
+   {x, y (its middle, metres), len, wid, ang (radians, the long side from east towards north)}, for a look that lays its own
+   concrete over them */
+function runways(G){const out=[];for(const p of G.polys){if(!/rnwy/.test(p.shape||'')||p.line||p.colour!==96||p.P.length!==8)continue;const P=p.P;
+  const e=(i,j)=>[P[j*2]-P[i*2],P[j*2+1]-P[i*2+1]],a=e(0,1),b=e(1,2),la=Math.hypot(...a),lb=Math.hypot(...b),L=la>=lb?a:b,len=Math.max(la,lb),wid=Math.min(la,lb);
+  if(wid<4||len<wid*1.5)continue;out.push({x:(P[0]+P[2]+P[4]+P[6])/4,y:(P[1]+P[3]+P[5]+P[7])/4,len,wid,ang:Math.atan2(L[1],L[0])});}
+  return out;}
+
 /* ---------- the ground ---------- */
 /* The game's ground is flat. Its sea is polygons (the lm and tile shapes), and so are fields, towns, runways, roads and
    rivers; the land itself is whatever they leave. Here they are drawn into squares of picture for RabFlyGround:
@@ -162,7 +174,7 @@ function ground(w,tab,tpl,o){o=o||{};const cell=o.cell||4000,chunk=o.chunk||8,si
     const sea=/^(lm|tile)/.test(sh.name);
     for(const N of L.nodes)for(const F of N.faces){if(F.v.length<2)continue;const P=[];let x0=1e12,y0=1e12,x1=-1e12,y1=-1e12;
       for(const v of F.v){const px=N.pts[v*3]*u,py=N.pts[v*3+1]*u,X=it.x+px*c-py*s,Y=it.y+px*s+py*c;P.push(X,Y);if(X<x0)x0=X;if(X>x1)x1=X;if(Y<y0)y0=Y;if(Y>y1)y1=Y;}
-      polys.push({layer:sh.layer,colour:F.colour,line:F.v.length===2,sea,P,x0,y0,x1,y1});
+      polys.push({layer:sh.layer,colour:F.colour,line:F.v.length===2,sea,P,x0,y0,x1,y1,shape:sh.name});
       if(sea&&sh.shift<10){if(x0<bx0)bx0=x0;if(y0<by0)by0=y0;if(x1>bx1)bx1=x1;if(y1>by1)by1=y1;}}}
   polys.sort((p,q)=>q.layer-p.layer);   /* the larger layers lie underneath: sea 6, fields and roads 5, runways 4, rivers 3, towns 2 and 1 */
   const B=o.bounds||[bx0,by0,bx1,by1],span=cell*chunk,n=Math.max(1,Math.ceil((B[2]-B[0])/span))*chunk,nd=Math.max(1,Math.ceil((B[3]-B[1])/span))*chunk,ox=B[0],oy=B[1];
@@ -184,7 +196,15 @@ function ground(w,tab,tpl,o){o=o||{};const cell=o.cell||4000,chunk=o.chunk||8,si
   /* a square's corners (x,y), (x+1,y), (x+1,y+1), (x,y+1) on its picture: u east, v from the north edge down */
   function square(x,y){const cx=Math.floor(x/chunk),cy=Math.floor(y/chunk),u0=(x-cx*chunk)/chunk,u1=u0+1/chunk,v0=1-(y-cy*chunk)/chunk,v1=v0-1/chunk;
     return {key:cx+'_'+cy,uv:[[u0,v0],[u1,v0],[u1,v1],[u0,v1]]};}
-  return {n,nd,cell,height:()=>0,square,texture,pixels,origin:[ox,oy],polys,hills,chunk,size};}
+  /* for the shared ground in pieces (flight/land.js): every picture, its colours, and where it sits on an atlas page. The
+     pictures are pieces of one map, so a page holds a block of them side by side as they lie (north at the top), with no
+     border: a page is a part of the map in one picture, 2048 pixels at most a side */
+  /* the sea and the rivers are all the palette's colour 128: marked in the pictures' alpha (0), for a look that wants water (unlit, the alpha is not drawn) */
+  const WATER=128,kx=n/chunk,ky=nd/chunk,PB=Math.max(1,Math.floor((o.maxAtlas||2048)/size)),across=Math.ceil(kx/PB),keys=[];
+  for(let y=0;y<ky;y++)for(let x=0;x<kx;x++)keys.push(x+'_'+y);
+  function picture(key){if(!pal)return null;const px=pixels(key),rgba=new Uint8Array(size*size*4);for(let i=0;i<size*size;i++){const c=px[i];rgba[i*4]=pal[c*4];rgba[i*4+1]=pal[c*4+1];rgba[i*4+2]=pal[c*4+2];rgba[i*4+3]=c===WATER?0:255;}return {w:size,h:size,rgba};}
+  function slot(key){const [x,y]=key.split('_').map(Number),bx=Math.floor(x/PB),by=Math.floor(y/PB),rows=Math.min(PB,ky-by*PB);return [by*across+bx,x-bx*PB,rows-1-(y-by*PB)];}
+  return {n,nd,cell,height:()=>0,square,texture,pixels,origin:[ox,oy],polys,hills,chunk,size,keys,picture,slot,pad:0,chunkLand:chunk*4};}
 
 /* ---------- the aircraft table and the flight models ---------- */
 /* TARGET.1 (COMMON1): the named places of the map. TAG: u16 count, then [u16 number, the name, 0]. DAT: u16 count, then
@@ -284,6 +304,26 @@ function aircraft(bytes){const b=asBytes(bytes),n=U32(b,4),out=[];let start=8+n*
 function flightModel(bytes){const b=asBytes(bytes),w=[];for(let i=0;i+2<=b.length;i+=2)w.push(I16(b,i));if(w.length<111)throw new Error('This flight model could not be read.');
   return {words:w,power:w.slice(2,11),roll:w[20],turn:w[95],stall:w[98]/12,limit:w[105]/12};}
 
-const api={gauges,targets,mission,histories,sentences,textList,nameList,date,dayOf,PLACE_KINDS,MISSION_KINDS,SERVICES,dyn,layers,palette,screen,pictures,vqt,scn,shades,table,templates,world,placed,ground,aircraft,flightModel,AIRCRAFT,FOOT,UNIT};
+/* ---------- sound (aces/FORMATS.md, "Sound"): Sierra's SCI1 sound resources and patches, read by audio/sci.js (RabSci).
+   SX0.OVL (SIM2) / SXCODE.OVL (COMMON1): SSM: chunks M32 NLD ADL TAN PS1 STD (the drivers' code), 001 (the MT-32 patch),
+   003 (the AdLib patch), 101 (not read). SIMSNDS0.SNG: SSM: 38 SNG chunks (packed sound resources) and INF (two bytes each).
+   SHELL.SX, INTRO.SX: SND: INF (u16 1, u16 count, u16 ids), TAG (u16 count, then u16 id and a name), FNM (the same with the
+   sound's old file name), DAT (u16 id, two flag bytes, the packed resource). The sim's sounds are named here by their
+   MT-32 program's timbre (MACHGUN, BIGEXP-CS, *radialext ...), the only names the files give them. ---------- */
+function sounds(files,Sci){Sci=Sci||root.RabSci||require('../audio/sci.js');const out={patch:null,mt32:null,sim:[],named:new Map()};
+  const ovl=files.get('sx0.ovl')||files.get('sxcode.ovl');if(!ovl)return out;
+  const parts=D.chunks(ovl).filter(c=>!c.group),part=t=>{const c=parts.find(x=>x.tag===t);try{return c?D.packed(c.data):null;}catch(e){return null;}};
+  const ad=part('003');if(ad){out.patch=Sci.readPatch(ad);out.patch.levels=Sci.readLevels(part('ADL'));}
+  const mt=part('001');out.mt32=mt?Sci.readMT32(mt):{timbres:[],program:[]};
+  const sng=files.get('simsnds0.sng');
+  if(sng)for(const c of D.chunks(sng)){if(c.group||c.tag!=='SNG')continue;let snd=null;try{snd=Sci.readSound(D.packed(c.data));}catch(e){}
+    let name='';if(snd){const m=Sci.merged(snd,Sci.MT32)||[],pc=m.find(e=>e.s>>4===0xC&&(e.s&15)!==15);if(pc)name=out.mt32.program[pc.a]||'';}
+    out.sim.push({n:out.sim.length,name,sound:snd});}
+  for(const k of ['shell.sx','intro.sx']){const b=files.get(k);if(!b)continue;const cs=D.chunks(b).filter(c=>!c.group),tag=cs.find(c=>c.tag==='TAG'),names=new Map();
+    if(tag){const t=tag.data;let p=2;for(let i=0;i<D.U16(t,0)&&p<t.length;i++){const id=D.U16(t,p);p+=2;let e=p;while(e<t.length&&t[e])e++;names.set(id,String.fromCharCode(...t.subarray(p,e)));p=e+1;}}
+    for(const c of cs){if(c.tag!=='DAT')continue;const id=D.U16(c.data,0);try{out.named.set(names.get(id)||String(id),{id,from:k,flags:[c.data[2],c.data[3]],sound:Sci.readSound(D.packed(c.data.subarray(4)))});}catch(e){}}}
+  return out;}
+
+const api={runways,sounds,gauges,targets,mission,histories,sentences,textList,nameList,date,dayOf,PLACE_KINDS,MISSION_KINDS,SERVICES,dyn,layers,palette,screen,pictures,vqt,scn,shades,table,templates,world,placed,ground,aircraft,flightModel,AIRCRAFT,FOOT,UNIT};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAces=api;
 })(typeof window!=='undefined'?window:globalThis);
