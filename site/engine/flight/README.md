@@ -6,13 +6,22 @@ them can use live here rather than in `redbaron/`. Each game keeps only what is 
 | File | What it does | Global |
 |---|---|---|
 | `plane.js` | One plane in the air and on the ground: thrust from the engine's power, drag, the drag of lift in turns, thin air and a ceiling, the stall and a dropping wing, a rotary engine's gyroscope and twist, rudder and slip, take-off, landing and crashing | `RabFlyPlane` |
-| `fight.js` | A dogfight: guns, bullets, tracers, hits, smoke; AI pilots on any side (pursuit of the nearest enemy, bursts, breaking away, keeping station on a leader, flying a route, rear gunners, balloons on their cables), won or lost | `RabFlyFight` |
+| `fight.js` | A dogfight: guns, bullets, tracers, hits, smoke; AI pilots on any side (pursuit of the nearest enemy, bursts, breaking away, keeping station on a leader, flying a route, rear gunners, a bomber's turrets each with its own gunner and arc, balloons on their cables), won or lost | `RabFlyFight` |
 | `mission.js` | A mission's game-neutral parts: ground targets that take damage (boxes, strengths), rounds and bombs on them, flak, fires and smoke, each plane's tally; where a point lies from a plane, in a HUD's words | `RabFlyMission` |
 | `missionui.js` | A mission on the page: the brief with its Fly button, the debrief with Again, Hangar and Look, Bomb and End while flying, and any more buttons a game asks for (Aces: Skip) | `RabFlyMissionUI` |
 | `fx.js` | Smoke, fire, gun flashes, sparks and ground bursts read from a fight's state (two instanced draws for all of it), a soft shadow under a low plane, a propeller's blur disc | `RabFlyFx` |
 | `controls.js` | The stick, rudder, throttle and trigger from keys, a gamepad and touch buttons, and Free move | `RabFlyControls` |
 | `ground.js` | The ground from any grid of heights and pictures: one mesh per picture, and the height under any point | `RabFlyGround` |
 | `land.js` | A big map's ground in pieces: every picture in one atlas (or several pages, each picture where the game puts it, for a map of many pictures), pieces finer near the plane (a game's finer levels, where it has them) and coarser far off, out-of-sight pieces not drawn, lit or unlit, and the height under any point | `RabFlyLand` |
+| `planes.js` | Our own table of aircraft from published historical figures (span, wing, weights, power, speeds, climb, ceiling, guns), each with its era, its guns as `fight.js` reads them and the spec `plane.js` flies by. 1917-18: Sopwith Camel, SPAD XIII, Fokker Dr.I, Fokker D.VII, S.E.5a, Albatros D.III and D.Va, and the two-seaters Bristol F.2b, R.E.8 and DFW C.V, each with its rear gun (`gunner`); 1943-44: Spitfire IX, P-51D, Bf 109G, Fw 190A-8, and a heavy bomber, the Avro Lancaster B.I (`heavy`, `runway`, its tail and mid-upper turrets as `gunners`). `tests/planes.js` flies each against its figures | `RabFlyPlanes` |
+| `planemodel.js` | Our own plane models (glTF, `flight/models/`, made by `tools/rabblings_plane.py`) loaded and moved: the propeller and its blur, ailerons, elevator, rudder, flaps and wheels from the controls, a two-seater's gunner's ring and gun turned to where he aims, and a bomber's four propellers, twin rudders and turrets | `RabFlyModel` |
+| `world.js` | A Rabblings level (`levels/level.js`) as a world to fly over: the land in pieces with our ground pictures by land type, water, our runways, roads, lanes and railways, bridges (broken when bombed), and its villages, airfields, woods and hedges as our scenery models through `scatter.js`; buildings and bridges as ground targets, wrecks, craters and the damage kept; the ground's height with the roofs on it | `RabFlyWorld` |
+| `scatter.js` | Our scenery models (`models/scenery/`, made by `tools/rabblings_scenery.py`) drawn by the thousand with instancing, piece by piece near the camera, a near and a far copy, thinned on Low; knocked down by id, by area or by rounds (wrecks, burnt stumps), and what is down kept and put back. Not tied to any one game | `RabScatter` |
+| `sortie.js` | A Rabblings mission (`levels/mission.js`) flown on its level: the units from their orders, the mission judged, the HUD's line, the brief and debrief for `missionui.js` | `RabFlySortie` |
+| `foo.js` | Foo fighters for WW2 flights: glowing orbs that pace the plane, rise from the ground, dart, shy from a chase and go out; seeded and rare, never in the fight (no target, no hits), one additive Points draw with a glow made in code; a debrief line. Skies has them; open to the imports (Aces Over Europe) later | `RabFoo` |
+| `markings.js` | **Not loaded by any page.** Kept in the repository with its test (`tests/markings.js`): Skies loads no script for it and has no Markings row, so every plane flies in our plain paint. What it holds, for when it is asked for again: historical national markings as decals on a plane model: the Luftwaffe's 1939-45 tail hakenkreuz, black with a thin white outline, drawn in code and set on the fixed fin from the plane's `marking.fin` data in `planes.js` (Bf 109G, Fw 190A-8); taken off again with no reload | `RabFlyMarkings` |
+| `roster.js` | Our own dated roster of the Great War (`data/ww1-roster.json`): what each nation flew at the front each month, 1915-18, its roles, working height and our model if we have one; a few squadrons and their types by date (`docs/WW1-ROSTER.md`) | `RabRoster` |
+| `balloon.js` | A kite balloon made in code: envelope, tail lobes, basket and its lines, the winch cable; a still target in the fight that burns when hit with enough rounds | `RabFlyBalloon` |
 | `look.js` | The game-neutral parts of the Rabblings look: the ground's noise, the sky's sunlight and haze (with `render/sky.js`), plain land beyond the map's edge, the Quality setting, the Look and Quality buttons and the L key | `RabFlyLook` |
 
 ## What a new flight game brings
@@ -63,3 +72,12 @@ Its look (`aces/aoelook.js` `RabAcesLook`) is Red Baron's (`redbaron/rblook.js`)
 game's flat palette, Rabblings a sky and sunlight on the aircraft along their own smooth-shading normals, haze, a sea that
 catches the sun, and fire and smoke. The five bombers the game never let the player fly have no cockpit of their own and
 are given a twin's panel from the game's pictures (`aces/aoepit.js`).
+
+## Rabblings Skies
+
+Our own flight game (`skies/`), the first that needs no game's files at all: our own level and missions (the Rabblings
+formats, `docs/LEVEL-FORMAT.md` and `docs/MISSION-FORMAT.md`), our own plane table from published figures (`planes.js`)
+and our own models (`models/`). Everything it flies with is in this folder and `levels/`; deleting `redbaron/`, `aces/` and
+`dynamix/` does not touch it. `node tests/skies.js` flies its missions headless, `python3 tests/skies_page.py <folder>` in a browser.
+In the WW1 era it follows a campaign date: the roster (`roster.js`), the moving front (`levels/front.js`) and the
+mission generator (`levels/missiongen.js`), with the menu's Date, Side and Generate (`skies/skcampaign.js`).

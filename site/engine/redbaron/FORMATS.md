@@ -116,11 +116,12 @@ names all three. ACSPECS3 goes with FMPARAM3 (the Authentic flight model), Acspe
 | 64 | i32 4: the gun places that follow | reading |
 | 68 + 20n | four gun places of i32 kind (0 Spandau, 1 the German observer's gun, 2 Vickers, 3 Lewis, 4 none), float rounds (500 or 400), x, y, z in feet | reading |
 | 148, 152 | i32: 8 on the Nieuports and the Spad VII (the rockets), and the bomb load (the Gotha and Handley-Page 24) | reading |
-| 0, 4, 40 to 60 | | unknown |
+| 0, 4 | floats: the most g the airframe is built for, upward and downward (a few planes carry a figure so large that they never fail). Read each frame by the overload rule under "The planes' damage tables" | certain (`Baron.exe` 0x49af2c) |
+| 40 to 60 | | unknown |
 
 Between the files: ACSPECS3 and Acspecs2 agree on speeds and climbs, and differ from Acspecs for a few planes (the
 Dr.I 103 mph and 1,400 ft/min against 115 and 1,100; the Albatros D.II, D.III and D.Va climb 900 to 1,000 against
-656 to 820; the D.VII 116 mph against 119) and in the unknown fields at 0, 32 and 40 to 64.
+656 to 820; the D.VII 116 mph against 119), in the g limits at 0 and 4, and in the unknown fields at 32 and 40 to 64.
 
 ### `FMPARAMS.DAT`, `FMPARAM2.DAT`, `FMPARAM3.DAT`: the flight model
 A dated 100-byte header, then 48 records of 244 bytes, one a plane in Acspecs' order; all zero for the Zeppelin, the
@@ -216,8 +217,8 @@ pulling the wing past its stall; Real flies FMPARAM3 with ACSPECS3 (gyroscope, t
 The enemy's Novice, Veteran and Ace are our own (skill 0.15, 0.5 and 0.9 in `flight/fight.js`): the game's pilot files
 (`Pilots.dat`, the missions) were not read for skill.
 
-**Not read:** the per-plane damage tables (`00damage.dat` to `2adamage.dat`, 2,110 bytes each), the unknown fields above,
-and the old model's thrust rule in full.
+**Not read:** the unknown fields above, and the old model's thrust rule in full. The per-plane damage tables are read
+(`rbdamage.js`): see "The planes' damage tables" below.
 
 ## Cockpit instruments (`PANEL??.DAT` in Data, `cockpit.dat` and the dial pictures in `rb.vol`)
 The game draws its instruments in 2D: a dashboard picture with each dial's picture set on it and the needles drawn over.
@@ -317,10 +318,108 @@ six floats a box in feet (x, y, z least, x, y, z most: x across, y along, z up; 
 E.III's 31 feet), then more numbers not read. A shape in parts has a record a part. Strengths: soldiers 100, a truck
 1,000, an AA truck 1,500, AA and artillery guns 2,000, balloons 2,000, tents 1,500, hangars 7,000 to 9,000, warehouses and
 churches 10,000, bridges 4,000 or 8,000, factories 15,000 (eight parts). Planes are 0 here: their damage is elsewhere.
-`00damage.dat` to `2adamage.dat` (one a plane, named by the plane's number): 30 records of 67 bytes, the plane's parts:
-u8 1, u8 part, u8, nine floats (three corners of its box), float strength (1,300 for a wing), float, then four (u8 part,
-float share) links to the parts that go with it. `vdamage.dat`: 7 rows of 4 floats (speeds and shares). Not used yet.
+The planes' own tables (`00damage.dat` to `2adamage.dat`) are read by `rbdamage.js`: see the next part. `vdamage.dat`: 7 rows of 4 floats
+(a figure that falls row by row, and three shares), read by another part of the program (0x4abd75), not followed.
 The missions use OBJDAT's strengths: our round does 100 and our bomb up to 4,000 (our numbers, not the game's).
+
+## The planes' damage tables (`00damage.dat` to `2adamage.dat`)
+Read by `redbaron/rbdamage.js` (`RabRBDamage`), tested by `tests/rbdamage.js`. Found from the tables in `rb.vol`, and from
+`Baron.exe` (2.1.0.24), whose class `DamageableAircraft` loads and uses them (the loader is at 0x40fd30; it asks for
+`%02xDAMAGE.DAT`). How sure, as for the aircraft data: **certain**, **reading**, **unknown**. A patch's table loose in the
+Data folder is read in place of `rb.vol`'s; a community patch's tables read with the same reader (they fill some of
+the spare places, below). None of the game's or any patch's bytes are kept here.
+
+**No figures of the game's are written here.** This part gives where things are in the file (offsets, sizes, what each
+field is) and tells the program's rules in our own words. The numbers in the tables are the player's own files': read
+them there (`node tests/rbdamage.js -v` with `RB3D_DATA` set sums them). The fixed numbers the program itself applies
+to every table (a factor, a chance, a threshold) are in the program, not in any file, and are not kept in this
+repository either: `RabRBDamage.RULES` names each such rule, and a game that plays by them is given the figures by
+whoever calls it (`read`'s options `engineScale`, `crewHit` and `emptyStrength` for the three that change what a table
+says).
+
+**The file** (certain): one a plane, named by the plane's number in two hex digits (plane 15 is `0fdamage.dat`). A
+dated 100-byte header (u16 30 records and u16 67 bytes at 20), then 30 records: 2,110 bytes. The 30 records are 30
+fixed places, the same in every table; a plane fills the ones it has.
+
+| Offset | What | How sure |
+|---|---|---|
+| 0 | u8: 1 if the plane has this part | certain |
+| 1 | u8: the part of the plane's shape that shows the damage and breaks off (255: none). The numbers are each table's own, naming parts of that plane's shape | certain in use (the program hands it to the shape with the share of damage) |
+| 2 | u8: the sides the part is open to, as bits: 1 front, 2 rear, 4 left, 8 right, 16 top, 32 bottom. A shell burst only hurts parts open to the side it is on. When a part is lost the program opens the top (16) of what was under it and the bottom (32) of what was over it | certain (0x40f960: the burst's side is chosen by its place against the plane, then `test` against this byte) |
+| 3 to 26 | six floats: the part's box, least x, y, z then most x, y, z, in feet from the plane's middle: x across (left is negative), y forward, z up. A bullet hits the part whose box its path crosses | certain (0x40f240) |
+| 27 to 38 | three floats: a point at the part's outer end (a wing panel's tip, the wheel's bottom, the nose). The program keeps the largest of them over the plane as its reach | reading: the point where the part meets the ground or another plane |
+| 39 | float: the part's strength, in the program's words its failure point: damage reaching it destroys the part. A part that is there with no strength is given a small fixed one by the program (with a message saying so), and the engine's (place 22) is multiplied by a fixed factor on loading: the rules `emptyStrength` and `engineScale` | certain |
+| 43 | float: what a hit does. Damage = this x the round's weight figure x its speed against the plane in feet a second. For the pilot and the observer (places 19 and 20) the file's figure is not used: the program has a small fixed one of its own (the rule `crewHit`) | certain |
+| 47 + 5n | four links of u8 flight system (255: none) and float share: when the part's damage rises by a share of its strength, the flight model's system takes that rise times the link's share, and never more than the whole of it | certain (0x40e0e0, 0x404550) |
+
+**The 30 places** (certain for which is which: the boxes, the links and which planes fill them all agree; the names are
+ours): 0 to 3 the lower wing's left outer, left inner, right inner and right outer panels (a monoplane's only wing);
+4 to 7 the middle wing's the same way (filled only by the triplanes); 8 to 11 the upper wing's (9 and 10 the halves of
+the centre section); 12 and 13 the tailplane's left and right halves; 14 the fin and rudder; 15 the rear fuselage; 16
+and 17 the left and right wheels; 18 the tail skid; 19 the pilot; 20 the observer; 21 a second gunner (the bombers); 22
+the engine and nose; 23 the propeller; 24 and 25 a second engine and propeller (the twin-engined bombers); 26 to 29
+never filled by the game.
+In words, with no figures: a bomber's inner wing panels are by far the strongest wing parts; an engine is stronger than
+a wing panel and far stronger than a propeller; wings and tail share one hit figure, engines have a larger one, wheels
+a small one; the tail skid and the propeller have none, so bullets cannot hurt them.
+
+**The flight systems** a link names (certain where the flight code was followed: it takes the system's share of damage
+off that surface's area, or off that control's travel): 0 the right outer wing panel, 1 the left outer, 2 the right
+inner, 3 the left inner, 4 the right aileron, 5 the left aileron, 10 the engine, 12 and 13 the right and left halves of
+the tailplane, 14 and 15 the right and left elevators, 16 the fin, 18 the rudder. Readings: 9 the undercarriage (the
+wheels link to it), 11 the second engine. 17 and 19 are not linked by any stock table. So a wing panel linked to a
+wing's lift and to an aileron, shot part of the way to its strength, takes from each as much as that part times the
+link's share. Engine damage costs no power up to a threshold, then rather more than a point of output for each further
+point (the rule `engineLoss`).
+
+**A bullet** (certain in outline, 0x40f240): the round's path through the last step is tested against the box of each
+part that is there and not destroyed; each part it crosses takes the damage above, and the plane is pushed by the blow.
+A share of the hits on the pilot pass him by, by a throw of the dice (`pilotSpared`), and (a reading) so do hits from
+nearly dead ahead, which the engine covers. The crew (places 19 to 21) do not add damage up: each hit throws a die and
+SETS the crewman's damage: a light wound most often, then a worse one, then a grave one, and death least often
+(`crewWounds`). His strength in the file therefore changes nothing, and nor does his hit figure.
+**Fire and fuel** (certain, the same routine): each hit on the engine (22) has a small chance of starting a fire, a
+larger one if fuel is already leaking (`fire`); each hit on the rear fuselage (15) has a small chance of starting a fuel
+leak (`fuelLeak`). These chances are in the program, not the tables. On fire, the engine's damage climbs by itself (and
+is written back to place 22); a fire can go out when the fuel is gone or, by a throw, when the plane is slowed (a
+reading, 0x49a5a8). An engine damaged past a threshold may start to fail by a throw each moment, likelier the worse it
+is hurt, after which it loses more by itself.
+**A shell burst** (reading, 0x40f960): the burst's side of the plane is found (above, below, left, right, ahead or
+behind, by the largest part of its offset); each part open to that side takes damage falling with the square of its
+distance, and only when that is more than a set share of what the part has left.
+**Overload** (certain in outline, 0x49aee3): for the wings and tailplane (places 0 to 13), each moment, the part's limit
+is the plane's g limit from Acspecs (offsets 0 and 4) lowered by the part's share of damage, and never below a floor.
+Near the limit the airframe groans; past it the part may, by a throw that grows with the square of the excess, take
+damage in proportion to the excess: a damaged wing pulled hard in a dive comes off (`overload`).
+
+**A part's damage** (certain, 0x40ecd0 and 0x40e0e0): kept as a figure up to its strength. Passing a set share of the
+strength plays a sound (wings, tail and wheels have their own): `noise`. At its strength the part is destroyed: its shape
+part breaks off, and the parts that hung on it go too. The two halves of the upper centre section (9 and 10) always
+take the same damage, and so do the two wheels (16 and 17). The plane's own figure of damage is the mean share over its
+parts.
+**What goes with what** is chosen in the program by the plane's NUMBER, from a short list of its own, not by its table:
+its monoplanes, its triplanes and its twin-engined bombers each have their own way, and every other plane the
+biplane's. That list is the program's and is not kept here; `RabRBDamage.layout` tells the same four kinds from the
+table itself (a second engine, a middle wing, no upper wing), which agrees with the program for every stock plane. In
+every kind an inner panel takes its outer panel, and half the upper centre section takes the whole upper wing. A
+triplane's middle outer panel takes the upper outer one above it, and its middle inner panel takes both. A bomber's
+lower inner panel takes that side's lower and upper outer panels, wheel, engine and propeller, and with both lower
+inner panels gone the whole wing; an upper outer panel takes the centre section once the other is gone.
+(`RabRBDamage.falls`.) A patch that swaps another aeroplane into a numbered slot gets, in the game, that slot's way of
+falling apart.
+
+**Not followed:** how the pilot's wound slows the player or the enemy's pilot, what losing the rear fuselage or a
+wheel does beyond the flight systems, the systems 6 to 8, 17 and 19, and `vdamage.dat`.
+
+**Where it would go in the fight.** The fight (`flight/fight.js`) gives each plane one number, `hp` (24 hits), and tests
+a bullet against a ball of `e.radius` round the plane; `redbaron/rbmain.js` shows `(24 - hp) / 24` as Damage, and
+`rbmission.js` reads `hp0` for wounds. The tables are not wired in. They would plug in at three points: (1) `rbmain.js`
+and `rbmission.js`, where a plane is added (`fight.addPlane(pl, {...})`): read `RabRBDamage.read(files.get(fileName(k)))`
+and pass it as a new option, say `parts`; (2) `fight.js`, at the bullet test (the line that calls `hit(e, b.from)`): put
+the round's path into the plane's own axes (feet: x right, y forward, z up, which is the model's with z and y changed
+over and metres x 3.281), cross it with the boxes, and call a per-part `hit`; (3) the shared plane (`flight/plane.js`),
+which has no damage inputs yet: it would need the lift and roll of each side, the engine's output, and the three
+controls' reach to be scalable from outside, fed from the links. Until then `hp` stays as it is.
 
 ## The career
 Read from `rbshell.vol`'s string tables and letters, `PILOTS.DAT`, `SQUADRON.DAT`, the help file (`RB3D.HLP`, Tutorials 4 and 6)
@@ -446,4 +545,4 @@ lead to the hangar. After a mission the funeral film when shot down, the promoti
 The older shapes, the single missions the shell saves, the campaign's history and ratings,
 the small (320-wide) panel and the 2D cockpit's other pictures (wings, guns, sides), the intro's Indeo 4 pictures, the sounds (numbered `.wav`, named by the game as four hex bytes, `%02x%02x%02x%02x.wav`; no table
 was found saying which plane or engine takes which: `FMPARAMS.DAT`, `OBJDAT.DAT` and `Acspecs.dat` hold no sound numbers and
-no rotary-or-inline flag). The planes' damage tables are described above but not used yet.
+no rotary-or-inline flag). The planes' damage tables are read (`rbdamage.js`) but the fight does not use them yet.

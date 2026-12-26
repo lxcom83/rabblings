@@ -112,6 +112,19 @@
   </article>
 
   <article class="panel way">
+   <span class="tag">Play our games</span>
+   <h2>Rabblings Theatres of War</h2>
+   <img src="art/theatres/theatres-of-war.jpg" alt="A WW1 biplane, a WW2 bomber, a Dwarf zeppelin and a flying saucer over the clouds" width="1600" height="675" loading="lazy" style="display:block;width:100%;height:auto;border-radius:10px;margin:0 0 10px">
+   <p>Our own war games. They play straight away, with nothing to add.</p>
+   <p class="fine">Air: WW1 and WW2 planes, with missions by date. Sea and Earth are early tests: a submarine in the Atlantic, and Earth's defence against UFOs.</p>
+   <div class="foot">
+    <a class="btn go" href="skies/index.html" title="The air war of WW1 and WW2. Flight games you own can be added inside as optional imports.">Air</a>
+    <a class="btn go" href="deep/index.html" style="margin-top:8px" title="An early test: a submarine in the Atlantic, 1941">Sea</a>
+    <a class="btn go" href="edefence/index.html" style="margin-top:8px" title="An early test: radar finds UFOs on the globe and you fly the interception">Earth</a>
+   </div>
+  </article>
+
+  <article class="panel way">
    <span class="tag">Older games rejuvenated</span>
    <h2>Older games, rejuvenated</h2>
    <p>Games you already own, brought up to date. You bring your own copy. None of these is finished yet.</p>
@@ -123,8 +136,6 @@
     <option value="quarantine">Quarantine</option>
     <option value="doom">Doom II and Final Doom</option>
     <option value="roa2">Realms of Arkania</option>
-    <option value="redbaron">Red Baron 3D</option>
-    <option value="aces">Aces Over Europe</option>
    </select>
 
    <div id="drop">Drop your game folders or files here
@@ -162,14 +173,6 @@
     <p class="fine">Next screen: choose a chronicle, then load your game.</p>
    </div>
 
-   <div class="g" data-g="redbaron">
-    <p class="fine">An early preview: every aircraft in its own paint and its own flight model, the game's maps with their towns and aerodromes, working cockpits, dogfights and missions from the game's squadrons and dates.</p>
-    <p class="fine">Next screen: load your installed game (GOG works).</p>
-   </div>
-   <div class="g" data-g="aces">
-    <p class="fine">An early test: the aircraft and map, the game's own cockpits, dogfights, and its historical and made-up missions. No sound yet.</p>
-    <p class="fine">Next screen: load your Aces Over Europe (DOS) files.</p>
-   </div>
 
    <div class="foot">
     <a class="btn go" id="playXeen" href="xeen/index.html" hidden>Open World of Xeen</a>
@@ -178,8 +181,6 @@
     <a class="btn go" id="playQuarantine" href="quarantine/index.html" hidden>Open Quarantine</a>
     <a class="btn go" id="playDoom" href="doom/index.html" hidden>Open Doom</a>
     <a class="btn go" id="playRoa2" href="roa2/realms.html" hidden>Open Realms of Arkania</a>
-    <a class="btn go" id="playRedbaron" href="redbaron/index.html" hidden>Open Red Baron 3D</a>
-    <a class="btn go" id="playAces" href="aces/index.html" hidden>Open Aces Over Europe</a>
    </div>
   </article>
 
@@ -412,8 +413,6 @@ window.engineMenu={take,open,close,get wads(){return wads;}};
   $('playQuarantine').hidden=v!=='quarantine';
   $('playDoom').hidden=v!=='doom';
   $('playRoa2').hidden=v!=='roa2';
-  $('playRedbaron').hidden=v!=='redbaron';
-  $('playAces').hidden=v!=='aces';
   $('drop').hidden=true;   /* every game has its own loading screen now */
  };
  $('pick').addEventListener('change',e=>old(e.target.value));
