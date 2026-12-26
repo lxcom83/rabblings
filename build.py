@@ -66,7 +66,7 @@ stamp = hashlib.sha1(''.join(open(f).read() for f in ('docs/play/index.html', 'd
 # Search engines: a sitemap of the public pages and a robots.txt pointing to it
 SITE = 'https://rabblings.com/'
 _pages = ['', 'play/', 'mud.html', 'mud/', 'lore.html', 'globe.html', 'maps.html', 'builder/', 'engine/'] + \
-    ['journal/' + n for n in sorted(os.listdir('site/journal')) if n.endswith('.html')] + ['privacy.html']
+    ['journal/' + n for n in sorted(os.listdir('site/journal')) if n.endswith('.html')] + ['privacy.html', 'credits.html']
 write('docs/sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
       + ''.join('  <url><loc>' + SITE + p + '</loc></url>\n' for p in _pages) + '</urlset>\n')
 write('docs/robots.txt', 'User-agent: *\nAllow: /\n\nSitemap: ' + SITE + 'sitemap.xml\n')
