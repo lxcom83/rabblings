@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Sea · Rabblings Theatres of War</title>
+<title>Sea · Theatres of War</title>
 <style>
 /* VOICE a steel control room under red night light; COLOUR deep navy, gunmetal, brass; TYPE system sans, tabular figures */
 :root{--bg:#070d14;--panel:#0d1822e6;--line:#3b5368;--ink:#d8e2ea;--dim:#8ea3b4;--brass:#d6a74e;--red:#e0563c;--green:#5fd08a}
@@ -53,6 +53,7 @@ button:disabled{opacity:.35;cursor:default}
  #tabs{display:flex;position:fixed;z-index:3;left:8px;bottom:calc(14px + var(--panelH,150px));gap:4px}
  #scopectl,#chartctl{top:196px}#log{top:250px;max-width:94%}
  #glass .brg{bottom:calc(var(--panelH,150px) + 64px)}
+ .rab-mic{bottom:calc(14px + var(--panelH,150px))!important}   /* the Mic button (input/voice.js) above the panel, off its buttons */
  button{padding:4px 7px;min-height:34px;font-size:13px}
  .card h1{font-size:28px}}
 /* a low, wide screen (a phone on its side): the middle is kept for the periscope. The gauges stand in a column on the
@@ -66,6 +67,7 @@ button:disabled{opacity:.35;cursor:default}
  #helm .row,#attack .row{width:auto}#tdc{width:auto;flex:1 1 220px;min-height:0}
  #tabs{left:6px;bottom:calc(10px + var(--panelH,100px))}
  #glass .brg{bottom:calc(var(--panelH,100px) + 14px)}
+ .rab-mic{bottom:56px!important}   /* on its side the Mic sits clear of the panel and the right-hand buttons as it is */
  .screen{padding:8px}.card{padding:10px 14px}.card h1{font-size:22px}.card p{margin:4px 0 8px}.card .big{margin:8px 0}.card .big button{min-height:42px;font-size:16px}.card .opt{gap:4px 10px;margin-top:4px}}
 </style></head><body>
 <canvas id="view"></canvas><canvas id="chart" hidden></canvas>
@@ -111,25 +113,27 @@ button:disabled{opacity:.35;cursor:default}
  <div id="log"></div>
 </div>
 <div id="menu" class="screen"><div class="card">
- <h1>Theatres of War</h1><p title="Rabblings Theatres of War: our own war games. This is the sea, WW2.">Sea. A submarine in the Atlantic, 1941. Our own Type VIIC, from the published figures.</p>
+ <h1>Theatres of War</h1><p title="Theatres of War: our own war games. This is the sea, WW2.">Sea. A submarine in the Atlantic, 1941. Our own Type VIIC, from the published figures.</p>
  <div class="big"><button id="goPatrol" class="on" data-tip="Find the convoy that has been reported, get in among it and sink what you can, then slip away from the escorts">Patrol</button><button id="goFree" data-tip="One ship to practise on, with or without an escort">Free sail</button></div>
  <div class="opt">
   <span class="lab">Time</span><div class="row" id="optTime"><button data-v="day" data-tip="Morning">Day</button><button data-v="dusk" data-tip="Evening, the sun going down">Dusk</button><button data-v="night" data-tip="A dark night: hard to see and to be seen">Night</button></div>
   <span class="lab">Sea</span><div class="row" id="optSea"><button data-v="calm" data-tip="A calm sea: easy to see a periscope">Calm</button><button data-v="moderate" data-tip="Moderate: two-metre waves">Moderate</button><button data-v="rough" data-tip="A rough Atlantic sea: six-metre waves, ASDIC poor, hard to hold periscope depth">Rough</button></div>
   <span class="lab">Target</span><div class="row" id="optTarget"><button data-v="freighter" data-tip="Free sail: a 5,500-ton freighter">Freighter</button><button data-v="tanker" data-tip="Free sail: an 8,200-ton tanker">Tanker</button></div>
   <span class="lab">Escort</span><div class="row" id="optEscort"><button data-v="none" data-tip="Free sail: no escort">None</button><button data-v="corvette" data-tip="Free sail: a Flower-class corvette guards her">Corvette</button></div>
+  <span class="lab">Voice</span><div class="row" id="optVoice"><button data-v="off" data-tip="No spoken orders">Off</button><button data-v="on" data-tip="Give spoken orders (&quot;crash dive&quot;, &quot;fire tube one&quot;, &quot;all stop&quot;): tap the Mic button to listen. It uses your browser's own speech recognition; in some browsers (Chrome among them) what you say is sent to the browser maker's servers to be understood. We store and send no sound.">On</button></div>
   <span class="lab">Quality</span><div class="row" id="optQual"><button data-v="high" data-tip="Finer sea and more clouds">High</button><button data-v="low" data-tip="Quicker on phones and slow computers">Low</button></div>
  </div>
- <p style="margin-top:14px"><a href="../index.html">◀ Engine</a> · <span data-tip="Keys: W S speed, A D rudder, PgUp PgDn depth, C crash dive, B P U O M views, R raise the periscope, Z zoom, T lock, Space fire, 1 to 5 choose a tube, + − time, Esc pause">Keys</span></p>
+ <p style="margin-top:14px"><a href="../theatres/index.html" title="Back to Theatres of War">◀ Back</a> · <span data-tip="Keys: W S speed, A D rudder, PgUp PgDn depth, C crash dive, B P U O M views, R raise the periscope, Z zoom, T lock, Space fire, 1 to 5 choose a tube, + − time, Esc pause">Keys</span></p>
 </div></div>
 <div id="pause" class="screen" hidden><div class="card"><h2>Paused</h2><div class="big"><button id="resume" class="on">Resume</button><button id="endb" data-tip="End the patrol and see the debrief">End</button></div><p><a href="#" id="tomenu">Menu</a></p></div></div>
 <div id="debrief" class="screen" hidden><div class="card"><h2 id="dtitle">Debrief</h2><p id="dwhy"></p><table id="dtable"></table><div class="big"><button id="again" class="on">Again</button><button id="dmenu">Menu</button></div></div></div>
 <div id="pop"></div>
 <script src="../lib/three/three.min.js"></script><script src="../lib/three/GLTFLoader.js"></script>
-<script src="../ui/options.js?v=20261231b"></script>
-<script src="../render/sky.js?v=20261231a"></script><script src="../flight/look.js?v=20261231a"></script><script src="../flight/art.js?v=20261231a"></script><script src="../flight/fx.js?v=20261231b"></script>
+<script src="../ui/options.js?v=20261231c"></script>
+<script src="../render/sky.js?v=20261231a"></script><script src="../flight/look.js?v=20261231a"></script><script src="../flight/art.js?v=20261228rv"></script><script src="../flight/fx.js?v=20261231f"></script>
 <script src="../sea/ocean.js?v=20261231b"></script>
-<script src="boat.js?v=20261231b"></script><script src="torpedo.js?v=20261231b"></script><script src="ships.js?v=20261231b"></script><script src="escort.js?v=20261231b"></script><script src="sim.js?v=20261231b"></script>
-<script src="dpmodels.js?v=20261231b"></script><script src="dpchart.js?v=20261231b"></script><script src="dpsound.js?v=20261231b"></script>
-<script src="dpmain.js?v=20261231b"></script>
+<script src="../sea/sub.js?v=20261227aotd"></script><script src="../sea/torpedo.js?v=20261227aotd"></script><script src="../sea/ships.js?v=20261227aotd"></script><script src="../sea/escort.js?v=20261228r6"></script><script src="../sea/world.js?v=20261228r6"></script>
+<script src="dpmodels.js?v=20261228rv"></script><script src="dpchart.js?v=20261231b"></script><script src="dpsound.js?v=20261231b"></script>
+<script src="../mod/yaml.js?v=20261228v"></script><script src="../input/voice.js?v=20261228v"></script>
+<script src="dpmain.js?v=20261228r5"></script>
 </body></html>

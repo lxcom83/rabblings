@@ -1,8 +1,8 @@
 # Rabblings Engine — Master Rules
 
-> **This is a copy of version 1.11.** The master copy is kept by the engine owner. If this copy and the master ever disagree, the master wins. Copies are replaced whole when the version changes; never edit one.
+> **This is a copy of version 1.12.** The master copy is kept by the engine owner. If this copy and the master ever disagree, the master wins. Copies are replaced whole when the version changes; never edit one.
 
-**Status:** the master set of rules for the Rabblings Engine. Version 1.11, 24 December 2026.
+**Status:** the master set of rules for the Rabblings Engine. Version 1.12, 27 December 2026.
 **Master copy:** the file in the engine owner's Google Drive (Rabblings Master Files / Games and engine). Any other copy, including one on the website or in a project, is a copy and says which version it is. Only the engine owner approves a change, and every change raises the version.
 **Supersedes:** every earlier integration or "adding a game" document. Where another document disagrees with this one, this one wins.
 **Audience:** anyone adding to the engine or changing it, including an AI working on its own. This document is self-contained; you should not need another one to follow it.
@@ -18,6 +18,7 @@ This page is a summary for people. Everything after it is the rules in full, and
 - **Bring your own copy.** You play from a game you own. We never give out, host or bundle anyone's game (apart from a small cover picture on each game's card). Where a game is still sold, we point you to the rightful seller.
 - **Your files stay yours.** They are read on your device and never uploaded or stored. We can remember where your folder is, but not what's in it.
 - **Settings are always one press away.** Every game shows the small Rabblings badge. Press it and the game pauses while you remap keys or change how it plays, the sound, saves and mods. Then carry on where you left off.
+- **Flight games let you choose how hard they are.** Every flight game has the same Realism panel: a Low to High slider, and each setting on its own (damage, rounds, fuel, blackouts, collisions, the sun's glare, gun jams, the flight model, torque, instruments, the enemy's skill). It is your difficulty, and it is kept apart from Classic and Rabblings.
 - **Classic means classic.** The original's screens and rules are always there. Every modern improvement is optional: you choose Original or Rabblings before you start, and can change it at any time in the game.
 - **Your saves are yours.** They are kept on your device, can be exported as a file, and only leave your device if you ask.
 - **Nothing fails silently.** If something goes wrong, you're told in plain words.
@@ -29,6 +30,7 @@ This page is a summary for people. Everything after it is the rules in full, and
 - **Change only what you need.** A mod lays over the game's published rules, entry by entry. The last mod loaded wins, and you set the order with a number on the folder name, like `my-mod~2`.
 - **Say how it should be played.** A mod can set the game's options, say what it needs (keyboard, touch, screen size) and what it was tested on. The player keeps the final say.
 - **Full colour, at 2, 3 or 4 times the original size, or more.** New art isn't held to the old colour limits.
+- **Our 3D models are yours to edit.** Every model has a name; a mod's `.glb` of the same name replaces ours, a new one joins through the game's YAML (`model:`). The conventions are in `docs/MODEL-FORMAT.md`.
 - **Never ship the original's files.** Reworked material is your own responsibility, and the rights stay with the original creator.
 - **We don't list or link mods.** Share yours wherever you like.
 
@@ -38,6 +40,7 @@ This page is a summary for people. Everything after it is the rules in full, and
 - **Write your own code.** Learn the game from your own copy and the original running, not from someone else's rewrite. Say what you read.
 - **Mark every guess.** Where the original's behaviour isn't known yet, say so in writing.
 - **Share, don't copy.** Use the engine's shared parts. Build something separate only when they truly can't do the job.
+- **Best of every game, in one simulator.** Each game we bring in adds what it does well to the shared engine (take-off and landing, formations, weather, night, grading and so on), and the rest is left out. A game played in our engine still works like its original wherever it can, unless the engine owner decides to avoid something and the reason is written down.
 - **Test everything,** including with broken files.
 - **Multiplayer costs nothing.** It uses only free services that can't start a bill, and no game depends on it.
 - **Nothing goes live until it has been independently reviewed and the engine owner says so.**
@@ -98,7 +101,7 @@ Every item is explained further down. If you are adding to the engine or changin
 5. **Decode byte-exact, with tests,** and compare against the original from day one, by eye as well as by numbers: the graphics are compared too, before the engine owner is asked to look.
 6. **Every guess is marked.** Where the original's behaviour is not yet known, our stand-in is labelled "(ours)" and listed in the game's original-vs-ours document.
 7. **One card per series, kept short.** The engine page names a game, says in a line how far it has come, and opens it. Everything else is on the game's own loading screen, the same one for every game: what to bring and where to buy it, then three steps: load your game, load mods, and choose Original or Rabblings.
-8. **Features live at the narrowest layer that serves them** (engine, series or title) and are promoted, never copied.
+8. **Features live at the narrowest layer that serves them** (engine, series or title) and are promoted, never copied. **Best of every game:** what works in one game is built once into the shared simulator for all of them; what doesn't is left out. Each game still behaves like its original wherever the shared feature can do so, unless the engine owner chose to avoid it, with the reason in that game's original-vs-ours document.
 9. **Improvements are optional,** on the Classic / Rabblings slider. The Rabblings badge opens the settings menu in every game, so there is always an easy way to change them.
 10. **Moddable.** A data-only YAML ruleset for every game, overridden by mods the player loads. Mods are data too: never code. A mod can say which settings it is meant to be played with, and which devices it was built for; the player keeps the final say.
 11. **Saves** are kept locally, can be exported and imported as a file, and carry a version.
@@ -205,6 +208,7 @@ A thin per-game adapter is fine. A second copy of something the engine already p
 | `lib/gamefolders.js` | Remembered folders: one-click return to a game folder and its usual mods |
 | `lib/fli.js` | FLI and FLC films (Autodesk Animator): Quarantine's and Red Baron 3D's |
 | `lib/avi.js` | AVI films: Cinepak pictures, PCM and Microsoft ADPCM sound (Indeo is read by name only) |
+| `flight/realism.js` | Realism in the flight games: the settings, the Low to High slider, the score factor, the Realism panel, the view's blackouts, glare and readout; `flight/fight.js` and `flight/plane.js` put it into effect (see "Realism in the flight games") |
 
 This table is checked against the engine repository whenever the version is raised, and a branch that adds a shared module adds its row when it is merged. Where the two disagree, the repository is right: look there before asking, and never write a second copy of something it already holds.
 
@@ -228,6 +232,8 @@ These are part of the standard, and they are built before the games that depend 
 | Level and art export, the level editor | As set out under "Levels" and "Art and audio" |
 
 **Changed in version 1.8, for branches already under way:** mods gain settings, devices, dependencies, permanent ids, YAML events, strings files and full-colour upscaled sprites; saves move to the `.rabsave` format with original-save converters; multiplayer and the fixed limits are new sections; the network rule now names outside fonts, script hosts and analytics. A branch started under 1.7 needs no rework for anything it has not yet built, and is brought up to 1.8 when it is next reviewed.
+
+**Changed in version 1.12:** every flight game offers the same realism settings, with a Low to High slider, kept apart from the Classic / Rabblings slider (see "Realism in the flight games"). The engine owner's decision of 27 December 2026.
 
 **Changed in version 1.11:** option words are kept short, with explanations in a popup; the menu is drawn with the bronze kit pieces; the note under the loading screen's toggle is reworded.
 
@@ -373,10 +379,37 @@ Where one emulator will not run the original faithfully, use whatever does. The 
 Only after Stage 2. Free movement, widescreen, a better map, a quest journal, sharper sprites, modern combat options and the like.
 
 - **Every one is optional, on the Classic / Rabblings slider.** Classic behaves as the original did. No feature is always on.
+- **New art replaces the old on the Rabblings side.** Wherever the engine has its own new picture for something in the original (a texture, a dial face, a screen, a medal, a model), choosing Rabblings, on the slider or the loading screen's toggle, uses ours in its place. Where we have nothing new yet, the original's own is shown. Classic always shows the original's own. Each new set of art joins the option that covers it (such as Pictures or Cockpit), so a player can still mix. (Engine owner, 27 December 2026.)
 - **Mod loading arrives here.** See "Modding".
 - **Save export and import arrive here.** See "Saves".
 - **Speed work happens here.** The game runs smoothly on phone-class hardware, even though touch controls do not arrive until Stage 4. See "Treating the player properly".
 - **New screens use the shared skin from the start.** A screen the original never had, such as a quest journal, is drawn with the shared interface skin, not a one-off look.
+
+### Realism in the flight games
+
+**Every flight game offers the same realism settings.** They are the player's own difficulty: how the planes fly and fight. They are not an improvement and never sit on the Classic / Rabblings slider, which is about how the game looks and what modern help it adds. The two are kept apart, on screen and in the code. (Engine owner, 27 December 2026.)
+
+**The settings.** Each is on or off, or one of a few levels, and each is applied by the shared flight and fight code (`flight/realism.js`, `flight/fight.js`, `flight/plane.js`), never by a game's own copy:
+
+| Setting | Its choices |
+| --- | --- |
+| Damage | On, or Off: the player's plane cannot be hurt (the ground still stops it) |
+| Rounds | Limited: each gun carries its belt and stops when it is empty; or Unlimited |
+| Fuel | Limited: the engine burns fuel by the throttle and a holed tank leaks; or Unlimited |
+| G-force | On: a hard pull greys and then blacks out the view and the pilot's hands go, a hard push reddens it, and both come back when the load eases; or Off |
+| Collisions | On: planes that touch hurt each other, and buildings and trees are solid; or Off |
+| Sun glare | On: looking near the sun whites out the view and hides planes in it; or Off |
+| Gun jams | On: long bursts and firing under load can jam a gun, which clears after a while; or Off |
+| Flight model | Authentic, Intermediate (the stall softened, not removed: spins slow to start and quick to stop) or Easy (the wing cannot be pulled past its stall) |
+| Torque | On: the engine's twist and a rotary's gyroscope; or Off |
+| Instruments | The plane's own dials, or a plain readout as well |
+| Enemy skill | From the least to the most, the same number the fight already takes |
+
+- **The slider comes first.** A Low to High slider sets every setting at once; the player can then change any one alone, and the slider says when the mix is their own.
+- **The score counts it.** Each easier setting multiplies a mission's score. A game that had such figures uses its own, read from it and kept in its ruleset, marked as every figure is; our own games use the engine's, marked "(ours)" (`flight/realism.yaml`).
+- **A game that had realism settings shows its own screens for them.** In Classic the original's own slider and options pages are drawn from the player's copy, every box working, and they set the shared settings. A game with no such screen opens the shared Realism panel from its start screen.
+- **Kept per device, per game,** through `ui/options.js`'s store. Words a word or two, explanations in hover popups, every control big enough to tap.
+- **Faithful by default.** An imported game starts where the original started. Our own games start where they flew before the settings existed.
 
 ### Stage 4 — UI, controllers and other devices
 

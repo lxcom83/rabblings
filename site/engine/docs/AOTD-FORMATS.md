@@ -193,10 +193,177 @@ ends. Read for one span a row.
   ends a track. All 21 songs read to the end of every track. The names ending `L` are, our reading, the General MIDI
   and AdLib arrangement.
 
+## Fonts (`RabAotd.font`)
+
+The simulator's own `4X6.FNT` is a third kind: `FNT:`, u32 size, u8 width (4), u8 height (6), u8 first (32), u8 count (96),
+then a byte a row for each letter, its leftmost pixel the top bit (read since; the chart's panel uses it).
+
+`FNT:`, u32 size; u8 kind (0xFF one bit a pixel, 0xFD a byte a pixel, 0xFE not read: SW_PROP.FNT), u8 widest, u8 height,
+u8 baseline, u8 first letter, u8 letters (0 for 256), u16 unpacked length; then a packed part (`RabDyn.packed`: u8 packing,
+u32 length; packing 1, run-length, throughout): u16 offset of each letter, a byte width of each, then the letters' rows. A
+one-bit letter is rows of whole bytes, the first pixel the high bit; a colour letter is a byte a pixel, 0 see-through, 1
+to 3 the colours its look gives, 4 and up palette colours as they are. Checked on all 29: every letter's offset and size
+fall inside the data.
+
+The big buttons' words (SW_BTN.DEF, a one-bit font) are drawn three times, the shadow a pixel down, the dark edge a
+pixel up, the face last: matched to the original's main menu with no pixel different.
+
+## Menu items in full (`RabAotd.template`)
+
+After the 32 bytes every item has: 12 bytes (the third its alignment, 1 centred), then by type: a label (2), a box (8), a
+list (9), an edit field (15): u32 its look, and for a label 4 bytes and its words; a button (1): its words, u32 look, u32
+the screen it leads to (the number of another layout: 2000 Single Mission ...; 104 leave the game), u32 its key (13
+Enter, 27 Escape); a box to tick (14): its words, 2 bytes, u8 ticked, a byte, u32 look, u32 its number in the program; a
+choice (17): its words, u32 look, u32 number, 4 bytes, the word list (20 bytes), u16 the first choice, its title; a
+picture (4, 5): the file (20 bytes) and u16 which of its pictures (left out: the first), drawn centred in its place; a
+line (6): u16 its colour. `.CRN` (`RabAotd.screenFile`): u32 number, the name, the layout's, the picture's and the
+palette's names, 20 bytes each.
+
+Looks (`RabAotd.look`: u32 number, name, font or picture, then u16s): `.DEF` and `.BDF` for buttons, choices and boxes
+to tick, `.XDF` for boxes, `.ADF` for labels, `.LBD` for lists, `.DDF` for edit fields. Numbers repeat between kinds
+(the item's type says which file). The colours a look gives were matched to the original's screens (`aotd/aotdshell.js`).
+
+## The tables' fields (`RabAotdGame.read`)
+
+Offsets in bytes within a row; u16 unless said. Checked against the vehicle preview's own figures (VEHICLE.LST).
+
+- `SUB.DAT` (76): 6 length cm, 8 beam cm, 28 deepest cm, 44 to 49 bow tubes, bow reloads, stern tubes, stern reloads,
+  outside fore, outside aft (bytes), 50 fuel in tonnes, 58 the shape's number.
+- `DSPEEDS.DAT`, `ESPEEDS.DAT`, `SSPEEDS.DAT` (66, a row a type): eleven orders of three i16: speed in hundredths of a
+  knot, fuel, battery (our reading: the diesels' fuel use and charge, the motors' drain, the snorkel's).
+- `TORPEDO.DAT` (40): 16 1 for an electric torpedo, 18 three settings of (knots, metres, 0), 36 warhead kg, 38 our
+  reading the arming run.
+- `MERCHANT.DAT` (34): 0 class (freighter, tanker, troopship), 4 shape, 6 tons, 12 length cm, 14 beam, 16 draught,
+  18 speed in hundredths of a knot, 24 u32 (reading: its strength).
+- `ESCORT.DAT` (48): 0 class (destroyer, frigate, corvette, sloop from 1), 6 shape, 10 tons, 14 length, 16 beam,
+  18 draught, 20 speed, 36 depth-charge throwers, 40 depth charges, 42 hedgehog loads, 44 and 46 (reading: ranges).
+- `WARSHIP.DAT` (39): 0 class (light cruiser, heavy cruiser, battleship, carrier, patrol boat, escort carrier), 6 shape,
+  12 length, 14 beam, 16 tons, 20 speed.
+- `PLANE.DAT` (48): 0 number, 12 shape, 14 km/h, 18 ceiling m, 22 range km, 36 cannon, 38 rockets, 40 depth charges.
+- `PATROLS.DAT` (32): four corners of degrees and minutes; `VIIPATRL.DAT`, `IXPATROL.DAT` (16): eight weights a row,
+  one for each part of the war (reading: shares of 1024).
+- `ROUTE.DAT` (38): u16 number, u16, u16 points, points of degrees and minutes; `CONGEN.DAT` (18): i16 from port, to
+  port at 4, first and last part of the war at 8 and 10, route at 12, at 16 1 to sail it backwards (reading).
+- `SUB_PORT.DAT`'s second u16: two bytes, the first and last part of the war the base is used (reading).
+- `LOGMSG.DAT` and `RADIOMSG.DAT` are text: dated log and radio messages, one a line.
+
+## The career (`aotd/aotdcareer.js`, `rulesets/aotd/career.yaml`)
+
+Followed in SHELL/PS.EXE (an X-32 program). Its code lies in the file at the address the disassembly gives (jump tables
+add 0x483A); its data at the address plus 18490. The end of a war patrol is the function at 0x6B12: it reads the
+patrol's sinkings (0x7407: records of 10 bytes, a type at +2, a class at +4, u32 tons at +6), takes the realism factor
+(0x6919), and by the mission's kind (table 0x45DAC) gives a single mission's medal by its score or plays the career's
+rules: the part of the war's shares (0x45700), the medals by the one held (table 0x45DC4 to 0x6F71 ... 0x701C),
+promotion (0x709A), a new boat (0x7D81, weights 0x45DE0, numbers 0x45EA8), the crew (0x720B), the flotilla (0x7F36,
+classes 0x45E18, bases 0x45E60). A new career is 0x7C80 (first boats 0x45DD8, the parts of the war's first days 0x46928).
+The throw is 0x1660E: s = s x 0x41C64E6D + 0x3039, the high half's low 15 bits. Day numbers count from 1 January 1900.
+
+Realism (0x66A6 to 0x6AEF): a word of bits, 0 to 7 the boxes in the order of REALISM.TEM's names held at 0x4536C, 8 to
+11 the Combat Level, 12 to 14 the Sailing Model; the factor (0x6919) starts at 100 and each box left off multiplies it by
+its share (0x45ACC), then the two levels' (0x45ADC, 0x45AE4); the three defaults are the words at 0x45AA4.
+
+## The simulator's rules read so far (`SIM/SUBSIM.EXE`)
+
+An X-32 program like the menus'; here code and data both lie at the file's offset less 0x486A. The tables are loaded into
+one object (0x2A660 on): ESCORT.DAT at +0x215, MERCHANT.DAT at +0x426, WARSHIP.DAT at +0x59D, TORPEDO.DAT at +0x74B.
+The throw is the menus' own (0x43BE8).
+
+- **The torpedoes a boat sails with** (0x1B71C): LOADOUT.DAT row = the boat's class (0x78030: 0, 0, 1, 1, 1, 2, 2 for
+  the seven types) x 8 + the part of the war; its 24 bytes are slots: 4 bow tubes, 2 stern tubes, 6 bow reloads, 2
+  stern reloads, 6 outside fore, 4 outside aft (our reading, matched to SUB.DAT's tube counts for every type); 0 empty,
+  else the TORPEDO.DAT row plus one. SUB.DAT's tube bytes 44 to 49 are copied in beside it.
+- **Escorts** (0x197A2, 0x1980C): a row is thrown until its byte 8, the first part of the war it serves in, has come, and
+  its speed (byte 20) is at least the convoy's; a second chooser wants a destroyer (class 1). Hunting groups (0x19884)
+  take the sloop or the Captains from their parts of the war.
+- **Warships** (0x19A1C): rows of class 0 or 1 whose bytes 8 and 10 (first and last part of the war) take in the date.
+- **Air cover** (0x19944): from the third part of the war, or asked for: throw & 1023 under 24 x part of the war,
+  heavy; under 48 x, light; else none.
+- **A merchant's tonnage** (0x2FC00): u32 tons at 6 plus throw % the spread at 10; at least 2,000; three times in four
+  (throw & 3) put to ((tons / 1000) + (throw & 3)) x 1000 - 1000. A tanker's figure at +0x58 is 10, others 8.
+- **Torpedoes**: byte 10 of TORPEDO.DAT is the first part of the war a type is issued (0x1D4B7); the three settings are
+  (u16 knots, u32 metres) at 18, 24, 30 (0x1C470).
+
+- **A scatter by the Combat Level** (0x1311C, purpose not yet sure): a range and a bearing, each given a throw of error by
+  the realism word's Combat Level bits: Expert (0x800) up to 1,000 and 455, Hard (0x400) 500 and 273, Medium (0x200) 200
+  and none, Easy none; the range itself capped at 50,000. It is not used in ours until what it aims is known.
+
+- **Dud torpedoes** (0x23754 on striking, 0x2AF70 on the run): only with the realism word's 0x02 box. x = the u16 at
+  0x793B0 + 2 x part of the war (700, 200, 100, 48, 32, 32, 32, 32), out of 1024. On striking the figure is x - x>>2
+  (sar 2 at 0x237C2); on the run x>>2 (sar 2 at 0x2AF90). The Combat Level then takes off x>>1 (Easy), x>>2 (Medium),
+  x>>3 (Hard), nothing (Expert) (and ah,3 at 0x23803 picks it). A torpedo whose byte +0x14F is 0 (unarmed, our reading)
+  is a dud whatever the throw. The throw is (0x43BE8) & 1023 against the figure.
+- **The deck gun's aim** (0x1311C, the "scatter"): called from 0x12D1F (the call is to 0x13119, three no-ops before it,
+  which is why a search for 0x1311C found nothing) while the gun's firing bit (+0x376 & 2) is set, once every 0x88 of the
+  clock ([0x990D3]). No shot when the gun's damage (0x316C: the damage table at 0x713DA, compartment 7, part 1) is over 90.
+  The elevation is worked from the target's range (its height x 64 / range + range x 0x3D4 / 128, at most 50,000); the
+  Combat Level adds a throw (Expert +-1000, Hard +-500, Medium +-200) and to the bearing (Expert +-455, Hard +-273, of
+  65536 a turn); the gun's damage adds +-10 a point to each. 0x1E480 makes the shell, its owner at +0x89 and 0x233FC (the
+  splash) as what it does on striking water.
+- **A ship's strength** (0x2FD3F, a merchant): u16 at +0x12E (and its full strength at +0x130) = tons / 8 = s, then
+  s - s/3 + throw % (s/2).
+- **A torpedo's hit** (0x238F1, after the dud test): the ship loses 800 + throw % 400, Easy 200 more, Medium 100, Expert 100
+  less; at 0 or under she sinks; else she sinks anyway when throw % 100 is under 15 (Easy 25, Medium 20, Expert 10). On
+  the player's own boat (0x23884, Vulnerable Boat on): 30 + throw % 20 to the damage model (0x2A2C), halved on Easy and
+  Medium, half again more on Expert.
+- **A shell's hit** (0x23AC0): a ship loses 20 + throw % 20 (Easy +10, Medium +5, Expert -5); by the object's kind (its
+  table's +0x14, the jump table at 0x75B48): kind 1 is the player's boat (10 + throw % 20, less 10 on Easy, 5 on Medium,
+  5 more on Expert, to the damage model), kind 2 always sinks, kind 6 sinks when throw % 100 is under 4 (Easy 8, Medium
+  6, Expert 2), kind 10 when throw % 400 is; kind 11 and the boat lose no strength. Which kinds are which ships is not read.
+- **A projectile striking anything but its owner** (0x23EF8 to 0x859C): throw % 100 decides whether it counts: Easy always,
+  Medium 70 in 100, Hard 40, Expert 10; it then takes 2 off the target's strength (our reading: small arms or flak on
+  aircraft).
+- **Sighting** (0xD390, for each observer high enough, over the list at [0x90389]): the target's speed (+0x120, full at
+  3000), its aspect, a blind arc (0xBA20), the player's boat's optics (0xD228: compartment 4, part 0's damage over 49 blinds
+  it, under that it cuts the reach); then 0xD27C: reach = the Combat Level's figure (0xD1E0: Easy 2,400,000, Medium
+  2,200,000, Hard 2,000,000, Expert 1,800,000) x (1024 - the darkness [0x990C0] / 2) x the above, against the range. A
+  second reach (0xD2E4, 0xD32C: 12, 11, 10, 9 million) for something larger (not read).
+- **Timers by the Combat Level**: 0x6A78 (16.16 figures 320, 160, 88.9, 44.4 at 0x71E0C) ages something over 27 steps
+  (0x6E08, 0x783C: a plotted contact's age, our reading); 0x10CD4 (7.625, 3.75, 2.8125, 1.875 at 0x72974) another (0x10D20).
+- **BEARING.DAT** (36 u32 from offset 100): read at 0xA928 by the rudder's angle in whole degrees (0 to 35); the turn
+  for that angle (it rises to about 37,000 and flattens past 30 degrees). **RADAR.DAT** (11 rows of 12 bytes) is loaded
+  into the tables at +0xA55 (0x2A8CC); its use was not found. **DETECT.DAT** (26 u16: 32767 six times, then
+  1 - k(k+1)/400 of it) and **EYBALL.DAT** (21 pairs rising evenly to 255) are not named in either program: likely left over.
+- The sounds' table (0x79830, 20 bytes a sound: u32 kind, 16 the name): 0 TORP3 to 106 7GE; 8 SONAROUT, 9 SONARRET.
+  0x419DC plays a sound by its number (its own numbering, not this table's order; a debug line "going to play sound %d").
+- **The clock** ([0x990D3], u32): 32768 a minute (reading: the ping count at 0x16E50 takes (elapsed x 60) >> 15 as
+  seconds and pings once in 5; a skip of 0x1E0000 is an hour).
+- **The escorts' ASDIC** (0x16774, from the sweep at 0x16AF1): every 5 s (0x16E50) a ping, its beam stepped about the
+  escort's aim (+0x20A) by 0, +5, -5 degrees (0x38E); the boat must be deeper than 4.5 m (-450), at no more than 25 degrees
+  down (0x11C7), not astern within 15 degrees on a throw of one in two (0xB9F8: 0x7555 to 0x8AAA), within 4 degrees of the
+  beam (0x2D8); then the reach (0x36D2C): A = 22727 + 227273 x sin(angle down), E = A + (250000 - A) x sin(aspect),
+  reach = 22727 + (E - 22727) x (1024 - [0x990C0] / 2) / 1024 (the weather), times (1 - stir) for the escort and for the
+  boat (0x38D98: up to ten explosions kept at 0x996C8, each stirring the water within 250000 for 0x20000 of the clock,
+  fading with both). Lengths in centimetres (reading: 2,500 m beam-on). On a contact the escort's state takes event 7.
+- **The escorts' hydrophones** (0x16F20, from 0x16FD4): a boat deeper than 7.5 m (-750); reach = T[(speed + 16) >> 5] -
+  T[(400 + depth) / 800] from the 32 figures at 0x73134 (speed in cm/s, depth in cm: reading), times the stirring; the
+  player's boat's speed is raised by [0x90330] / 1024 of itself first (0xBFD4: not read). A gate before it ([boat+0x1B3]
+  against its type's +0xE) not read.
+- **The escorts' states** (names in the program: QUIET, DIRECTED_SEARCH, SONAR_SEARCH, SURFACE_ATTACK,
+  DEPTH_CHARGE_ATTACK, CHASE_HFDF, BOX_SEARCH, SLAVE, SINKING, INVALID_TRANSITION, CHASE_RADAR_CONTACT) and behaviours
+  (SENTRY_WALK, RANDOM_WALK, RETURN_TO_STATION, TOKEN_, THOROUGH_ and SERIOUS_DEPTH_CHARGE, PLASTER_ATTACK,
+  CREEPING_ATTACK, RAM_SUBMARINE, CIRCLE_CONTACT, RENDEZVOUS, RENDEZVOUS_ABREAST, ON_STATION). 0x14BD0 (escort, event):
+  the new state is the u32 at 0x72C50 + state x 64 + event x 4 (11 states by 16 events), then a jump by the event
+  (0x72F3C). Read from it: event 7 (an ASDIC contact) puts every searching state into SONAR_SEARCH; event 11 into
+  DEPTH_CHARGE_ATTACK; event 2 into SURFACE_ATTACK; event 13 into BOX_SEARCH; event 12 back to QUIET; event 8 into
+  DIRECTED_SEARCH; event 15 into CHASE_RADAR_CONTACT; event 14 into SLAVE (another escort's lead). What raises each other
+  event, and how each behaviour drops its charges, not read yet.
+
+Not read yet: the escorts' radar, the events that move their states, the behaviours' depth-charge patterns, aircraft attacks, depth charges' damage and depth setting
+(the manual's 150 m early is used meanwhile), the firing computer's errors, which kinds of ship are which in the shell's
+rule, and the clock's unit.
+
+## Music
+
+`.HMP` events (above) run at about 120 a second: every song's last event over its own length in seconds (the u32 at 0x3C)
+comes to 120 to 126. The instruments are AdLib's own `.BNK` layout (MELODIC.BNK programs 0 to 127, DRUM.BNK by note):
+`ADLIB-` at 2, u16 used, u16 instruments, u32 the names' place, u32 the data's; names of 12 bytes; data of 30: 2 bytes,
+two operators of 13 (key scale, multiple, feedback, attack, sustain, sustaining, decay, release, level, tremolo, vibrato,
+key-scale rate, connection) and two wave bytes. Read by `aotd/aotdsound.js` for the shared AdLib player.
+
 ## Not read yet
 
-The chart's own colours; face types 1, 16 against 17; which end of a ramp is full light; most fields of the tables
-beyond those named; `ACONVOYS.DAT` and the historical missions' set-up; `SIMIN.DAT` and `SIMOUT.DAT`; the career and
+The chart's own colours; face types 1, 16 against 17; which end of a ramp is full light; the tables' remaining fields (LOADOUT.DAT, ACCEL, BEARING, RADAR, DETECT, EYBALL, MERIPAR, TONNAGE, U_TANKER); the simulator's own
+the rest of SIM/SUBSIM.EXE's rules (above); `ACONVOYS.DAT` (neither program names it: perhaps unused) and the historical missions' set-up (the menus only show HISTORIC.LST's articles; the simulator's set-up for each was not found); `SIMIN.DAT` and `SIMOUT.DAT` beyond the sinkings' records; the career and
 hall-of-fame files; `RADIOLOG.DAT` and `RUMORLOG.DAT` (scrambled); `DDA` animations beyond the header; `BMD` effect
-scripts; fonts; the looks of buttons and boxes; `COMMON.ALI` and the `.SHD` tables' use; the binoculars' edge; the base
+scripts; the SW_PROP font; the looks' own numbers (matched by eye instead); `COMMON.ALI` and the `.SHD` tables' use; the binoculars' edge; the base
 colour of the SCN pictures other than the chart (the conning tower, the crosshairs).

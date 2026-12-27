@@ -3,11 +3,28 @@
 Read from the files of the GOG release (2.1.0.24) and our own tests; no code from elsewhere. Nothing of the game is kept in the
 repository: every byte comes from the player's own install, in the page.
 
+**No figures of the game's are written here.** These notes say where things are in the files (offsets, sizes, what each
+field is and which way it runs) and tell the program's rules in words. What the tables hold (a plane's speed, a
+building's strength, a rank's points) is the player's own files' to say: it is read there each time and not copied
+here. Numbers that stay are the files' layout (sizes, counts, offsets, the numbers that name things), the real war's
+dates and the real aeroplanes' published figures, plain physics, and our own figures, which are marked as ours.
+
 ## VOL archives (`rb.vol`, `3dpatch/3dpatch.vol`, the seasons' `3dfall.vol` and `3dwinter.vol`, the multiplayer ones)
 `VOL ` u32, then blocks of tag, u32 (size | 0x80000000): `volh` (empty), `vols` (u32 length used, then the names, each ending
 in 0), `voli` (14-byte entries: u32 name offset, u32 file offset, u32 unpacked size, u8 packing, u8 1). Each file is a `VBLK`
 block whose size is the packed size. Packing 0 is none, 3 is LZHUF (Okumura and Yoshizaki's adaptive Huffman with a 4096-byte
 window filled with spaces, matches of 3 to 60, no size at the front). `3dpatch.vol` is read over `rb.vol`.
+
+**Loose files over the archives.** Before it opens an archive the program looks for a file of the same name loose on its
+search path (`Data`, `Data\Simpatch`, `Data\Shellpat`, `Data\3dpatch`; the seasons' own folders under `3dpatch` for their
+season), so a patch or mod is mostly files dropped there. Here every file chosen in Step 1 or Step 2 whose name is one of
+an archive's (`rb.vol`, `lowres.vol`, `3dpatch.vol`, `rbshell.vol`, the last known from its index alone: the first
+(u32 at 4, less the high bit) + 8 bytes) is read in that file's place, from every archive (`RabRB.loose`). The copies the
+multiplayer server keeps (`Server`, `Multi`) are not on the game's search path and are left out. A mod's loose files
+picked or dropped on their own in Step 2 are put in a folder of their own (`MODS/loose files/`) and read like any mod
+(`mod/mods.js`); a mod's sizes are goals, not limits, so a large archive in a mod still loads, with a note. The
+seasons' own folders are not separated yet: a file in one counts for every season. Tested by `tests/redbaron.js` and
+`tests/rbloose_page.py`.
 
 ## Pictures and palettes
 PBMP: `head` (version 2, width, height, 8 bits, attributes), `data` (rows kept to 4-byte widths), `DETL`. Also plain 8-bit BMP.
@@ -28,7 +45,18 @@ point count, face count; vertices of position and normal (6 floats); texture poi
 vertices (a triangle repeats one), four texture points, the vertex whose normal is the face's, material, plane distance
 (float), flags. 120 point: -1, 0, 0, x, y, z. 110 flat picture (smoke, fire). A part whose meshes all have the same shape
 holds animation frames (the propeller). x across, y forward, z up; about 26.2 units to the metre (measured from wingspans).
-The 17 shapes of type 100 (with 70 and 40 inside) are an older form, not read yet.
+**The older form** (type 100, 17 shapes: 16 in `rb.vol`, one in `3dpatch.vol`), read by `RabRB.shape` into the same meshes
+as the newer. Whole numbers where the newer has floats. 100 shape and 70 group: -1, 0, sphere (four i32: radius, x, y, z),
+count, that many objects (after them more words, not read: the newer form's draw order is in the same place). 81 part and
+110 flat picture as in the newer form, the part's sphere in whole numbers. 40 mesh: -1, 0, sphere, vertex count, texture
+point count, face count (i32 each); vertices of six i32, position in units and normal with 1 as 65536; texture points of two
+i32, 1 as 65536; faces of seven words: four u16 vertices, four u16 texture points, u16 the vertex carrying the face's normal,
+u16 material, i32 plane distance, i32 flags. Which they are: the Roland C.II's cockpit (`03038f00`, with no material list
+and no `cockpit.dat` record, so the Roland is still flown from its side's cockpit), a flat cloud of six pictures in
+`3dpatch.vol` (`15008000`), and **fifteen pieces of wreckage** (`0b0b8001` to `0b0b800f`: a wheel, pieces of the lower and
+upper wings, the elevator and the rudder; their material lists name the plane's part pictures, so each is painted as the
+plane it came from). On the page a plane shot down throws a few of these and they tumble to the ground (`rbwreck.js`;
+which pieces the program throws, and how, were not followed: ours).
 
 ## Maps (`BARON0.TED` to `BARON4.TED`)
 A VOL archive with numbered entries. 100 the header (u32 at 28 and 32: the map's size, 2^18 units a block), 200 the material
@@ -68,8 +96,8 @@ cell's own (checked on every cut cell of all five maps).
 ## Heights
 Entry 300 is the map's own table: from byte 36, 255 u32, the height in world units (26.2 to the metre) of each stored
 height 0 to 254; the place of 255 holds the largest number there is, since 255 is no height. The Marne's table rises ever
-faster (0, 0, 0, 8, 8, 8, 16, 24 ... 37048, about 0.57 h*h, which is the h*h/13.96 feet found earlier from the landmarks);
-the island's is even, 60 units a step. Byte 36 and not 32: the landmarks' own heights then fall within 10 feet of the
+faster, close to the square of the stored height (the h*h/13.96 feet found earlier from the landmarks, our own fit,
+kept for a map with no table); the island's rises evenly. Byte 36 and not 32: the landmarks' own heights then fall within 10 feet of the
 ground twice as often (114 of 211 at Verdun against 67). The highest ground comes to about 500 m on the Marne, 550 m at
 Verdun and 1,310 m in the Vosges (the real Grand Ballon is 1,424 m). Each landmark carries its own ground height in feet
 (the float at 16 of its record); these also fine-tune where each map sits on the globe, by a quarter cell at a time.
@@ -91,7 +119,14 @@ lo0202, rail yards lo0203, bridges lo0204, factories lo0205, towns lo0207, villa
 files exactly). Records of 20 bytes: u8 class, u8 number (shape cc nn 8000.dts, object cc x 100 + nn in `entystrs.dat`),
 u8, floats x, y, z (feet) and heading (degrees). Classes 13 and 14 are groups, themselves layouts (`lo13nn00.dat`, `lo14nn00.dat`), set out about their own place
 and turned with it; with them every map's objects resolve (10,016 shapes on the Marne, 15,644 in Flanders). `lo01nn00.dat`
-(170 of them, groups of class 13 only) are not used by any landmark: still to place.
+(170 of them, groups of class 13 only) are **the front line**: each division of `brigadeN.dat` names its own by its
+number (the byte after its id), and all 131 divisions on the four maps find theirs. Each holds two groups of its own
+side, nearly always: one behind the line (`lo130000` Allied, `lo130200` German: a balloon, AA and artillery guns, tents,
+a truck, machine guns) and one in it (`lo130100`, `lo130300`: trenches, bunkers, machine guns, tanks, an observation
+post), a few kilometres apart. The trenches (class 8, number 10) have no shape: the trenches are the ground's own
+pictures (`trench*.bmp`); the object marks the place. On the page every division's layout is set out with the
+landmarks' (ours: which way the program turns it was not followed; the group in the line is turned to face the nearest
+division of the other side), and on the Marne the guns and posts stand on the shell-torn ground of the front.
 
 ## Aircraft data
 
@@ -110,18 +145,18 @@ names all three. ACSPECS3 goes with FMPARAM3 (the Authentic flight model), Acspe
 |---|---|---|
 | 8 | i32 side: 0 German, 1 French, 2 British | certain |
 | 12 | i32 kind: 0 bomber, 1 two-seater, 2 scout, 3 two-seat fighter, 4 the Caudron, 5 balloon | reading |
-| 16 | float, 45 to 240 (the Camel 75, the Handley-Page 240): endurance in minutes | reading |
+| 16 | float: endurance in minutes (shortest for the scouts, longest for the big bombers) | reading |
 | 20, 24, 28 | top speed and cruise in mph, climb in feet a minute | certain (the real planes' figures) |
 | 32, 36 | i32 ratings 0 to 3 | unknown |
 | 64 | i32 4: the gun places that follow | reading |
-| 68 + 20n | four gun places of i32 kind (0 Spandau, 1 the German observer's gun, 2 Vickers, 3 Lewis, 4 none), float rounds (500 or 400), x, y, z in feet | reading |
-| 148, 152 | i32: 8 on the Nieuports and the Spad VII (the rockets), and the bomb load (the Gotha and Handley-Page 24) | reading |
+| 68 + 20n | four gun places of i32 kind (0 Spandau, 1 the German observer's gun, 2 Vickers, 3 Lewis, 4 none), float rounds, x, y, z in feet | reading |
+| 148, 152 | i32: the rockets, on the planes that carried them, and the bomb load, on the bombers | reading |
 | 0, 4 | floats: the most g the airframe is built for, upward and downward (a few planes carry a figure so large that they never fail). Read each frame by the overload rule under "The planes' damage tables" | certain (`Baron.exe` 0x49af2c) |
 | 40 to 60 | | unknown |
 
 Between the files: ACSPECS3 and Acspecs2 agree on speeds and climbs, and differ from Acspecs for a few planes (the
-Dr.I 103 mph and 1,400 ft/min against 115 and 1,100; the Albatros D.II, D.III and D.Va climb 900 to 1,000 against
-656 to 820; the D.VII 116 mph against 119), in the g limits at 0 and 4, and in the unknown fields at 32 and 40 to 64.
+Dr.I is slower and climbs faster, the Albatros scouts climb faster, the D.VII is a little slower), in the g limits at
+0 and 4, and in the unknown fields at 32 and 40 to 64.
 
 ### `FMPARAMS.DAT`, `FMPARAM2.DAT`, `FMPARAM3.DAT`: the flight model
 A dated 100-byte header, then 48 records of 244 bytes, one a plane in Acspecs' order; all zero for the Zeppelin, the
@@ -132,59 +167,62 @@ balloons, the L.V.G. and the Caudron. Feet, pounds, degrees.
 calls the new one Authentic and the old one Easy and Intermediate. The record layout is one, but some fields mean
 different things to the two models, marked old and new below. `FMPARAM2.DAT` is in the new form with other numbers
 (dated 1 September 1998, before FMPARAMS of 27 September and FMPARAM3 of 11 October: an earlier tuning); only the
-multiplayer program names it. Against FMPARAM3 it has heavier gyroscopes (the Camel 1.2 against 0.45), about twice the
-drag areas, other weights and lift factors, and the field at 60 that FMPARAM3 leaves at 0.
+multiplayer program names it. Against FMPARAM3 it has much heavier gyroscopes, about twice the drag areas, other
+weights and lift factors, and the field at 60 that FMPARAM3 leaves at 0.
 
 **How the game flies a plane (certain in outline).** A build-up of surfaces: four wing panels (outer and inner, left
 and right), two tailplane halves, the fin, and two body surfaces. For each it works out the air's angle on that
 surface from the plane's speed, its rate of turning times the surface's arm, the control's deflection (as a change of
 that angle) and the surface's setting; looks up lift and moment in the surface's wing section table; adds drag as
 `CL^2 x area / (pi x span^2)` + the section's own drag; and sums forces and moments. Angular accelerations are the
-moments over (the three inertia figures x the mass). Air density is `0.002377 x (1 - 0.00000703 h)^4.14` slugs a cubic
-foot (h in feet), the mass is weight x 0.031081. In the new model lift seems to be raised near the ground (below 22
-feet: a reading). The new model drives
+moments over (the three inertia figures x the mass). Air density falls with height by the standard atmosphere's rule,
+and the mass is the weight over gravity. In the new model lift seems to be raised very near the ground (a reading).
+The new model drives
 an engine object (class `FMEngine`) and a blade-element propeller (`FMPropeller`); the old model takes thrust from a
 simple rule.
 
 | Offset | What | How sure |
 |---|---|---|
 | 0 | i32: the wing's section, a number into the list of 20 section files below (all 0 in the old file) | certain |
-| 4 | the span that counts for the lift's drag, feet (monoplanes about 0.92 of the real span, biplanes more than it) | reading: it is the span in the drag formula |
+| 4 | the span that counts for the lift's drag, feet (a little under the real span for monoplanes, over it for biplanes) | reading: it is the span in the drag formula |
 | 8 | the wing's setting on the body, degrees | reading |
-| 12 | dihedral, degrees (the Dr.I and D.VII 0, the Camel 2.5, the S.E.5a 4): it turns sideslip into roll | reading |
-| 16, 20 | the areas of the outer and inner wing panels, square feet, each halved left and right. Their sum is the real wing area: the Camel 231, the D.VII 221, the S.E.5a 246, the Spad VII 199.5 | certain for the sum |
+| 12 | dihedral, degrees (none on some planes, a few degrees on others): it turns sideslip into roll | reading |
+| 16, 20 | the areas of the outer and inner wing panels, square feet, each halved left and right. Their sum is the real aeroplane's published wing area | certain for the sum |
 | 24, 28 | how far out the outer and inner panels' lift acts, feet (used with the rate of roll and yaw, and for the rolling moment) | certain |
 | 32 | where the wing sits along the body from the centre of gravity, feet | reading |
 | 36, 40 | the ailerons: the change of the panel's angle at full stick, one way and the other, degrees. The wing-warping Eindecker and Morane have 0 one way | reading |
-| 44 | new: the engine's gyroscope. Not 0 only for the rotary-engined planes (the Camel 0.45, Dr.I, Pup and Triplane 0.35, Eindecker, Nieuport 17 and Snipe 0.3) and negative for the D.H.2 pusher. The game adds (propeller speed / top engine speed) x the rate of pitch x this to the yaw, and likewise the other way | certain |
-| 48 | new: a factor on each wing panel's lift (the Eindecker 0.81, the Camel 0.75, the Dr.I 0.6, the Spad VII 0.45, the Albatros 0.4) | reading |
-| 52 | new: the engine's top speed, turns a minute: 1,200 for rotaries, 1,600 for the rest | certain |
+| 44 | new: the engine's gyroscope. Not 0 only for the rotary-engined planes (the Camel's the largest) and negative for the D.H.2 pusher. The game adds (propeller speed / top engine speed) x the rate of pitch x this to the yaw, and likewise the other way | certain |
+| 48 | new: a factor on each wing panel's lift, under 1 and its own for each plane (highest for the Eindecker and the rotary scouts, lowest for the Spad and Albatros) | reading |
+| 52 | new: the engine's top speed, turns a minute: one figure for the rotaries, a higher one for the rest | certain |
 | 56 | new: propeller torque into yaw (negative, largest for rotaries) | reading |
 | 60 | not 0 only in FMPARAM2 | unknown |
 | 64 to 92 | the tailplane: i32 section, setting (degrees), span, area, arm behind the centre of gravity, the arm of each half sideways (always span / 4), and the elevator up and down as a change of angle (degrees) | certain for area, arm and span / 4; reading for the rest |
-| 96 to 120 | the fin: i32 section, height, area, arm above, arm behind, rudder left and right (the Dr.I 15 against 7 to 9 for the rest) | the same |
+| 96 to 120 | the fin: i32 section, height, area, arm above, arm behind, rudder left and right (the Dr.I's nearly twice the rest's) | the same |
 | 124 to 136, 140 to 152 | two body surfaces (side and plan): i32 section, span, area, arm | reading |
-| 156 | new: propeller blades (2; 4 for the S.E.5a, Snipe and the bombers) | certain |
+| 156 | new: propeller blades (two, or four on a few planes) | certain |
 | 160 | new: the blade's width against its radius | reading |
 | 164 | the plane's own drag area, square feet: the drag is this x the air's pressure of motion (rising with sideslip in the new model) | certain in use |
 | 168 | old: the propeller's pull for each foot a second its pitch speed is ahead of the plane's speed | reading |
-| 172 | new: horsepower, the real engines': Eindecker 100, Albatros D.III 160, D.Va 180, Dr.I 110, Spad XIII 220, Camel 130, S.E.5a 200, Snipe 230. In the old file something else | certain (new) |
+| 172 | new: horsepower, the real engines' published figures. In the old file something else | certain (new) |
 | 176 | new: the engine's inertia (its speed changes by (power made - power taken by the propeller) / this each second) | certain |
 | 180 | the engine's power in foot-pounds a second: the real horsepower x 550, in all three files | certain |
-| 184 | old: the propeller's pitch speed, 256.7 feet a second (175 mph) for all | reading |
+| 184 | old: the propeller's pitch speed, feet a second: one figure for every plane | reading |
 | 188 | the engine's twist on the plane: x engine output gives a rolling moment (different scales old and new) | certain in use |
 | 192, 196 | where the thrust acts off the centre line (196 turns thrust less drag into pitch) | reading |
 | 200, 204 | 0 and -1 | unknown |
-| 208 | weight in pounds (new: Camel 1,460, Dr.I 1,105, S.E.5a 2,118, D.VII 1,850; the old file's are lighter) | certain |
+| 208 | weight in pounds (the new file's are close to the real loaded weights; the old file's are lighter) | certain |
 | 212, 216, 220 | inertia in pitch, roll and yaw for each unit of mass, square feet | certain in use |
-| 224 | the propeller disc's area, square feet: the program takes the diameter as 2 x sqrt(area / pi). The Camel's 62.63 is 8.93 feet | certain |
-| 228, 232, 236 | 0.1, 0.4 (0.5 some), 23.34: the propeller's wash over the tail and the sideslip beyond which it fades | reading |
-| 240 | new: the propeller blades' pitch angle, degrees (25 to 43). Old: 1.3 to 1.7, a thrust factor | certain (new) |
+| 224 | the propeller disc's area, square feet: the program takes the diameter as 2 x sqrt(area / pi) | certain |
+| 228, 232, 236 | three floats: the propeller's wash over the tail (two shares) and the sideslip beyond which it fades | reading |
+| 240 | new: the propeller blades' pitch angle, degrees. Old: a thrust factor | certain (new) |
 
-**The engine (certain: `FMEngine`'s one method at 0x410840).** Output, foot-pounds a second = throttle x altitude factor x
-horsepower x 550 x (0.9 x speed / top speed + 0.1). The altitude factor is `(1 - h / 71,000 ft)^2`. Engine off and
-turning, it brakes with 27.5 x horsepower. Speed changes by (output - the propeller's load) / inertia each second,
-kept between 10 and 1.5 x the top speed. Damage over 20% takes away 1.25% of the output for each further 1%.
+**The engine (certain: `FMEngine`'s one method at 0x410840).** Output, foot-pounds a second = throttle x an altitude
+factor x horsepower x 550 x a share that rises in a straight line with the engine's speed, from a small part at rest
+to the whole at top speed. The altitude factor is the square of a figure that falls evenly with height, to nothing far
+above where any of these planes flew. Engine off and turning, it brakes in proportion to its horsepower. Speed changes
+by (output - the propeller's load) / inertia each second, kept between a low floor and a set share over the top speed.
+Damage costs no power up to a threshold, then rather more than a point of output for each further point (the rule
+`engineLoss` under "The planes' damage tables").
 
 **The propeller (reading: `FMPropeller` at 0x466750).** A blade element at three-quarters radius: the blade's angle
 of attack is its pitch angle less the angle of the plane's advance (speed against the tip's speed); lift and drag from
@@ -194,28 +232,26 @@ sine and cosine curves; thrust and the torque it asks of the engine from those, 
 1 ctrlj001, 2 foilj001, 3 to 11 wingj002 to wingj010, 12 to 15 ctrlj002 to ctrlj005, 16 to 19 foilj002 to foilj005.
 Each: a 100-byte dated header; seven floats (the stalling angle, the stalling angle the other way, the angle of no
 lift, three figures for the curves beyond the tables: lift, drag and moment at large angles, and the section's own
-drag, 0.004 to 0.006 for wings); an i32 count and that many (angle in degrees, lift, slope to this point); and the same
+drag); an i32 count and that many (angle in degrees, lift, slope to this point); and the same
 again for the turning moment. The old file uses section 0 for every wing, 1 for tails and 2 for bodies; the new gives
-each plane its own (the Camel wingj006: most lift 1.65 at 13.3 degrees, then a sharp fall; the Albatros wingj003: 2.06
-at 28 degrees). Beyond a table's ends the program uses sine curves, and it corrects lift and drag for the speed of
+each plane its own (the Camel's, wingj006, reaches its most lift early and then falls sharply; the Albatros's,
+wingj003, goes on lifting to a far steeper angle). Beyond a table's ends the program uses sine curves, and it corrects lift and drag for the speed of
 sound, which no plane here comes near.
 
 **A check on the readings.** Fitting our own flight model to each plane's top speed and climb (Acspecs) with FMPARAM3's
 weight, span and wing area gives the thrust power it needs; against the engine power at 180 that is a believable
-propeller efficiency, 40 to 110%, for 37 of the 38 planes (the Camel 86%, the S.E.5a 78%, the D.VII 84%, the Spad XIII
-72%). With FMPARAMS' lighter weights it is mostly 30 to 70%. And the ceilings that fall out, which the files do not hold, are
-near the real ones (the Camel 20,200 feet for a real 19,000 to 21,000, the D.VII 18,000 for 19,700).
+propeller efficiency for all the planes but one, and a lower, less likely one with FMPARAMS' lighter weights. And the
+ceilings that fall out, which the files do not hold, are near the real aeroplanes' published ones.
 
 **What we do with it.** Our flight is our own model (`flight/plane.js`), not the game's surface-by-surface one. From
 FMPARAM3 (or FMPARAMS when the copy has no FMPARAM3) it takes the weight, wing area, span, power, the stall (the
-section's most lift x the factor at 48, so the Camel stalls at 45 mph and the Spad VII at 74), the stalling angle,
+section's most lift x the factor at 48, so the light rotaries stall slowly and the Spads fast), the stalling angle,
 dihedral, the gyroscope (x 0.3) and the engine's twist; the rate of roll from the ailerons' angle, the outer panels'
 area and arm against the whole wing's resistance to rolling; pitch and yaw from the elevator and rudder figures
 against the middle plane's. Top speed, cruise and climb are Acspecs'.
 The hangar's Easy and Real follow the game's own pairing: Easy flies FMPARAMS with Acspecs and keeps the pilot from
 pulling the wing past its stall; Real flies FMPARAM3 with ACSPECS3 (gyroscope, twist, the higher stalls) and lets him.
-The enemy's Novice, Veteran and Ace are our own (skill 0.15, 0.5 and 0.9 in `flight/fight.js`): the game's pilot files
-(`Pilots.dat`, the missions) were not read for skill.
+The enemy's pilots are made by the game's own skill rules: see "Pilot skill" below.
 
 **Not read:** the unknown fields above, and the old model's thrust rule in full. The per-plane damage tables are read
 (`rbdamage.js`): see "The planes' damage tables" below.
@@ -228,9 +264,9 @@ screen, scaled 1.05 about the screen's top so its rim lies on the 3D rim; lookin
 
 `cockpit.dat`: dated header (u16 22 records, u16 204 bytes at 20), records from 100: u32 plane (shape 03 PP), 12-byte panel
 name (`PanelG` German, `Panela` Allied, `PanelF` French), then pictures as [12-byte name, i32 x, i32 y] on the 640 by 480
-screen, `0` for none: top wing (`wing0400`), windscreen (`Ad2-wnd`), dashboard (`Gdd`, `Gdd2`, `Add`, `Fdd`, at y 272 to
-284), gun (`G2gun`), a second gun (`Lgun-se5`); then two points (x, y; the muzzles on the gun picture, our reading), the
-left and right sides (`gddol` at 0, `gddor` at 427), two i32 (the second perhaps how far the top wing reaches), a lower
+screen, `0` for none: top wing (`wing0400`), windscreen (`Ad2-wnd`), dashboard (`Gdd`, `Gdd2`, `Add`, `Fdd`, low on the
+screen), gun (`G2gun`), a second gun (`Lgun-se5`); then two points (x, y; the muzzles on the gun picture, our reading), the
+left and right sides (`gddol`, `gddor`), two i32 (the second perhaps how far the top wing reaches), a lower
 wing (`winm0a00`), an i32. 22 planes have one; the rest take their side's.
 The 3D cockpits: every `03 PP 8f00.dts` is the newer form except the Roland C.II's (type 100, no `9f00.dml`, no
 cockpit.dat record, nothing new in the 3D patch); it and the planes with no cockpit are flown from their side's first
@@ -258,6 +294,13 @@ mph at one o'clock and 10 mph a twelfth, 160 at twelve; German tachometers 400 t
 25 degrees a hundred), the others 600 to 2600 with 1600 at twelve (15 degrees a hundred); climb level at nine, 500 feet a
 minute a twelfth; oil 40 at nine, 100 at twelve, 160 at three; fuel empty at eleven, full at half past one; g 0 at nine.
 
+**Our own dials (the look's Dials option, Rabblings side).** Where we have drawn a face for one of the game's instruments
+(`redbaron/art/gauge-*.png`: clock, altimeter, airspeed, the tachometers, fuel, oil, the compasses, bank), it is drawn
+in the game's dial's place and at its size, the card turned for a compass and our needles turned by `art/gauges.json`.
+A French sensitive altimeter is their ordinary one, so ours stands for it too. The game's own stays for the rest (the
+other sensitive altimeters, climb, heat, horizon, g, the fittings) and for any instrument that is not round in the game
+(the slip's tube). Classic draws only the game's own.
+
 ## The dated tables, read again
 Every dated table (`lndmrks*.dat`, `lo*.dat`, the string tables and the rest below) is 20 bytes of date and time, u16
 count, u16 record size, more header, and its records from **byte 100**: in every one of them in both VOLs the file's length
@@ -270,13 +313,55 @@ railyard, bridge, factory, regiment, town, village, ammo depot) and from what th
 hangars, tents and barracks; 86 of 86 sit on aerodrome ground on the Marne), **2 the supply dump** (`G1`, `A1`...; layouts
 of tents, warehouses, trucks and AA guns), 7 the town, 8 the village. `RabRB.landmarks` names them so.
 
+## Pilot skill (the computer's pilots)
+Read by `redbaron/rbskill.js` (`RabRBSkill`), the figures in `rulesets/redbaron/skill.yaml`, tested by `tests/rbskill.js`
+(with the Data folder it compares the ruleset with the player's `Baron.exe`). Found by following `Baron.exe` (2.1.0.24):
+the pilot record's constructor (0x4e4b80), the routine that gives a generic pilot his level (0x4e5940), the aces' reader
+(0x4e6d70) and the one that raises a known pilot for a mission (0x4e5800), the mission's crewing (0x42b490, 0x42ba10), the
+AI's preferences (0x4fb260, with their two sliding readings 0x4fb220 and 0x4fb240), and the AI pilot's own routines
+(0x483e30 to 0x484190, 0x484e50, 0x4854e0, 0x4c5500 to 0x4c5d30), which reach their pilot through a pointer kept in the
+aircraft's mind. How sure: **certain** where the code was followed, **reading** where what a field means is ours.
+
+- **Six skills**, floats from nought to one at +0xbc to +0xd0 of the pilot record. The program names none of them; our names
+  are from what it does with them (reading): sight, strength, handling, courage, tactics, and nerve, the last being his
+  nerve now, which begins at his courage. An ace's record in `PILOTS.DAT` holds five whole numbers, in the order sight,
+  strength, handling, tactics, courage (certain); each is scaled to the nought-to-one range.
+- **Levels** (certain): a generic pilot is one of five, `briefstr.dat`'s Novice, Junior, Veteran, Ace and Elite. Each of his six
+  skills is thrown evenly between a floor and a ceiling, both rising with the level, the floor held under a most and the
+  ceiling under one. The mission builder's Random is one of the five at even odds. A squadron's generic pilots are of its
+  own quality (`SQUADRON.DAT`'s quality, the same five), when it has no ace of its own to send.
+- **The Enemy AI setting** (certain): the realism screen's slider is kept as a percentage among the preferences. Two pairs of
+  figures, one for the slider at each end, are read from the AI's preferences with defaults in the program. The first pair
+  gives a bonus, slid between them by the setting, that is added to every skill of every computer pilot (the generic
+  ones' floor and ceiling, an ace's file figures, a known pilot sent on a mission), each held to one. So the setting makes
+  every pilot better, an ace too, and leaves the levels in their order. What the second pair scales in the fight was not
+  followed. The setting also weighs in the career's score modifier (`career.yaml`).
+- **In the fight** (certain as sums, reading as to what they stand for):
+  - how hard he pulls is in proportion to strength times handling times nerve, less for his wounds and fatigue, and less
+    away from a best speed;
+  - at each look about he may panic, with a chance of (one less his nerve) cubed times a set chance, several times greater
+    when an enemy is on him; a panic lasts a short while that grows as the Enemy AI setting is eased and is longer when he is
+    under fire;
+  - after chasing one enemy a set time he gives him up if the enemy is still farther than a distance that grows with his
+    tactics; tactics also sets where he places himself to attack, and his courage and nerve whether he presses an attack or
+    turns away (followed in part, not used yet).
+- **What ours does with them** (`redbaron/rbmission.js`, `flight/fight.js`): every computer pilot in our missions is made by
+  these rules, a generic one at his squadron's quality and an ace from his own record, raised by the Enemy AI setting (the
+  realism settings' enemy skill, set on the Realism Options page's slider or by the Low-to-High slider's places; the
+  hangar's Enemy choice puts it at one of three places of ours). The shared fight takes the pull
+  as the game's product, the panic and its length, and the giving-up, from the game's rules. The parts of our fight the
+  game's skills were not followed into (how truly he leads, how soon he sees an enemy behind him, how near and straight he
+  waits to fire, how his aim wanders) go by the mean of four of his skills (ours). A dogfight's enemy is a generic pilot of
+  a Random level. Our wingmen are of our own squadron's quality (ours: the game crews them from the day's roster). Nerve
+  does not yet change during a fight (the program lowers and restores it; not followed).
+
 ## Strings (`rbshell.vol`: `mission.dat`, `briefstr.dat`, `debrfstr.dat`, `entystrs.dat`, `aerostr.dat`, `snames.dat` ...)
 Dated tables of 84-byte records: u32 id, then the text (80 bytes, ending in 0). `entystrs.dat` names every object class by
 `class x 100 + number` (902 large hangars, 807 Allied balloons, 808 German balloons, 1108 bombs), the same numbers as the
 layouts' shapes. `briefstr.dat` 300 to 313 are the game's mission types: bomb, reconnaissance, attack, artillery spotting,
 combat air patrol, barrage patrol, balloon attack, escort, balloon defense, infantry defense, attack support, barrage support,
 offensive patrol, lone wolf patrol; 500 to 516 formations; 600 to 614 waypoint actions. `mission.dat` is the debrief's
-verdict, built from pieces: 1 'Your mission was' + 2 to 7 (a failure ... a stunning success), 28 to 36 for the target, 16
+verdict, built from pieces: 1 the opening words + 2 to 7 (the result, from the worst to the best), 28 to 36 for the target, 16
 and 19 to 25 for our losses, 18 and 27 for the escorted flight's, 38 to 42 for the enemy's.
 `fnames0..3.txt` and `lnames0..3.txt`: first and last names for the game's own pilots, one a line, by nation.
 
@@ -285,15 +370,15 @@ No header; 189 records one after another (they end exactly at the file's end). A
 u32 id (its place in `snames.dat`), u32 role (0 bomber, 1 fighter, 2 reconnaissance, 3 bomber and reconnaissance:
 `briefstr.dat` 200 to 203; the Jastas are 1, the Schlastas and Kagohl Staffeln 0, the FA units 3), u32 nation (0 German,
 1 French, 2 British, 3 American: No. 1 is 2, the 103rd Aero 3, Esc Lafayette 1), u32 quality (0 to 4, novice to elite:
-`briefstr.dat` 154 to 158; Jasta 2, Jasta 11, No. 56 and the 94th Aero are 4), u32 count of moves and that many
+`briefstr.dat` 154 to 158; the famous squadrons have the highest), u32 count of moves and that many
 (aerodrome id, month, day, year), u32 count of planes and that many (plane, month, day, year from, month, day, year to).
-Evidence: No. 1 Squadron flies the Morane Bullet from 1 August 1915, Nieuports 11, 17 and 24, and the S.E.5a from 1 January
-1918, from Bailleul (240) then Ste Marie Cappelle, Clairmarais and Fienvillers in 1918; 1 RNAS moves from Teteghem. Every
+Evidence: No. 1 Squadron's planes run Morane, three marks of Nieuport, then the S.E.5a, and its aerodromes from Bailleul
+(240) on through 1918, as the real squadron's did. Every
 aerodrome id is a kind 0 landmark's id, so a squadron's map and place on a day are known. `planesq.dat` (591 records of
 u32 plane, u32 squadron) is the same list the other way round.
 
 ## Aces (`PILOTS.DAT`, in the Data folder)
-8 bytes of 0, then 60 records one after another: u32 nation, five u32 skills (20,000 to 98,000), surname (26 bytes) and
+8 bytes of 0, then 60 records one after another: u32 nation, five u32 skills, surname (26 bytes) and
 first names (21), padded with `*`, then four lists, each a u32 count and that many 4 x u32: postings (month, day, year,
 squadron id, or 255 for leaving the front: killed or sent home), ranks (month, day, year, rank), victories (month, day,
 year, the plane type shot down) and medals (month, day, year, medal); then u32 the ace's number and u32 0. Evidence:
@@ -307,20 +392,20 @@ name ('13th D' and so on for German divisions). Opposite divisions face each oth
 is the front. `offense.dat`: 41 records of 4 i32: the map, first and last Julian day, the attacking nation (Loos and
 Champagne 1915, Verdun 1916 by the Germans, the Somme, Arras, Third Ypres and Cambrai by the British, Belleau Wood and the
 Meuse-Argonne by the Americans). `alliedac.dat` and `germanac.dat` (rbshell.vol): (plane, first Julian day, last Julian
-day) at the front: the Dr.I from 13 August 1917, the Fokker D.VII from 13 May 1918.
+day) at the front, each type from about when the real one reached it.
 `report.dat` (16 of month, day, year, number) and `camphist.dat` (281 of 16 bytes) belong to the campaign's news and history;
 `mrattack.dat`, `mrdefens.dat`, `mrescort.dat`, `mrpatrol.dat`, `mrsuppor.dat` (12 x 12 floats: a row of fractions 0 to 1
 and rows of -1, 0, 1, 2) look like the campaign's mission rating tables. Not read further.
 
 ## Object strengths and damage
 `OBJDAT.DAT` (Data folder): 194 records of 100 bytes: u32 class, u32 number (the shape `cc nn`), i32 strength, i32,
-six floats a box in feet (x, y, z least, x, y, z most: x across, y along, z up; a plane's spans its wings, the Fokker
-E.III's 31 feet), then more numbers not read. A shape in parts has a record a part. Strengths: soldiers 100, a truck
-1,000, an AA truck 1,500, AA and artillery guns 2,000, balloons 2,000, tents 1,500, hangars 7,000 to 9,000, warehouses and
-churches 10,000, bridges 4,000 or 8,000, factories 15,000 (eight parts). Planes are 0 here: their damage is elsewhere.
+six floats a box in feet (x, y, z least, x, y, z most: x across, y along, z up; a plane's spans its wings), then more
+numbers not read. A shape in parts has a record a part. Strengths, in words: soldiers the least; trucks, tents, guns and
+balloons far more; hangars, warehouses, churches and bridges more again; factories the most, part by part. Planes are 0
+here: their damage is elsewhere.
 The planes' own tables (`00damage.dat` to `2adamage.dat`) are read by `rbdamage.js`: see the next part. `vdamage.dat`: 7 rows of 4 floats
 (a figure that falls row by row, and three shares), read by another part of the program (0x4abd75), not followed.
-The missions use OBJDAT's strengths: our round does 100 and our bomb up to 4,000 (our numbers, not the game's).
+The missions use OBJDAT's strengths, read from the player's file: our round does 100 and our bomb up to 4,000 (our numbers, not the game's).
 
 ## The planes' damage tables (`00damage.dat` to `2adamage.dat`)
 Read by `redbaron/rbdamage.js` (`RabRBDamage`), tested by `tests/rbdamage.js`. Found from the tables in `rb.vol`, and from
@@ -411,96 +496,324 @@ falling apart.
 **Not followed:** how the pilot's wound slows the player or the enemy's pilot, what losing the rear fuselage or a
 wheel does beyond the flight systems, the systems 6 to 8, 17 and 19, and `vdamage.dat`.
 
-**Where it would go in the fight.** The fight (`flight/fight.js`) gives each plane one number, `hp` (24 hits), and tests
-a bullet against a ball of `e.radius` round the plane; `redbaron/rbmain.js` shows `(24 - hp) / 24` as Damage, and
-`rbmission.js` reads `hp0` for wounds. The tables are not wired in. They would plug in at three points: (1) `rbmain.js`
-and `rbmission.js`, where a plane is added (`fight.addPlane(pl, {...})`): read `RabRBDamage.read(files.get(fileName(k)))`
-and pass it as a new option, say `parts`; (2) `fight.js`, at the bullet test (the line that calls `hit(e, b.from)`): put
-the round's path into the plane's own axes (feet: x right, y forward, z up, which is the model's with z and y changed
-over and metres x 3.281), cross it with the boxes, and call a per-part `hit`; (3) the shared plane (`flight/plane.js`),
-which has no damage inputs yet: it would need the lift and roll of each side, the engine's output, and the three
-controls' reach to be scalable from outside, fed from the links. Until then `hp` stays as it is.
+**In the fight** (27 December 2026): the tables are played by the engine's standard of damage by part
+(`docs/DAMAGE-FORMAT.md`). `redbaron/rbparts.js` turns each plane's table into a `rabblings-damage/1` one (feet to metres,
+the game's axes to ours, each strength into rifle-calibre rounds by its hit figure) and `rbmain.js` gives it to the fight
+for every plane it adds; the program's rules are laid over the standard's from `rulesets/redbaron/damage.yaml`, and the
+airframe's g limit is Acspecs' (offsets 0 and 4). `hp` is kept as what is left of the plane, so the HUD's Damage reads as
+before. What the standard does not do as the program does is listed at the end of that ruleset.
 
 ## The career
-Read from `rbshell.vol`'s string tables and letters, `PILOTS.DAT`, `SQUADRON.DAT`, the help file (`RB3D.HLP`, Tutorials 4 and 6)
-and `Baron.exe` (2.1.0.24). How sure, as above: **certain**, **reading**, **ours** (our own rule where the game's was not found).
+Read from `Baron.exe` (2.1.0.24), `rbshell.vol`'s tables, string tables and letters, `PILOTS.DAT`, `SQUADRON.DAT` and the help
+file (`RB3D.HLP`, Tutorials 4 and 6). How sure, as above: **certain** (the program's code was followed), **reading** (the
+code is certain, what a field or figure stands for is our reading), **ours** (our own rule where the game's was not found).
+The figures themselves are not here: every one is in the game's ruleset, `rulesets/redbaron/career.yaml`, which the page
+reads and `redbaron/rbcareer.js` plays by, and which `tests/rbcareer.js` compares with the player's own program and tables.
+What is still ours is listed in `ORIGINAL-VS-OURS.md`.
 
 **The pilot's file.** The game keeps each pilot in `campaign\campgnNN.dat` (NN the dossier page less one) with his next
 mission in `campgnNN.mis`, and copies both to `backupNN.dat`/`.mis` before each flight (the help, Tutorial 6; the names are
-in `Baron.exe` at 0x1811b8 and 0x183eec). The GOG install here has no pilot, so the file itself was not read; what it holds
-is found from the code that uses it (certain): the record has the nation at +0x50 (0 German to 3 American), the rank as a
-byte at +0x58, a float of promotion points at +0x110, a float of conduct at +0x118, and a status at +0xe8.
-Our own pilot is plain data kept with RabSaves (`.rabsave`): name, birth nation and service, side, rank, squadron (its
-SQUADRON.DAT id), enlistment date, today's date, missions, points, conduct, victories (date and plane type, as PILOTS.DAT
-keeps an ace's), medals (date and number), status (active, killed, maimed, pow, retired), wounds, a log, a transfer asked
-for or offered, and the next mission.
+in `Baron.exe` at 0x1811b8 and 0x183eec). The GOG install here has no pilot, so the file itself was not read; what a pilot's
+record holds is found from the code that uses it (certain): the nation at +0x50 (0 German to 3 American; +0x4d is its low
+byte again), the day he enlisted at +0x54, the rank as a byte at +0x58, his squadron at +0x88, hours flown at +0xb4,
+victories at +0xb8, how badly he is hurt (nothing to one) at +0xd8, the kind of man at +0xe8 (the aces of PILOTS.DAT
+are apart: the rules below pass them by), his status at +0xec, promotion points at +0x110, his victories when medals were
+last looked at at +0x114, and conduct at +0x118. Status numbers end a career from a certain one up: killed, maimed,
+prisoner of war, imprisoned, executed, in the order of `planrstr.dat` 800 to 804.
+Our own pilot is plain data kept with RabSaves (`.rabsave`): name, nation, side, rank, squadron (its SQUADRON.DAT id),
+enlistment date, today's date and hour, missions, hours, points, conduct, victories (date and plane type, as PILOTS.DAT
+keeps an ace's) and how many there were when medals were last looked at, medals (date and number), status (active,
+killed, maimed, pow, prison, executed, retired), wounds, the weather, a log, a transfer asked for, and the next mission.
 
 **Ranks** (certain): `planrstr.dat` (records of 104 bytes) 400 + 100 x nation + rank: German Unteroffizier, Feldwebel,
 Leutnant, Oberleutnant, Hauptmann; French Corporal, Sergeant, Sous Lieutenant, Lieutenant, Capitaine; British 2nd
 Lieutenant, Lieutenant, Captain, Major, Lieutenant Colonel; American 2nd Lieutenant, 1st Lieutenant, Captain, Major,
-Lieutenant Colonel. `abrevstr.dat` the same numbers short (UOf, FW, Lt, OLt, HpM ...). PILOTS.DAT's ranks are these numbers
-(Richthofen 3 on 23 March 1917, 4 on 6 April). 800 to 804 the ends of a career: deceased, maimed, POW, imprisoned, executed.
-A new pilot may start at any rank of his service; at the highest he commands the squadron (help).
+Lieutenant Colonel. `abrevstr.dat` the same numbers, shortened. PILOTS.DAT's ranks are these numbers. A new pilot may
+start at any rank of his service; at the highest he commands the squadron (help).
 
-**Promotion** (certain, `Baron.exe` 0x4e6490): after a mission, when the points at +0x110 reach his rank's figure he goes up
-one rank and the figure is taken off; once a mission at most. German 1,000, 2,500, 6,000, 11,000; French 800, 1,700,
-5,000, 10,000; British 1,500, 5,000, 11,500; American 1,200, 4,300, 11,000 (so the British and Americans stop at Major).
-The letter is one of `disprom1.txt` to `disprom3.txt` by a throw of 0 to 100 (below 33, 66, above: 0x4f4fe0).
+**After a mission**, the program's order (certain, 0x467bc0 then 0x50d2d0): where he came down; the mission's result; conduct;
+victories; the score; then death, capture, wounds, a sentence; the date; a medal or else a promotion; the war's end; HQ's
+orders; and a transfer he asked for. `rbcareer.js` keeps that order.
 
-**Points for a mission** (reading, `Baron.exe` 0x46ab60): the debrief's score: a sum over the mission's events, 100 for each
-step of the result and the targets' values, times the realism setting; the kills by `acpoints.dat` (11 rows for the skill
-difference -5 to 5, 5 columns for the enemy's quality novice to elite: 35, 52.5, 70, 87.5, 105 on the even row) and ground
-objects by `gspoints.dat` (55 records of 92 bytes: name, u32 class, u32 number, float points: a balloon 25, a factory 30, a
-Zeppelin shed 50, a church -100, an ambulance -5). Ours: 100 x (failed -1, ineffective 0, successful 1, excellent 2:
-`debrfstr.dat` 400 to 403; from the debrief's verdict, `mission.dat` 2 a failure, 3 and 4 ineffective and inconclusive, 5 and 6 a success, 7 a stunning success) plus each kill by the enemy squadrons' quality (an ace's at 105).
+**The debrief's events** (reading, consistent through every routine that uses them). The debrief keeps the player's flight,
+his place in it (the first is the leader) and the flight's number; a plane is named in an event by flight and place. An
+event is 72 bytes: a time at +4, counts at +0xc and +0x10, its type at +0x18 (the number of its phrase in `debrfstr.dat`
+less 300), a position at +0x1c, who did it at +0x28, the target's class at +0x2c (3 an aircraft; the ground classes are
+OBJDAT.DAT's) and number at +0x30, the target's side at +0x31, the target at +0x34, how badly it was left at +0x38
+(`debrfstr.dat` 600 to 603) and the share of its strength this event took at +0x3c. Type 0 is a point of his track; the
+wound, landing and crash types, the stages of an escort and the four ways of striking a target (guns, rockets, fragments,
+bombs) are the others the rules use. Positions are in the map's units, eight to the foot.
 
-**Conduct** (certain in outline, 0x46a4e0): +0x118 takes the mission's score; a running tally of misdeeds (breaking
-formation, running, ignoring orders) chooses one of five outcomes, each with its letter and a cut to conduct: 1 cleared
-(`disclear.txt`, -100), 2 reprimand (`disrpmd1/2`, -200), 3 demoted a rank (`disdemot.txt`, -400; an Unteroffizier goes to
-prison instead), 4 prison (`dispris1/2`), 5 death (`disexch1/2` hanged, `disexcs1/2` shot, one in two). Conduct below -600
-(with a throw) moves him to a poorer squadron, above 1,000 to a better one (`sqdisp.dat` 60 and 50). Ours: the two
-transfers by these figures, with a throw of one in two; the better one is offered (Accept, Decline). Courts martial are not
-brought: our missions do not yet judge formation flying.
+**A kill's points** (certain, 0x539450 loads the tables, 0x539df0 looks one up): `acpoints.dat` is a dated table of 11
+records of 24 bytes: an i32 and five floats. The row is NOT a difference in skill, as these notes once said: it is the
+victim's class less the class of the plane the player flew, classes from `accat.dat` (43 records of 81 bytes: a plane's
+name, then one byte, its class; the planes in `pnames.dat`'s order, the two balloons among them). The column is the
+victim pilot's standing, novice to elite, which the program works from his own skills and victories (0x539b40: a weighted
+sum cut at four even steps; an ace starts some way up; a plane with no pilot's record takes its squadron's quality from
+SQUADRON.DAT). An ace brought down adds a bonus (0x539ac0). Who gets a kill (reading, 0x46bc20): of those who damaged the
+victim before it fell, the one whose hit was latest and largest together (time x share); a balloon goes to whoever did
+the largest share (0x46bf30), and counts as a victory like a plane.
 
-**Medals** (the names certain, the rule ours): `planrstr.dat` 1100 + n, n as PILOTS.DAT numbers its aces' medals, and
-`medalNN.txt` each one's citation: 0 Victoria Cross, 1 D.S.O., 2 D.F.C., 3 Military Cross, 4 Medal of Honor, 5 D.S.C.,
-6 Legion d'Honneur, 7 Medaille Militaire, 8 Croix de Guerre, 9 Pour le Merite mit Eichenlaub, 10 Roter Adler-Orden, 11 Pour
-le Merite, 12 Hohenzollern, 13 Iron Cross I, 14 Iron Cross II. The game's rule for them was not found. Ours, by victories,
-fitted to the aces' own awards in PILOTS.DAT (the victories each had on the day: the Iron Cross II at 0 to 3, the Iron
-Cross I mostly at 0 to 8, the Hohenzollern 8 to 20, the Pour le Merite 16 to 27 after 1916, the Croix de Guerre at 2, the
-Legion d'Honneur at about 10, the M.C. 4 to 18, the D.S.O. 18 to 49, the V.C. 26 to 54) and the help's account (the Pour le
-Merite at 8 victories in 1916, 16 from November 1916, 20 from 1917; the Hohenzollern at 6, then 10 from 1917): German Iron
-Cross II at 1, I at 4, Hohenzollern 6 (10 from 1917), Pour le Merite 8 / 16 / 20, with Oakleaves 40, Red Eagle 60; French
-Croix de Guerre 2, Medaille Militaire 5, Legion d'Honneur 10; British M.C. 5, D.F.C. 15 (from 3 June 1918), D.S.O. 20,
-V.C. 40; American D.S.C. 5, Croix de Guerre 5, Medal of Honor 25.
+**Ground targets** (certain, 0x539850): `gspoints.dat`, 55 records of 92 bytes: a name, u32 class, u32 number, float points.
+An event's points are the target's, times how many, times the share destroyed. Some targets have points below nothing
+(the church, the town's buildings, the ambulance, the farmhouse): those always count against him.
 
-**Enlisting** (certain, the help): the first of any month from 1 January 1916 to 1 November 1918; an American enlisting
-before 16 February 1918 flies for the French in the Lafayette Escadrille (`planrstr.dat` 179; SQUADRON.DAT's
-`Esc Lafayette`, id 101, nation 1). Our dossier offers the fighter squadrons (role 1) of the service at the front (based on
-maps 0 to 3) that day.
+**The mission's result** (certain, 0x46c280): failed, ineffective, successful or excellent (`debrfstr.dat` 400 to 403), read
+from one of five tables in `rbshell.vol` by the flight's type (`briefstr.dat` 300 + type): `mrattack.dat` for attacks and
+balloon attacks, `mrpatrol.dat` for barrage, offensive and lone patrols, `mrescort.dat`, `mrdefens.dat` (the air patrol
+over a place, balloon and infantry defence), `mrsuppor.dat` (attack and barrage support). Bombing, reconnaissance and
+artillery spotting are not rated. A table is 12 records of 48 bytes, 12 floats each: the first record is a marker and
+then eleven figures for the losses of his own flight; each record after it is a figure for what was achieved and then
+eleven results. The row is the first whose figure is at or over what was achieved, the column the first at or over the
+losses (0x46d850; how the file is laid into memory, 0x46d6c0). Achieved: for an attack the share of the target destroyed
+during the flight (0x46baa0; a balloon's own damage), for a patrol the planes the whole flight brought down (0x46d8d0),
+for an escort the share of the escorted flight's strength lost (0x46d0f0). Losses (0x46d030): each plane of his flight
+counts whole when destroyed, in part when badly hit, his own whole when he is taken prisoner; a small flight with little
+lost is counted as a larger one. An attack whose flight never came within a set distance of its target has failed
+whatever else (0x46c140, by the track's points), and so has an escort that missed its meeting or whose charges never
+reached theirs (0x46ca40). What the defence and support tables count is under "Grading a single mission" below.
 
-**The days** (ours): the game generates each day's missions for every squadron (help, Tutorial 6: the missions are
-generated, not scripted). Ours: one mission each time, one to three days on, from the squadron's aerodrome that day (its
-last move in SQUADRON.DAT), the kind by our weights (patrol, intercept, escort, balloon, ground attack), more ground attack
-and escort while one of our offensives (`offense.dat`) is on that map, more intercepts during the enemy's. The plane: one the
-squadron flies that day; the lowest rank gets its oldest, the top two ranks its newest (help: "at the lowest ranks ... you
-will usually be assigned the older aircraft"). The squadron's moves and new or retired machines are reported in
-`sqdisp.dat`'s words (10 moved, 70 now being deployed, 80 retired); a squadron gone from the front (11, 20) has its pilots
-sent to one of the same quality (21 to 23). The war ends on 11 November 1918 (`rmcampgn.dat` 111): he goes home an honored
-veteran, a celebrated Ace or a national hero (`debrfstr.dat` 67 to 69; ours: under 5, 5 to 19, 20 or more victories).
+**The score** (certain, 0x46ab60, in a campaign only): the sum of three counts over the mission's events and the result.
+(1) His guns', rockets' and fragments' events on aircraft (0x5396d0): the victim's kill points times the share of its
+strength the event took; taken away when the target was a friend, and taken away too for the damage done to his own
+plane, by his plane's own points. (2) Ground events (0x539850), as above. (3) Every kill credited to him (0x539d10):
+its points again, with the ace's bonus; a friend's taken away. This third count is also added to his conduct (0x46afd0).
+(4) The result times a fixed step, and that again times a factor when he led the flight. The whole is multiplied by the
+**score modifier** and added to his points (0x4e6460). The same routine gives each of the squadron's other pilots points
+of their own by other rules, which were not followed (they do not touch the player).
+The score modifier (certain, 0x4b68b0) is the realism options page's own figure, worked out from the boxes ticked on it
+and kept among the preferences: a product of one factor for each setting made easier. Vulnerability off (a plane that
+cannot be hurt), ordnance unlimited, fuel unlimited (multiplied in twice, as the program has it), g-force effects off,
+collisions off (not counted for a plane that cannot be hurt), sun glare off, gun jams off, torque effects off, and the
+easiest of the three flight models (the other two count in full); Authentic instruments add a little and Balanced count
+in full; and the enemy skill slider runs the last factor from under one to over it. (An earlier reading took the sun
+glare's factor for a stall setting and left the instruments' unidentified: the page has no stall setting, and the
+boxes' own order on the page settles both.) The program multiplies in one more figure that nothing sets (reading: we
+take it as one). Our career takes the shared realism settings and the factors in `career.yaml` (`modifier`), so every
+setting counts.
 
-**Down** (the words certain, `debrfstr.dat` 46 to 59 and 700 to 704; the chances ours): over the enemy's lines, killed
-(three in ten shot down, one in seven crashed) or captured; a captive escapes and makes contact with friendly forces one
-time in five (back in one to three months), otherwise remains a prisoner until the end of the war. Over ours: killed (one in
-five, or one in ten crashed), permanently disabled and sent home (one in twenty), wounded and hospitalized for two to twelve
-weeks (one in two), or unhurt. A plane badly hit can wound him even when he gets home.
+**Promotion** (certain, 0x4e6490): when his points reach his rank's figure he goes up one rank and the figure is taken off;
+once a mission at most; four figures for the Germans and the French, three for the British and Americans (who therefore
+stop at Major). The figures are in the program as the numbers its instructions compare his points with. It is looked at
+only on a mission that brought no medal and no court martial, did not fail, did not end in a posting for poor conduct,
+and is not within a day of the war's end. The same routine first gives the player a **warning** when his points have
+fallen under a low figure: conduct down, some points back, and one of the two reprimand letters. The promotion letter is
+one of `disprom1.txt` to `disprom3.txt`, by a throw in three even parts (0x4f4fe0).
 
-**Transfers** (help, Tutorial 4): asked for, decided after the next mission, easier into poorer squadrons than elite ones
-(`planrstr.dat` 73 to 75). Ours: approved 85% of the time, less a quarter for each step of quality above his own.
+**Medals** (certain, 0x4e63a0 and the four routines it calls, 0x4e5ca0, 0x4e5ef0, 0x4e60d0, 0x4e62e0). The names:
+`planrstr.dat` 1100 + n, n as PILOTS.DAT numbers its aces' medals, and `medalNN.txt` each one's citation: 0 Victoria Cross,
+1 D.S.O., 2 D.F.C., 3 Military Cross, 4 Medal of Honor, 5 D.S.C., 6 Legion d'Honneur, 7 Medaille Militaire, 8 Croix de
+Guerre, 9 Pour le Merite mit Eichenlaub, 10 Roter Adler-Orden, 11 Pour le Merite, 12 Hohenzollern, 13 Iron Cross I, 14
+Iron Cross II. After a mission the program gives at most one: a German is looked at for the German medals alone; a
+Frenchman for the French and then the British; a Briton for the British and then the French; an American for his own,
+then the British, then the French. Each medal has its own test, on his victories now and when medals were last looked
+at (so a figure is "crossed" once, on the mission that passes it): crossing a figure; so many victories gained on one
+mission; reaching the next whole multiple of a figure; a least number; for the lowest German cross, a first victory or
+enough hours flown. Some hold only between dates (the two high German orders ask more from spring 1917 and cannot be
+won before the winter of 1916; the D.F.C. only from June 1918, the Military Cross only before April 1918), some only up
+to a rank, some need a throw, and the Allied ones can be won more than once, up to a count. A medal costs a day before
+and a day after. A pilot killed on the mission can still be given the one that was due.
+
+**Coming down** (certain, 0x46afd0; the places are a reading). His events give a wound, death, a landing or a crash, and
+the last point of his track. He is home when that point is within a set distance of his aerodrome and he did not crash
+(0x46b330). Otherwise the program measures to the nearest place of the mission held by each side (a table of the
+mission's ground sites, 284 bytes each: an object at +8, its side at +0x13, its position at +0x1f; `debrfstr.dat` 48
+calls them enemy positions). He is **captured** when the enemy is within a set distance and either no friends are
+within another, or the enemy is the nearer and one of two throws goes against him: one that grows with how badly he is
+hurt, one with how much nearer the enemy is. Not captured, he is counted away from home (the plane lost) when friends
+are far or the enemy nearer.
+**After it** (certain, 0x50d2d0): a prisoner is thrown for once: over a figure he stays a prisoner to the end of the war,
+under it he escapes and is away that many months (`debrfstr.dat` 52, 58, 66, 59). A wounded pilot is disabled for good
+and sent home on a throw that grows with the cube of his hurt; otherwise he is in hospital for days that grow with its
+square. How badly he is hurt is decided in the flight itself (rounds that strike the pilot, how he comes down): that
+routine was not followed.
+
+**Conduct and courts martial** (certain, 0x46a380; our reading of what the events are). Conduct at +0x118 rises by the points
+of every kill credited to him and falls with each finding. After a mission the program looks through his own events for
+offences: guns turned on a friendly plane (more than a count of rounds landed, with damage done: looked into on a
+throw), a friendly thing destroyed, and certain buildings bombed (looked into on a rarer throw; by the building, worse for
+a friendly one, and one kind is an offence even on the enemy's side). The worst is taken. An offence is **cleared** when
+he was attacking the enemy within a moment of it (0x46a980: a short window of the events' clock; how long in seconds is a reading, as the
+clock's unit is not certain). Then the friendly aircraft and balloons whose destruction was credited
+to him and not so excused are counted (0x46bc20, 0x46c070): from a first count, prison at the least; from a higher one,
+death. The five findings, their letters and what they do: cleared (`disclear.txt`, conduct down a little), reprimand
+(`disrpmd1/2`, more), demoted one rank with his points gone (`disdemot.txt`; the lowest rank goes to prison instead),
+prison (`dispris1/2`, the career ends), death (`disexcs1/2` shot or `disexch1/2` hanged, by an even throw). A pair of
+letters is chosen by a throw (0x4f4fe0). A court martial's mission brings no medal and no promotion.
+With nothing found against him, conduct under a low figure brings, on a throw, a posting to a poorer squadron
+(`distran1/2`, `sqdisp.dat` 60), and conduct over a high figure, on a throw, to a better one (`sqdisp.dat` 50).
+The letters speak of breaking formation, running from the enemy and ignoring orders; no routine was found that judges
+those: what lowers conduct in the program is what is told here.
+
+**Transfers** (certain, 0x50c410 and 0x50cb50). Ordered by HQ: a squadron of his service, fighters, based on the same front,
+the first the program's list holds of: for a good record the least better than his own; for a poor one the best poorer
+one, never the lowest standing; and for the Lafayette's Americans, on the day their own service is at the front
+(`planrstr.dat` 179), the best not better than the one they leave. Conduct starts again from nothing after the first
+two. These are orders: he is not asked. A transfer he asks for (help, Tutorial 4; `sqdisp.dat` 30 and 40) is decided once,
+after his next mission: never into a better squadron, never with no conduct to his name, and otherwise by a throw
+against his conduct, likelier the further down he asks to go; approved, he goes at once and his conduct starts again.
+(Reading: the figure compared for the squadron asked for is taken to be its quality.)
+
+**Enlisting** (certain, the help): the first of any month between two dates; an American enlisting before his own service
+is at the front flies with the Lafayette Escadrille (SQUADRON.DAT's `Esc Lafayette`, a French squadron) and stays an
+American in rank and medals (his nation is not changed: 0x50c410 looks for a squadron of his own nation when the day
+comes). Our dossier offers the fighter squadrons (role 1) of the service at the front (based on maps 0 to 3) that day.
+
+**The days** (certain, 0x50d2d0). After a mission the date goes on by the time in hospital or away, then by the weather,
+then by the war's pace: the days from his enlistment to the war's last day, divided by a number of missions
+(`campaign.ini`, `[Campaign]` `Missions`, with a default in the program), in whole days and no more than a few. So a pilot
+who enlists late may fly several times a day: each mission takes the clock on some hours, and past sunset the next is
+at sunrise the day after, both by the season (0x50b8e0: three seasons turning on fixed days). The weather (0x4a6460) is
+one of six states that moves a step after every mission by a throw and a row for the state it is in; the worst stops
+flying for some days, more in winter, and clears by a row for the season.
+**The next mission and the plane** (ours): the game generates each day's missions for every squadron (help, Tutorial 6);
+that was not followed. Ours: one mission each time from the squadron's aerodrome that day (its last move in
+SQUADRON.DAT), the kind by weights of our own, more ground attack and escort while one of our offensives (`offense.dat`)
+is on that map, more intercepts during the enemy's; the lowest rank gets the squadron's oldest machine, the highest its
+newest (the help says as much of the lowest ranks). The squadron's moves and new or retired machines are reported in
+`sqdisp.dat`'s words (10 moved, 70 now being deployed, 80 retired); a squadron gone from the front (11, 20) has its
+pilots sent on (21 to 23).
+
+**The war's end** (certain, 0x4f20bc): past the last day (`debrfstr.dat` 55) he goes home an honored veteran, a celebrated
+Ace or a national hero (67 to 69) by two figures of victories. The program as shipped fetches the first phrase and
+then throws it away, so every pilot under the second figure is called an Ace: a slip, which ours does not copy.
+
+**Not followed:** the duel an ace may call a pilot to (0x50cc20, `challeng.txt`; a pilot's fame at +0xdc and what it brings,
+0x50ce50, 0x50d0b0), a second way through the routine after a mission in which his hurt is thrown rather than read
+(a flag whose setting was not found), a delay before September 1918 tied to a date kept at 0x598cb4, who leads a flight
+and which machine a rank is given, how the day's missions are made, and where in the flight a pilot's hurt is decided.
+
+## Single missions (the `Single` folder, where the shell saves them)
+Each mission is three files of one name: `.DSC`, `.MIS` and `.DAT`. Read and written by `redbaron/rbsingle.js`, flown by
+`redbaron/rbmission.js`, tested by `tests/rbsingle.js` (every mission of the player's folder) and `tests/rbsingle_page.py`.
+Found from `Baron.exe` (2.1.0.24): the program reads the three in 0x422ac0 (the `.DAT` by 0x4efaf0, the `.MIS` by
+0x43db50, the `.DSC` by 0x422970) and writes them in 0x422c50 (0x4efa70, 0x43d890, then the description as it is in
+memory), and the list of missions is 0x4aa450. How sure, as above: **certain** where the code was followed, **reading**
+where the code is certain and what a field stands for is our reading, **unknown**. Every one of the 28 missions here
+(27 of the game's and `Mission4`, which its pilot, "Player Default", and its lower-case names mark as made by a player)
+decodes to its last byte, writes back byte for byte, and makes sense against the game's own tables and maps (below).
+
+- **Units** (certain). Places are in the maps' own units (8 to the foot, 26.2 to the metre: the program shows a height
+  as units x 0.125 feet, 0x452cc0), x east and y north from the map's south west corner. Heights are above the sea
+  (the program shows the height above the ground beside it as the height less the ground's, 0x452d74). Times are
+  milliseconds of the day. A day is a Julian day number.
+- **`.DSC`** (certain, 152 bytes): the mission's words (128 bytes, ending at the first return or 0; the shell writes them
+  into a buffer it has used before, so old words follow), u32 the mission type (`briefstr.dat` 300 + type), u32 the
+  player's squadron (a `SQUADRON.DAT` id), the mission's own name (16 bytes, ending in 0). A description too short gets
+  type and squadron -1 in the list (0x4aa673).
+- **`.DAT`, the pilot file** (certain): u8 1, the day (u32 Julian day, u32 the time of day), the player's pilot record,
+  u32 the map (0 the Marne to 3 Alsace: the program then reads `LNDMRKSn.DAT` and `BRIGADEn.DAT`, 0x4ef9a0, and the
+  season from the day), u8 (passed to the squadrons' loader, 0x52a6d0: reading, whether squadrons based off this map
+  are kept), the divisions that differ from `BRIGADEn.DAT` (u32 count; each u32 its number, three u8 and u32 a time of
+  day; when the first u8 is set a u8 follows, and when that is set a record for each unit of the division, which hangs on
+  the division's layout and was not followed: 0x4c2170, 0x4ef710), then u32 count and pilot records: the pilots the
+  mission names who are not aces of `PILOTS.DAT`. The time of day here is the planner's own; the flights set out at
+  their own times (below).
+- **A pilot record** (certain for the order, 0x4e69b0 and 0x4e6d70): 79 bytes as `PILOTS.DAT` keeps an ace (u32 his
+  number, u32, u32 nation, five u32 skills, surname 26 and first names 21 bytes padded with `*`), then u32 kind (+0xe8),
+  u32 the day he enlisted, three strings of 13 bytes, u32 squadron, u8 rank, u32 hours, his victories and his medals
+  (each a u32 count, then u32 month, day, year and the plane or medal), float, u32, float (fame), i32 points, u32 the
+  victories when medals were last looked at, i32 conduct, u32, u8 status. The player is `Doe` `John` in most of the game's
+  missions and an ace himself in some (Udet, Guynemer, Hawker, Immelmann, Richthofen). A **generic pilot** made in the
+  mission planner (0x4537e0) has the level's word for a surname (`briefstr.dat` 154 to 158, Novice to Elite), `Generic`
+  (151) for first names, rank 6, and skills drawn for his level, kept in the file.
+- **`.MIS`, the flights** (certain for the layout): 8 bytes (a day and time: 0 in single missions), u32 the player's
+  flight (its number), u8 his seat in it (0 the leader), u32 how many flights. Each flight: its 216 bytes as the
+  program keeps it in memory (its own pointers left in them); u32 the escorted flight's number when the pointer at 0xcc
+  is set; its waypoints (as many as the count at 0xc0, at most 30; 46 bytes each); i32 the target's place; twelve i32
+  planes (a `pnames.dat` number, -1 none); twelve i32 pilots; twelve paint records (i32 -1, or i32 and three bytes:
+  reading, the paint scheme, not used here). Two flights may share a number: the program keeps the last one whose number
+  is the player's (0x43dee5), and so do we. The program opens the file to write without cutting it short, so an older,
+  longer save can leave bytes after the end: they are not read (three of the game's missions have them).
+- **A flight's bytes** (certain unless marked): 0 its number; 4 its squadron; 8 the squadron's role (0 bomber, 1 fighter,
+  3 bomber and reconnaissance: the squadron's own in every mission); 0x14 the mission type; 0x18 the time it sets out
+  (the first waypoint's time); 0x1c how many planes. 0xc, 0x10, 0xb0, 0xb4, 0xb8 and 0xbc the mission generator sets from
+  its own templates (0x43b2ab: unknown what they are; nothing here reads them).
+- **The planes and pilots** (certain): the program takes each plane from the squadron's own aircraft of that type
+  (0x43df3d: a seat it cannot fill is dropped). A pilot is -1 for none, -2 for one of the squadron's own, else a pilot
+  number: 191 is the `.DAT`'s own pilot (the player), and 191 + n the pilot whose number is n: an ace of `PILOTS.DAT` or a
+  pilot of the `.DAT`'s list. A number nothing answers to leaves the seat to the squadron. The ace missions bear the
+  numbering out: their words name Richthofen, Boelcke, Guynemer and Udet, and those are the aces in their files. (One
+  mission's words name Proctor where its file has Leps: `PILOTS.DAT` has been renumbered since; we fly whom the file names,
+  as the program does.)
+- **A waypoint's bytes** (certain unless marked): 0 its place (a division of `BRIGADEn.DAT` below their count, else a
+  landmark: that count plus its place in `LNDMRKSn.DAT`; checked on every take-off and landing, each at its squadron's
+  own side's aerodrome); 0xc x and 0x10 y; 0x14 the ground's height at the place (the map's own, to the foot, wherever the
+  place is the point itself); 0x18 the time it is reached; 0x1c the height to fly at; 0x20 'at' or 'to' that height
+  (`briefstr.dat` 114 or 113); 0x21 whether the height above the ground is shown beside it; 0x22 the formation on the
+  way and 0x28 the formation there (`briefstr.dat` 500 + formation, 0x452fc7); 0x23 the leg (`briefstr.dat` 600 + leg:
+  0 out, 1 back; 0xe the start); 0x29 the action (`briefstr.dat` 600 + action: 2 escort, 3 attack the target, 4 patrol,
+  5 defend balloons, 6 patrol the front, 7 defend infantry, 8 support an attack, 9 loiter, 10 rendezvous, 11 take off,
+  12 land, 13 reconnaissance, 14 navigate); 0x2a how long the action lasts (patrols and loitering). The target waypoint
+  is the first at the target's place (the last, for an escort: 0x43de97).
+- **What a mission type asks** (reading, from the 27 missions): the target waypoint's action is the type's own (attack
+  for bombing, attack and balloon attack; patrol for combat air patrol and lone wolf; patrol the front for barrage
+  patrol; loiter for offensive patrol; escort; defend balloons; defend infantry; reconnaissance).
+- **Not stored**: the weather (none of the three files has it: the program flies a single mission in the Fly Now weather,
+  below, "Weather, season and the hour"), and any heading (each flight sets out towards its next waypoint).
+- **Our own missions in this form** (`RabRBSingle.fromAir`, reading): the flights in the air when one of ours is flown,
+  each leader and his followers a flight, his route its waypoints, each place named by the nearest landmark, a squadron
+  of `SQUADRON.DAT` of the flight's side that flew the plane on the day (so the program can find the planes), the times
+  from the distances at our own speed and ten in the morning (ours). The original was not run, so it is not known that
+  it takes them; it reads them by the same layout as its own.
+
+## Formations (`FORMATNS.DAT`, in the Data folder)
+Read by `redbaron/rbsim.js` (`formations`), found from `Baron.exe` (0x4d1860 reads it, 0x4d17a0 and 0x4d17e0 place a plane,
+0x523a00 turns the figures into a place). Certain unless marked. A dated table: u16 count at 20 (17), u16 record size at 22
+(147), records from byte 100, in the order of `briefstr.dat` 500 + number (echelon right to vic stack up). A record: u8 the
+fewest planes, u8 the most, u8 (read by 0x4d16e0: unknown), u8 1 when only an even step up from the fewest will do
+(0x4d1690); then eleven entries of 13 bytes, for the second plane to the twelfth: u8 the plane it keeps station on (1 the
+leader; kept less one), float bearing from that plane's nose (degrees, clockwise), float elevation (degrees), float
+distance. A plane's place is its own figures added to its reference plane's, so a chain (echelon) runs down the line. The
+distance is multiplied by one of five spacings (the program's table at 0x585cd0, `sky.yaml`), chosen by a figure of the
+flight's own (reading; the missions keep none) and then by 8 to the map's units: the distances are feet. A waypoint's 0x22
+is the formation on the way to it and 0x28 the one there (reading, confirmed by the missions: strafe at an attack's
+target, escort at an escort's).
+
+## Weather, season and the hour
+Found from `Baron.exe`; the figures are in `rulesets/redbaron/sky.yaml`, used by `rbsim.js` and `flight/daylight.js`.
+- **Where a flight's weather comes from** (certain, 0x4176a1): in a career, the career's weather (0x4a6460, `career.yaml`);
+  otherwise the Fly Now setting's weather (preference 0x2d, set by the Fly Now screen, 0x489600: 0x2d weather, 0x2e season,
+  0x2f the AI, 0x30 the minutes, 0x31 the hour), or a random one when the game was started with DEMO. The mission builder
+  keeps a weather of its own while it is open (+0xa50c) but writes none to the files. The state is set by 0x4a66d0, which
+  also sets the two winds (0x4a63a0, 0x4a6400).
+- **Five states** (certain): `buildstr.dat` 500 to 504, Clear, High Clouds, Partly Cloudy, Cloudy, Storm Pending.
+- **The cloud layers** (certain, 0x4bda40 and 0x4bd710): by the state, none, one, two or three layers at fixed heights. Each
+  layer is a grid of 4 by 4 cells of 2^17 units (16,384 feet) round the plane; in each a throw decides none, one, two or
+  three clouds (none only below the Cloudy state), each the picture `csheet<state>.bmp` with its alpha `csheet<state>.aph`
+  (an 8-bit picture whose numbers are the alpha), set at random in the cell, turned at random and up or down from the layer.
+  `hz-cld<state>` are bands of cloud for the horizon (reading; not drawn yet).
+- **The haze** (certain, 0x43f18d): from Cloudy on, the haze's two distances are cut by a factor each (reading: its start
+  and its end).
+- **The season** (certain, 0x4efb60 for a single mission, 0x50b8e0 for a career): winter to 19 March and from 21
+  December, summer from 20 March, autumn from 20 September. The maps name only their summer list (`sbaron.dml`); the
+  season's is the same name with its letter (`fbaron.dml`, `wbaron.dml` in `rb.vol`, naming `autumn*.bmp`, `snow*.bmp`),
+  whose pictures the 3D patch's season archives (`3dpatch/3dfall.vol`, `3dwinter.vol`) replace.
+- **The hour**: the flight's own (a single mission's first waypoint's time). The program's light by the hour was not followed.
+
+## Grading a single mission
+The debrief's result (0x46c280, "The career" above) is worked for every mission, not only a career's. By type: attack
+(2, 6) by `mrattack`, defence (4, 8, 9) by `mrdefens`, patrols (5, 12, 13) by `mrpatrol`, escort (7) by `mrescort`, support
+(10, 11) by `mrsuppor`; 0, 1 and 3 not rated. Followed now (certain unless marked):
+- **Defence** (0x46c5e0): failed unless the flight came within two miles of its target within ten minutes of the target
+  waypoint's time (0x46c140 with 10: the track's times by 1/60,000, minutes). Then the row is a figure the debrief keeps
+  (+0x98; reading: the share of the place defended that was lost, which the table's rows, none to all, bear out) and the
+  column the flight's kills against its losses (0x46d8f0: a plane destroyed or wholly hit counts one lost, one half hit a
+  half; with none lost twice the kills; with neither, one).
+- **Support** (0x46c820): the same ten-minute test, then the row the kills of the whole flight (0x46d8d0) and the column
+  its losses (0x46d030), as a patrol.
 
 ## Not read yet
-The older shapes, the single missions the shell saves, the campaign's history and ratings (and the pilot file itself: no pilot to read),
-the small (320-wide) panel and the 2D cockpit's other pictures (wings, guns, sides), the films (`.flc`), the sounds (numbered `.wav`, named by the game as four hex bytes, `%02x%02x%02x%02x.wav`; no table
+The units of a division's record in a single mission's `.DAT` (above), the campaign's news and history (`report.dat`, `camphist.dat`, the
+`ch*.txt` stories and `CHD`/`CHS` films), the campaign's pilot file itself (the shell keeps a pilot under `campaign\`; this copy has
+none saved; its pilot record is the one a single mission's `.DAT` holds, above), the small panel and the 2D cockpit's other pictures (below).
+
+**The small panel** (reading, not used yet): each `PANEL??.DAT` record's second pair of places is on a panel 256 wide, and
+laying the small dial pictures (`gs-*`, `as-*`, `fs-*`) there over the side's `g-cpit.bmp` / `a-cpit.bmp` (256 by 127 and
+141) fits them to its brackets: that is the small panel, for the game's Low Res screen. We have no low-resolution screen, so
+it is not drawn. **The 2D cockpit's other pictures** (`cockpit.dat`'s top wing, `wind*` damaged wings, windscreen, guns,
+sides, lower wing; all listed above) belong to the game's 2D cockpit, which we do not have yet: our cockpit is the 3D one
+with the 2D panel set in it.
 
 ## The shell: films, pictures and music
 Read by `redbaron/rbshell.js`, `lib/fli.js` and `lib/avi.js`; the names are the game's own, as `Baron.exe` lists them.
@@ -512,8 +825,14 @@ Read by `redbaron/rbshell.js`, `lib/fli.js` and `lib/avi.js`; the names are the 
   of other sizes. No sound is kept in them.
 - **`SIERRA.AVI`**: 640 by 480 Cinepak at 15 a second, 76 pictures, with 5 s of Microsoft ADPCM (22,050 a second, mono).
   Played at the start. **`INTRO.AVI`**: the game's intro, 1,002 pictures of 320 by 240 in Indeo 4 (`IV41`) with 66.8 s of
-  stereo ADPCM. The sound reads; the pictures are not drawn yet (Indeo 4 is a wavelet coding of its own, a decoder still
-  to be written).
+  stereo ADPCM. The sound reads; **the pictures are not decoded, and decoding them is not practical here.** Indeo 4 is
+  Intel's own coding: the pictures are split into bands and packed with code tables that live in Intel's codec, not in
+  the file, so the film alone does not say how to unpack it, and learning it from someone else's decoder would break the
+  rule that we learn only from the player's own copy. What we show instead: the start goes from the Sierra film straight
+  to the game's title picture (`title.bmp`), and on the Rabblings side our own painted title; the intro is left out, its
+  sound with it (a soundtrack over a still picture for a minute would be no intro). A player with a copy of the film in
+  a coding we read (Cinepak, as `SIERRA.AVI` is) could add it as a mod's `INTRO.AVI` and it would be played; that is not
+  wired yet.
 - **Which film is which**, by the game's names and our look at them: `RMMAIN`, `RMSINGLE`, `RMCAMPGN`, `RMCHALNG`, `RMPREF`,
   `RMKILL` the rooms' own moving parts (RMMAIN, 320 by 222, a dogfight over the aerodrome, sits at 164, 48 of `rmmain.bmp`
   frame for frame on it, and loops); `GERDEATH`, `ALYDEATH`, `USDEATH` the pilot's funeral; `GERPROMO`, `ALYPROMO`
@@ -541,8 +860,152 @@ On the page: SIERRA.AVI, then `title.bmp`, then the main room with its film and 
 click); our plates (the game's Fly Now plate with its word brushed out and ours set on it: Fly, Missions, Hangar, Options)
 lead to the hangar. After a mission the funeral film when shot down, the promotion film on a success, with `DEBRIEF.WAV`.
 
+## The shell's rooms (`rbshell.vol`, `Data/Video`, the `Single` folder)
+Read by `redbaron/rbrooms.js`, from `Baron.exe` (2.1.0.24) and the pictures themselves. How sure, as above: **certain** (the
+program's code was followed, or the pictures line up exactly), **reading**, **ours**. No figure of the game's tables is here;
+the places on the screen are the program's layout, kept in `RabRBRooms.ROOMS`.
+
+- **A room** (certain, 0x506870): the program loads each room from five names: its picture (640 by 480 PBMP), its plates
+  (a PBMA), its palette, its font (`.pft`, not read) and its words (a string table). The rooms and their names: the main
+  menu `rmMain`; single mission `rmSingle` (palette `rmmain.pal`); campaign `rmCampgn` (`rmmain.pal`, words `rmcampgn.dat`);
+  preferences `rmPref` (`rmmain.pal`); the realism options `rmreal` and Fly Now's settings `rmflynow` (both `pref.pal`, words
+  `rmpref.dat`, plates `rmreal.pba` and `prefflyn.pba`); squadron ops `rmsquad` (`rmSquad.pal`, `rmsquad.dat`); the top aces
+  `RMtopace` (`RMTopAce.pal`); the object preview `rmPrev` (words `rmPrev.dat`, the list `previtem.dat`). The case for
+  medals is one of `bigGerm`, `medGerm`, `smalGerm` and the Allied ones, chosen by how many medals there are, each with a
+  film of the same name; `medally.bmp` and `medgerm.bmp` with `medally.pal` and `medalgrm.pal` are the open cases we use
+  (reading). The personal record's room is `rmperson.bmp` with `rmperson.pal` and `rmperson.pba` (reading: their use was
+  not followed in the program; the program names only the palette).
+- **The heading and the plates** (certain): a room's PBMA holds its heading first, then each plate bright and dark. The
+  program sets the heading at a place it picks by language (0x506e40; the English places: main menu 166, single mission
+  155, campaign 155, preferences 155, squadron 160, top aces 166, all at the top), and each plate in a slot of one column:
+  x 0, y 78 + 44 for each slot (0x506d90, which takes the plate's number and its slot). The campaign's picture with its
+  plates drawn in (`rmcamp2.bmp`) has them exactly there. The main menu: Fly Now to Quit Game in slots 0 to 6. Single
+  mission: Fly Mission, View Briefing, Select Mission, New Mission, Edit Mission, Main Menu. Campaign: Next Mission,
+  Squadron Ops, Intelligence, Pilot Log, Personal Stats, Medals/Awards, New Pilot, Main Menu. Preferences: Realism,
+  Graphic, Sound and Fly Now Setting, then in slot 4 Single Mission, Campaign or Main Menu, by the room it was opened
+  from. Squadron ops: Kill Board, Pilot Dossiers, Squadron Info, Transfer, Paint Shop, Campaign in slots 0 to 5.
+- **A room's film** (certain, 0x506a80): drawn at a place in the room: `rmMain.flc` 165, 49 (the frames sit one dot up
+  and left of that on the picture, as we had them); `rmSingle.flc` 203, 116; `rmCampgn.flc` 169, 49; `rmpref.flc` 184, 49;
+  `RMKill.flc` 410, 236 in the top aces' room.
+- **The object preview** (certain, 0x48e780 and after): its plates are placed one by one, not in the column: the four
+  arrows round the zoom plate under the frame, and List, Main Menu and Specifications along the bottom. The picture's
+  frame is black inside (measured on `rmprev.bmp`); the program draws the shapes there in 3D. `previtem.dat` (a dated
+  table, 8-byte records): u32 the page (0 German planes, 1 Allied planes, 2 ground forces, 3 structures: `rmPrev.dat` 0 to
+  3), u8 a kind (1 a plane, 2 a ground thing, 4 a balloon), u8 the shape's class, u8 its number, u8 (planes only, not
+  read). The words: `acdescNN.txt` for plane NN (in hex), `vpCCNN.txt` for class CC, number NN (in decimal); the
+  figures' formats are `bookstr.dat` 3000 on (feet and pounds) and 3010 on (metric).
+- **The realism settings** (certain, the program followed: the Realism Settings panel's set-up and the routine its OK
+  and Realism Options plates call, the options page's set-up and its OK).
+  - **The Realism Settings panel** is `prefreal.pba`: the panel itself (a heading, a slider from Low to High with five
+    marks, and a lower box), the slider's knob, then OK, Cancel and Realism Options, each bright and dark. Choosing Realism
+    Setting in the preferences lays it centred over the preferences room. The program gives the slider its own rectangle
+    on the panel, with margins that put the knob's middle on the first mark at Low and the last at High; OK and Cancel
+    side by side under the slider, Realism Options in the lower box.
+  - **The slider** stands for a share of the way from Low to High, kept among the preferences. When it has been moved,
+    OK or Realism Options turns it into one of five places (the share times five, rounded down, the top end counting as
+    the last place) and ticks a whole set of options for that place; when it has not been moved, the options are left as
+    they are. Cancel keeps nothing. When the options were last set by hand on the options page, the knob is put by the
+    score modifier, at a share of it, rather than by the kept share.
+  - **What each place ticks**, from Low: Low has unlimited ordnance and fuel, no g-force effects, collisions, sun glare or
+    gun jams, the Intermediate flight model and Authentic instruments, and the enemy skill at its least; the second keeps
+    unlimited ordnance, limits the fuel, turns collisions on and the flight model to Authentic; the third limits the
+    ordnance and turns g-force effects, sun glare and gun jams on; the fourth and High have Balanced instruments, and
+    differ only in the enemy's skill, which rises evenly over the five places to its most at High. No place makes the
+    player's plane invulnerable. The places leave Torque as they find it: the routine sets another preference in its
+    place, which nothing else in the program reads (reading). With nothing chosen the program starts at High, every
+    option on, the Authentic flight model, Balanced instruments and the enemy at his best. `rulesets/redbaron/realism.yaml`
+    holds the places; `tests/rbcareer.js` reads them from the player's own `Baron.exe` instruction by instruction.
+  - **The Realism Options page** is `rmreal.bmp` (in `pref.pal`): 21 boxes in four columns (found by the empty box
+    picture of `rmreal.pba`), for vulnerability, ordnance, fuel, g-force effects, collisions, sun glare, gun jams, the
+    flight model (Authentic, Intermediate, Easy), torque effects and instruments (Balanced, Authentic); the enemy skill
+    factor's slider from Min to Max, and the score modifier's box under them, written as a whole percentage. Each
+    pair is one choice, and the flight model's three are one. Vulnerability off takes collisions off and greys their
+    boxes; a flight model other than Authentic greys Torque. OK keeps every box and marks the options as set by hand;
+    Cancel keeps nothing. `rmreal.pba`: the slider's knob, the box empty and crossed, Cancel and OK bright and dark. The
+    words are `rmpref.dat` 300 to 309.
+  - **In our flight** every box is a setting of the shared realism standard (`flight/realism.js`), so each one now
+    works: Balanced instruments are shown as the plain readout beside the dials (reading: the program's Balanced
+    instruments were not followed into the cockpit), Intermediate flies the Authentic figures with the stall softened,
+    and torque is flown only with the Authentic flight model, as the page greys it otherwise.
+- **Fly Now's settings** (certain for the places, found the same way on `rmflynow.bmp`): the player's and the enemy's
+  plane, each a name over a list; five boxes for the weather and four for the season; the enemy's AI level, the
+  minutes before a new enemy and the time of day, each a field with arrows. `prefflyn.pba`: small Cancel and Select
+  plates, the box empty and crossed, the arrows down and up, a knob, then Cancel and OK.
+- **Single missions** (`Single/NAME.DSC`, `.MIS`, `.DAT`; certain for the DSC): 128 bytes of description (ending in 0 or
+  a return), u32 the mission's type (`briefstr.dat` 300 + type), u32 the player's squadron (SQUADRON.DAT's id), 16 bytes the
+  mission's name (152 bytes). The `.MIS` holds the flights and their waypoints and the `.DAT` the pilot: both read, see
+  "Single missions" above.
+  `singlist.pba`: the list's panel (Mission Comments, Filename, Type, Squadron), its arrows, Select, Cancel, Delete, New.
+- **Medals** (reading): `medalNN.pba`, one for each of the 16 medals (`planrstr.dat` 1100 + NN): the medal lying in its
+  box, upright, smaller, and large; colour 0 shows through. Their palette is the case's. `medalNN.txt` is the citation,
+  with three blanks (`%s`) that we fill with his rank, his name and the day (our reading of their order).
+- **Aces** (certain): `aceNN.bmp` (95 by 105) is the portrait of the ace PILOTS.DAT numbers NN, `ace.bmp` the picture
+  for none; drawn here in `rmperson.pal`. `bookstr.dat` 2000 to 2004 are a squadron's quality in words, 1001 to 1004 its
+  dossier's lines.
+
+## Sounds (`rb.vol`'s numbered `.wav` files; the shell's in `rbshell.vol`)
+Read by `redbaron/rbsound.js`. Which file plays for which event, and every figure the game plays them by, is in the
+ruleset `rulesets/redbaron/sounds.yaml`, worked out from `Baron.exe` and marked there line by line as certain (the code
+was followed), reading (the use is certain, our name for the sound is not: we have not heard them) or ours. No data
+file says any of this: `FMPARAMS.DAT`, `OBJDAT.DAT` and `Acspecs.dat` hold no sound numbers; it is all in the program.
+
+- **The files**: plain RIFF WAVs, 8-bit, one channel. The game names a sound by four bytes written as hex: `80`, the
+  sound's number, `00`, `00` (`80070000.wav` is sound 7). The program's sound library wants the canonical header (`fmt `
+  and `data` where a plain writer puts them); loops go round the whole sound, and the `smpl` chunks some carry are not
+  used. A few numbers are in the program's table and not in the archive; some files are in the archive and never asked
+  for. The ruleset lists both.
+- **The table in the program**: for each sound number, how far away it can be heard (in feet) and which group of voices
+  it plays in. Five groups, each with its own number of voices that can sound at once (explosions, engines, guns, other
+  effects, and the sounds close to the player).
+- **How a sound is heard**: the listener is the camera, wherever it is, with no muffling inside the cockpit. Loudness
+  is the sound's own volume less the distance as a share of its range, squared, and nothing past its range. So a sound
+  set at half volume is heard at a quarter beside you; and for a sound quieter than full, the square falls to nothing
+  part-way out and rises again towards the edge of its range (the program does this; we keep it, and the ruleset may
+  turn it off). Left and right go by the arc cosine of how far the sound lies to the side, widened a little; then, as
+  the sound library pans, the near ear stays full and the far ear falls in a straight line. The note rises and falls
+  with the listener's and the source's speeds along the line between them, against a figure for the speed of sound
+  that the program takes from the file's own sample rate. A playing rate is written as a fixed-point share of a base rate.
+- **Voices**: a new sound takes a free voice of its group; with none free it takes the quietest playing one's, if that
+  one is quieter than itself. A sound pushed out that loops for ever waits and comes back when it can be heard and a
+  voice is free; any other is over. A sound too quiet to hear gives its voice up. A new sound with no voice is dropped
+  unless it loops, when it waits.
+- **Engines**: each plane gets one of three engine sounds by its number in the game's list of aircraft (three rotary
+  scouts, three late strong scouts, and the default for all the rest); a fourth set is in the archive and never given
+  to a plane. Each set is four sounds: running (loops on the plane, at its kind's volume), cutting out (once: negative
+  load, the fuel's last, a misfire whose chance grows with the square of the engine's damage), running down (once, as a
+  dead or switched-off engine slows past a mark) and starting (the player's own, switched on and still slow). The
+  running note's rate is a straight line in the engine's turns a minute, its own for each kind. The note starts once the
+  engine is on, not cut and fast enough; it stops when the engine dies or its damage is near total.
+- **The air and the ground**: the wind past the plane is heard only while the player's own engine note is not (a dead or
+  stopped engine), its rate and loudness rising with his indicated speed. Touching down is heard once; rolling on the
+  ground loops between two speeds. A plane on fire carries a fire loop. The airframe creaks once as the load passes each
+  of two shares of a wing part's limit (less its damage), now and then with the other of two creaks; the player alone
+  hears his pilot strain past a share of what that pilot stands.
+- **Guns**: each gun kind in `Acspecs.dat` (by its gun places) has three looping sounds while the trigger is held:
+  firing, jammed and empty; one kind has its own empty sound. Overheating is heard once. The machine guns on the ground
+  loop their side's own sound while firing; the anti-aircraft guns' shot is heard at the gun.
+- **Hits and breakage**: a round striking plays the strike; a part whose damage passes a share of its strength plays its
+  own (wings, tail and wheels each have one); a wing part breaking off, the propeller destroyed (once), the pilot or
+  observer hit or killed, and a shell's splinters each have theirs. Explosions on the ground are one of three by chance;
+  bursts in the air have their own; into water, a splash. A rocket fired, a falling bomb (a loop it carries to its burst)
+  and a man falling from a plane have theirs (with the ini's `Bunny` switch on, his stands in for the rocket and the bomb).
+- **Ground objects**: the observation tower alerted, the church, the ambulance (driving, and its bell on the way out) and
+  the tanks moving each loop their own sound.
+- **The shell**: the buttons' click, pages turning and books closing, and the projector with the intelligence films are
+  in `rbshell.vol`, named; so is the engine starting heard once as a flight is entered. The menus' and briefings' music
+  and the spoken reports are in `Shellsnd`.
+
+On the page: the sounds are made from the player's own files when a flight begins; the fight's planes, the mission's
+bombs and ground targets drive them. Ours, where our flight keeps less than the game's: an engine's turns a minute (from
+its top speed in `FMPARAM3.DAT`, its power and its airspeed), a plane's whole damage standing in for its engine's, the
+pilot's own limit, and how long a gun's loop is held after its last round (our fight counts rounds, not a held trigger).
+The engine's cut under negative load is in the ruleset but off, as our flight does not cut the engine. A copy lacking a
+file has a sound of ours in its place. Sound and Volume are in the Options; Sound (and M) in the air. Sound fade, a
+Classic / Rabblings option: Rabblings (to begin with) keeps a sound silent past where it reached nothing; Original plays
+the program's rule.
+
 ## Not read yet
-The older shapes, the single missions the shell saves, the campaign's history and ratings,
-the small (320-wide) panel and the 2D cockpit's other pictures (wings, guns, sides), the intro's Indeo 4 pictures, the sounds (numbered `.wav`, named by the game as four hex bytes, `%02x%02x%02x%02x.wav`; no table
-was found saying which plane or engine takes which: `FMPARAMS.DAT`, `OBJDAT.DAT` and `Acspecs.dat` hold no sound numbers and
-no rotary-or-inline flag). The planes' damage tables are read (`rbdamage.js`) but the fight does not use them yet.
+The units of a division's record in a single mission's `.DAT`, the campaign's news and history, the intro's
+Indeo 4 pictures (not practical: see the shell above), the small (320-wide) panel and the 2D cockpit's other pictures
+(worked out but not drawn, as above), what the multiplayer program (`Baronmmp.exe`) does with the sounds, and the further test the program makes before the
+wheels' touchdown is heard. The planes' damage tables are read (`rbdamage.js`) but the fight does not use them yet.

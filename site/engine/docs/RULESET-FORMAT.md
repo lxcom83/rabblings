@@ -2,7 +2,7 @@
 
 A ruleset is one YAML file (or several, laid one over another) that holds the numbers of a Rabblings war game: its craft,
 their weapons, the enemy, the radar, the bases, the regions and the missions. The first game to use it is **Earth Defence**
-(`edefence/`), in Rabblings Theatres of War. Our own defaults are in `edefence/rules/default.yaml`; the code that reads them
+(`edefence/`), in Theatres of War. Our own defaults are in `edefence/rules/default.yaml`; the code that reads them
 is `edefence/rules.js` (`RabEDRules`). Mods are rulesets too: see `docs/EDEFENCE-MODDING.md`.
 
 The YAML is the engine's own small reader (`mod/yaml.js`): block style, two-space indents, no tabs, `#` notes, short
@@ -61,6 +61,9 @@ If an entry points at something that is not there, the game says so in plain wor
 | `nearBase` | 0.35 | share of missions sent to the region nearest the player's base |
 | `escapePenalty` | 0.5 | a UFO radar saw and that got away costs this share of its score |
 | `lossPenalty` | 1 | a craft lost costs its `cost` times this |
+| `months` | 12 | the campaign's length: after this many months it ends, won if the whole score reaches `winAt` (0: no end by the calendar) |
+| `winAt` | 0 | the whole score the campaign must reach by its end to be won |
+| `loseAt` | -1000 | a month that ends with the whole score under this loses the campaign; so does losing every interceptor |
 | `ratings` | Poor, Fair, Good, Excellent | `[{at: score, name}]`: the month's rating is the last whose `at` the score reaches |
 
 ### `crafts`: our interceptors and transports

@@ -1,0 +1,109 @@
+# Aces of the Deep, vanilla ruleset: the boat at sea and the missions. The boats', ships', torpedoes' and aircraft's own
+# figures are read from the player's SIM/AOD.DYN as the game runs (aotd/aotdgame.js); these are the rules for using them.
+# Marked (game) where read from the game's files or program, (reading) where what a figure stands for is our reading,
+# (ours) where the simulator's own figure has not been read yet: those are listed in aotd/ORIGINAL-VS-OURS.md.
+format: "rabblings-ruleset"
+version: 1
+game: "aotd"
+torpedo_names: ["T I", "T II", "T III", "T IV", "T V"]   # (game: the torpedo room's own words for TORPEDO.DAT's rows)
+merchant_classes: ["freighter", "tanker", "troopship"]  # (game: MERCHANT.DAT's first field, LANGUAGE.TXT's words)
+escort_classes: [null, "destroyer", "frigate", "corvette", "sloop"]   # (game: ESCORT.DAT's first field)
+warship_classes: ["light cruiser", "heavy cruiser", "battleship", "aircraft carrier", "patrol boat", "escort carrier"]   # (game)
+mission:
+  hours: [5.5, 10, 18.5, 23]       # (ours) TIME.ST#: dawn, day, dusk, night
+  weather_sea: [0.2, 0.35, 0.5, 0.8]   # (ours) WEATHER.ST#: clear, overcast, cloudy, stormy
+  reload_minutes: [12, 9, 7]       # (ours) a torpedo reloaded by a green, veteran or elite crew; Slow Reload off halves it
+  # dud: see duds below (game)
+  deck_gun_rounds: 220             # (game: the patrol notes' own figure for a Type IXB, F9)
+  time_compression: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096]   # (game: the release notes, "up to 4096x")
+patrol:
+  contact_km: 28                   # (ours) a convoy comes into the tactical world this far off
+  leave_km: 60                     # (ours) and leaves it this far off
+  convoys_per_day: 0.6             # (ours) how often a convoy's course crosses the patrol area
+  aircraft_per_day: [0, 0.2, 0.4, 0.8, 1.0, 1.6, 2.4, 3.0]   # (ours) by the part of the war, within an air base's range
+  home_km: 12                      # (ours) a boat this near her base may end the patrol
+  limit_days: 60                   # (ours) BdU calls a boat home after this
+loadout:
+  boat_class: [0, 0, 1, 1, 1, 2, 2]   # (game: SUBSIM.EXE 0x78030) the row group of LOADOUT.DAT for each boat type
+  slots: [["bow", 4], ["stern", 2], ["bowReload", 6], ["sternReload", 2], ["outFore", 6], ["outAft", 4]]   # (reading: the 24 bytes, matched to SUB.DAT's tubes for every type)
+merchant_tons:                     # (game: SUBSIM.EXE 0x2FC00) a merchant's own tonnage: its row's tons plus up to its spread
+  least: 2000                      # (game) never under this
+  round_in: 4                      # (game) three throws in four put it to a round thousand (rand & 3 not 0) ...
+  round_to: 1000                   # (game) ... of the thousands, a thousand under to two over
+air_cover:                         # (game: SUBSIM.EXE 0x19944) over a convoy
+  from_period: 2                   # (game) from the third part of the war, or when the mission asks for it
+  throw: 1023                      # (game) a throw of 0 to 1023 ...
+  heavy_per_period: 24             # (game) ... under this times the part of the war: heavy cover
+  light_per_period: 48             # (game) ... under this times it: light cover
+  minutes_between: 60              # (ours) how often an aircraft comes over a covered convoy, at light cover
+crash_depth: 150                   # (documented in the manual: a crash dive goes to 150 m unless another depth is ordered; not yet found in the program)
+depth_charges:
+  deepest_early: 150               # (documented: below 150 m charges have little chance early in the war; not yet found in the program)
+  deeper_from: 5                   # (ours: the manual says only "later in the war")
+  deepest_late: 250                # (ours)
+duds:                              # (game: SUBSIM.EXE 0x23754, 0x2AF70) with Dud Torpedoes on
+  per_period: [700, 200, 100, 48, 32, 32, 32, 32]   # (game: 0x793B0) out of 1024: 3/4 strike and fail, 1/4 go off on the way; the Combat Level cuts it by 1/2 (Easy), 1/4 (Medium), 1/8 (Hard), nothing (Expert)
+# Detection and the Combat Level, by the manual (sierrahelp.com's Aces of the Deep manual [M1], archive.org's Command: Aces of
+# the Deep manual [M2]): each rule (documented, not yet found in the program); where the manual gives no number, the number is (ours)
+detection:
+  asdic_end_on: 0.4                # ASDIC hears an end-on boat less well [M1]; the share of its reach lost end-on (ours; Aces of the Deep now plays the program's own, asdic below)
+  third_speed: 0.6                 # a third speed is quieter [M1]; the hydrophones' share at 1/3, stop or back (ours)
+  silent_running:
+    kn: 2                          # about 2 knots running silent [M1] (documented)
+    noise: 0.5                     # the hydrophones' share running silent (ours)
+  merchant_mask:                   # merchants' noise masks the boat [M1]
+    within_m: 1500                 # (ours)
+    hear: 0.35                     # (ours) the hydrophones' share
+    asdic: 0.7                     # (ours) the ASDIC's share
+  deep_hydrophones:
+    below_m: 200                   # hydrophones poor below 200 m [M1] (documented)
+    hear: 0.5                      # (ours) the share below it
+  radar_escort_m: [0, 0, 0, 2500, 4000, 5000, 6000, 6000]     # (ours) an escort's radar on a surfaced boat, by the part of the war
+  radar_air_m: [0, 0, 0, 4000, 8000, 10000, 12000, 12000]     # (ours) an aircraft's
+  radar_scope: 0.15                # (ours) a raised periscope's share of the radar's reach
+combat_level:                      # Easy, Medium, Hard, Expert: the Combat Level changes visibility, TDC accuracy, damage, radar detection and the chart's detail [M1, M2]; every figure (ours)
+  sight: [0.6, 0.8, 0.9, 1]        # how far off the escorts and aircraft see the boat
+  radar: [0.5, 0.7, 0.85, 1]       # their radar's reach
+  damage: [0.5, 0.7, 0.85, 1]      # the damage a charge, bomb or shell does
+  tdc_error: [0.3, 0.6, 0.85, 1]   # the TDC's errors on locking a target
+  chart: ["all", "all", "convoy", "contacts"]   # all: every ship of a reported convoy, escorts too; convoy: its merchants; contacts: only what is seen or heard; sight: only what is seen (a mod's choice)
+crew_tdc:                          # the TDC gets better with the crew's experience [M1]; green, veteran, elite; figures (ours)
+  error: [1.25, 1, 0.75]
+  learn: [0.8, 1, 1.3]
+deck_gun:                          # (game: SUBSIM.EXE 0x1311C, called from 0x12D1F while the gun fires) the aim's errors
+  elevation_error: [0, 200, 500, 1000]   # (game) Easy, Medium, Hard, Expert: a throw of +- this on the elevation; the gun's damage adds +-10 a point, and over 90 it cannot fire (game)
+  bearing_error: [0, 0, 273, 455]        # (game) +- this of 65536 a turn
+  per_metre: 7.65625               # (reading: the program's 0x3D4/128 of elevation per unit of range, taken as metres)
+  range_m: 6000                    # (ours) the longest shot
+  seconds: 6                       # (ours) between rounds (the program's 0x88 of its clock: its clock's unit not yet known)
+sinking:                           # (game: SUBSIM.EXE) a ship's strength and what a hit takes off it
+  tons_per_point: 8                # (game: 0x2FD3F) strength = tons / 8 = s, then s - s/3 + a throw under s/2 (a merchant's; ours for escorts and warships)
+  torpedo_base: 800                # (game: 0x238F1) a torpedo takes 800 ...
+  torpedo_throw: 400               # (game) ... and a throw under 400
+  torpedo_by_level: [200, 100, 0, -100]   # (game) more or less by the Combat Level (Easy, Medium, Hard, Expert)
+  sink_chance: [25, 20, 15, 10]    # (game) a ship still afloat sinks anyway when a throw under 100 is below this
+  shell_base: 20                   # (game: 0x23AC0) a deck gun's shell takes 20 ...
+  shell_throw: 20                  # (game) ... and a throw under 20
+  shell_by_level: [10, 5, 0, -5]   # (game)
+sight_reach: [2400000, 2200000, 2000000, 1800000]   # (game: SUBSIM.EXE 0xD1E0) a sighting's reach by the Combat Level (Easy to Expert), its units not known: used as shares of Expert's for the boat's own lookouts
+escort_weave:                      # (ours) the escorts sweep across their stations: the original's sweep is wider than the shared convoy's (seen on its chart), its size guessed
+  metres: 1400
+  seconds: 540
+asdic:                             # (game: SUBSIM.EXE) an escort's ASDIC; the program's lengths in centimetres (reading: its ranges in cm)
+  below_m: 4.5                     # (game: 0x16BC3, -450) the boat must be deeper than this
+  steepest_deg: 25                 # (game: 0x167B9, 0x11C7 of 65536 a turn) no contact steeper down than this
+  least_cm: 22727                  # (game: 0x36D2C) the reach's floor ...
+  steep_cm: 227273                 # (game) ... plus this times the sine of the angle down: the reach end-on
+  most_cm: 250000                  # (game) the reach beam-on; between them by the sine of the boat's aspect
+  weather_cut: 0.5                 # (game: 1 - weather/2048; reading: our sea 0..1 taken as the program's weather 0..1024)
+  ping_s: 5                        # (game: 0x16E50; reading: the clock's 32768 a minute) a ping every 5 s
+  beam_deg: 4                      # (game: 0x1680E, 0x2D8) the beam 4 degrees each side, stepped 5 degrees about its aim (0x16B4E)
+  astern_deg: 15                   # (game: 0xB9F8) astern 15 degrees each side, half the pings lost
+  cone_deg: 80                     # (ours) how far each side of the bow an escort sweeps when it holds no contact
+  held: 0.9                        # (ours) the chance a ping aimed at a held contact finds her
+  stir_m: 2500                     # (game: 0x38D98) an explosion stirs the water this far ...
+  stir_s: 240                      # (game) ... fading over 4 minutes (0x20000 of the clock)
+hydrophones:                       # (game: SUBSIM.EXE 0x16F20) an escort hearing the boat
+  below_m: 7.5                     # (game: -750) only a boat deeper than this
+  # (game: 0x73134) the reach in cm by the boat's speed (in cm/s, (v + 16) / 32, reading) less the same table's figure by her depth ((400 + depth in cm) / 800)
+  reach_cm: [0, 0, 0, 0, 0, 0, 0, 4505, 18984, 35468, 54236, 75604, 99933, 127632, 159169, 195075, 235955, 282499, 335491, 395825, 464518, 542728, 631773, 733154, 848581, 980000, 1129626, 1299981, 1493938, 1714766, 1966188, 2252442]
