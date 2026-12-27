@@ -23,6 +23,8 @@
  .way p{margin:0 0 12px}
  .way .foot{margin-top:auto;padding-top:12px}
  .way .foot .btn{width:100%}
+ .way .half{display:flex;flex-direction:column;flex:1 1 auto}
+ .way .half+.half{border-top:1px solid #4a3824;margin-top:18px;padding-top:16px}
  .pick-label{display:block;font:400 17px/1.2 var(--fell);margin-bottom:6px}
  .pick{width:100%;min-height:44px;font:400 18px var(--fell);background:#1a130e;color:var(--ink,#f4ecd8);border:1px solid #4a3824;padding:8px}
  .g,.r{display:none;margin-top:12px}.g.on,.r.on{display:block}
@@ -70,7 +72,8 @@
  <div class="ways">
 
   <article class="panel way">
-   <span class="tag">Play our game</span>
+   <span class="tag">Play our games</span>
+   <div class="half">
    <h2>Rabblings Ascension</h2>
    <p>Our own game. The Kilnworks demo plays straight away.</p>
 
@@ -109,18 +112,12 @@
      <button class="btn small" id="ascback" type="button" style="margin-top:8px">Back</button>
     </div>
    </div>
-  </article>
+   </div>
 
-  <article class="panel way">
-   <span class="tag">Play our games</span>
-   <h2>Rabblings Theatres of War</h2>
-   <img src="art/theatres/theatres-of-war.jpg" alt="A WW1 biplane, a WW2 bomber, a Dwarf zeppelin and a flying saucer over the clouds" width="1600" height="675" loading="lazy" style="display:block;width:100%;height:auto;border-radius:10px;margin:0 0 10px">
-   <p>Our own war games. They play straight away, with nothing to add.</p>
-   <p class="fine">Air: WW1 and WW2 planes, with missions by date. Sea and Earth are early tests: a submarine in the Atlantic, and Earth's defence against UFOs.</p>
-   <div class="foot">
-    <a class="btn go" href="skies/index.html" title="The air war of WW1 and WW2. Flight games you own can be added inside as optional imports.">Air</a>
-    <a class="btn go" href="deep/index.html" style="margin-top:8px" title="An early test: a submarine in the Atlantic, 1941">Sea</a>
-    <a class="btn go" href="edefence/index.html" style="margin-top:8px" title="An early test: radar finds UFOs on the globe and you fly the interception">Earth</a>
+   <div class="half">
+   <h2>Theatres of War</h2>
+   <p title="Air: WW1 and WW2 planes, with missions by date. Sea and Earth are early tests: a submarine in the Atlantic, and Earth's defence against UFOs.">Our own war games: Air, Sea and Earth. Nothing to add.</p>
+   <div class="foot"><a class="btn go" id="towopen" href="theatres/index.html" title="Air, Sea and Earth are on the next screen">Open Theatres of War</a></div>
    </div>
   </article>
 
@@ -329,7 +326,7 @@
 </div></section></main>
 
 <footer><div class="wrap">
- <nav class="fnav" aria-label="Footer"><a href="../play/">Play</a><a href="../builder/">Map builder</a><a href="../lore.html">Lore</a><a href="../globe.html">Globe</a><a href="../maps.html">Community maps</a><a href="./">Engine</a><a href="../account.html">Account</a><a href="../privacy.html">Privacy</a></nav>
+ <nav class="fnav" aria-label="Footer"><a href="../play/">Play</a><a href="../builder/">Map builder</a><a href="../lore.html">Lore</a><a href="../globe.html">Globe</a><a href="../maps.html">Community maps</a><a href="./">Engine</a><a href="../account.html">Account</a><a href="../privacy.html">Privacy</a><a href="../credits.html">Credits</a></nav>
  <p>The Rabblings games are free to play and source available, by Luke83. <a href="https://github.com/lxcom83/rabblings">Source on GitHub</a> &middot; <a href="https://github.com/lxcom83/rabblings/blob/main/LICENSE.md">Licence</a></p>
  <p class="colophon">Your maps and progress stay in your browser unless you share them.</p>
 </div></footer>
