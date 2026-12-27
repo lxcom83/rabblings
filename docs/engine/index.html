@@ -133,6 +133,8 @@
     <option value="quarantine">Quarantine</option>
     <option value="doom">Doom II and Final Doom</option>
     <option value="roa2">Realms of Arkania</option>
+    <option value="redbaron">Red Baron 3D</option>
+    <!-- Aces Over Europe: add when it is ready (Lucas, 27 Dec): <option value="aces">Aces Over Europe</option> -->
    </select>
 
    <div id="drop">Drop your game folders or files here
@@ -165,6 +167,16 @@
     <p class="fine">Next screen: load your game, add mods, and choose how to play.</p>
    </div>
 
+   <div class="g" data-g="redbaron">
+    <p class="fine">Being tested. Careers, the game's own single missions and quick flights, by the original's rules.</p>
+    <p class="fine">Next screen: load your game, add mods, and choose how to play.</p>
+   </div>
+
+   <div class="g" data-g="aces">
+    <p class="fine">Being tested.</p>
+    <p class="fine">Next screen: load your game, add mods, and choose how to play.</p>
+   </div>
+
    <div class="g" data-g="roa2">
     <p class="fine">An early test of Star Trail, from the opening to the closing films.</p>
     <p class="fine">Next screen: choose a chronicle, then load your game.</p>
@@ -178,6 +190,8 @@
     <a class="btn go" id="playQuarantine" href="quarantine/index.html" hidden>Open Quarantine</a>
     <a class="btn go" id="playDoom" href="doom/index.html" hidden>Open Doom</a>
     <a class="btn go" id="playRoa2" href="roa2/realms.html" hidden>Open Realms of Arkania</a>
+    <a class="btn go" id="playRedbaron" href="redbaron/index.html" hidden>Open Red Baron 3D</a>
+    <a class="btn go" id="playAces" href="aces/index.html" hidden>Open Aces Over Europe</a>
    </div>
   </article>
 
@@ -410,6 +424,8 @@ window.engineMenu={take,open,close,get wads(){return wads;}};
   $('playQuarantine').hidden=v!=='quarantine';
   $('playDoom').hidden=v!=='doom';
   $('playRoa2').hidden=v!=='roa2';
+  $('playRedbaron').hidden=v!=='redbaron';
+  $('playAces').hidden=v!=='aces';
   $('drop').hidden=true;   /* every game has its own loading screen now */
  };
  $('pick').addEventListener('change',e=>old(e.target.value));
