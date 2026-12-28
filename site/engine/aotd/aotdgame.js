@@ -54,20 +54,21 @@ function read(get,rules){rules=rules||{};const G={warnings:[]};
       /* hours the battery lasts at each speed (reading: the motors' battery figure taken against the flank speed's, which
          runs the battery flat in the published hour and a quarter of a Type VIIC) */
       endurance:es.slice(0,6).filter(s=>s.kn>=0).map(s=>[s.kn,s.battery<0?1.25*flank/-s.battery:120]).sort((a,b)=>a[0]-b[0]).filter((s,k,a)=>!k||s[0]>a[k-1][0]),
-      tubes:{bow:t(0),bowReload:t(1),stern:t(2),sternReload:t(3),outFore:t(4),outAft:t(5)},shape:U16(r,58),snorkel:i===4||i===6};});
+      tubes:{bow:t(0),bowReload:t(1),stern:t(2),sternReload:t(3),outFore:t(4),outAft:t(5)},shape:U16(r,58),snorkel:i===4||i===6,
+      mastCm:U16(r,0x42),hullCm:U16(r,0x46)};});   /* (game: SUBSIM.EXE 0x37270 reads these two as the heights the escorts' radar sees: a raised mast, the boat surfaced) */
   for(const b of G.boats){if(!b.endurance.length||b.endurance[0][0]>0)b.endurance.unshift([0,110]);if(b.endurance.length<2)b.endurance.push([b.subKn||7,1.25]);}
   /* ---- the ships: MERCHANT.DAT (34 bytes), ESCORT.DAT (48), WARSHIP.DAT (39) */
   const title=n=>{const s=G.shapes[n]||'';return (G.titles[s]||s||'').replace(/\b\w+/g,w=>w[0]+w.slice(1).toLowerCase());};
   const MK=rules.merchant_classes||['freighter','tanker','troopship'];
-  G.merchants=need('merchant.dat').map((r,i)=>({id:'m'+i,cls:MK[U16(r,0)]||'freighter',name:title(U16(r,4)),kind:'merchant',shape:U16(r,4),tons:U32(r,6),spread:U16(r,10),
+  G.merchants=need('merchant.dat').map((r,i)=>({id:'m'+i,row:i,cls:MK[U16(r,0)]||'freighter',name:title(U16(r,4)),kind:'merchant',shape:U16(r,4),tons:U32(r,6),spread:U16(r,10),
     length:U16(r,12)/100,beam:U16(r,14)/100,draft:U16(r,16)/100,top:U16(r,18)/100,cruise:U16(r,18)/100*.75,turn:U16(r,12)/100*3,strength:U32(r,24),
     tough:Math.max(.4,U32(r,24)/50000),burns:U16(r,0)===1?1:.6,freeboard:Math.max(2,U16(r,16)/100*.7)}));
   const EK=rules.escort_classes||[null,'destroyer','frigate','corvette','sloop'];
-  G.escorts=need('escort.dat').map((r,i)=>({id:'e'+i,cls:EK[U16(r,0)]||'destroyer',name:title(U16(r,6)),kind:'escort',shape:U16(r,6),tons:U16(r,10),
+  G.escorts=need('escort.dat').map((r,i)=>({id:'e'+i,row:i,cls:EK[U16(r,0)]||'destroyer',name:title(U16(r,6)),kind:'escort',shape:U16(r,6),tons:U16(r,10),
     length:U16(r,14)/100,beam:U16(r,16)/100,draft:U16(r,18)/100,top:U16(r,20)/100,cruise:Math.min(16,U16(r,20)/100*.5),turn:U16(r,14)/100*2.6,
     from:U16(r,8),launchers:U16(r,36),charges:U16(r,40),hedgehog:U16(r,42),asdicRange:U16(r,44),hearRange:U16(r,46),asdic:1,pattern:Math.max(3,Math.min(10,U16(r,36))),tough:.6,burns:.4,freeboard:4})).filter(e=>e.tons>0);
   const WK=rules.warship_classes||['light cruiser','heavy cruiser','battleship','aircraft carrier','patrol boat','escort carrier'];
-  G.warships=need('warship.dat').map((r,i)=>({id:'w'+i,cls:WK[U16(r,0)]||'cruiser',clsN:U16(r,0),from:U16(r,8),until:U16(r,10),name:title(U16(r,6)),kind:'warship',shape:U16(r,6),
+  G.warships=need('warship.dat').map((r,i)=>({id:'w'+i,row:i,cls:WK[U16(r,0)]||'cruiser',clsN:U16(r,0),from:U16(r,8),until:U16(r,10),name:title(U16(r,6)),kind:'warship',shape:U16(r,6),
     length:U16(r,12)/100,beam:U16(r,14)/100,tons:U16(r,16),top:U16(r,20)/100,cruise:U16(r,20)/100*.6,draft:Math.max(2,U16(r,14)/100*.33),turn:U16(r,12)/100*3,tough:2+U16(r,16)/12000,burns:.5,freeboard:8}));
   /* ---- the aircraft: PLANE.DAT, 48 bytes */
   G.planes=need('plane.dat').map((r,i)=>({id:U16(r,0),name:title(U16(r,12)),shape:U16(r,12),kmh:U16(r,14),ceiling:U16(r,18),range:U16(r,22),charges:U16(r,40),rockets:U16(r,38),cannon:U16(r,36)}));
@@ -118,9 +119,18 @@ function warshipsFor(G,period){const L=G.warships.filter(w=>(w.from|0)<=period&&
 /* a merchant's own tonnage (game: SUBSIM.EXE 0x2FC00): its row's tons, and up to its spread more; never under 2,000;
    three times in four put to a round thousand, a thousand under to two thousand over */
 function merchantTons(m,R,Y){Y=Y||{};const r=()=>Math.floor(R()*32768),k=Y.round_to||1000;let t=(m.tons|0)+(m.spread?r()%m.spread:0);if(t<(Y.least||2000))t=Y.least||2000;if(r()%(Y.round_in||4))t=(Math.trunc(t/k)+(r()&3))*k-k;return t;}
-/* air cover over a convoy (game: SUBSIM.EXE 0x19944): from the third part of the war, or asked for, a throw of 0 to 1023
-   under 24 times the part of the war gives heavy cover (2), under 48 times light (1), else none */
-function airCover(period,asked,R,Y){Y=Y||{};if(!(period>=(Y.from_period===undefined?2:Y.from_period)||asked))return 0;const r=Math.floor(R()*32768)&(Y.throw||1023);return period*(Y.heavy_per_period||24)>r?2:period*(Y.light_per_period||48)>r?1:0;}
+/* a crew's quality (game: SUBSIM.EXE 0x19944, for the escorts' and the warships' crews): a throw of 0 to 1023 under 24 times
+   the part of the war expert (2), under 48 times trained (1), else green (0); before the third part, or when asked (3), thrown */
+function crewQuality(period,R,Y){Y=Y||{};const r=Math.floor(R()*32768)&1023;return period*(Y.expert_per_period||24)>r?2:period*(Y.trained_per_period||48)>r?1:0;}
+/* air cover over a single mission's convoy (game: SUBSIM.EXE 0x2E004, 0x1A24E, 0x1A2B0, 0x1A3BC): AIR.ST#'s "yes" (the
+   mission's byte at SIMIN +0x4F, 0) gives the convoy a carrier group (+0x2B): an escort carrier in service, one to four
+   cruisers, and one to four escorts and one more, twice as many one time in two, 4.1 to 8.2 km off; it launches its
+   aircraft when the convoy reports a contact (0x6AC4, 0x36538). "no": no carrier and no aircraft of its own */
+function carrierGroup(G,period,R,Y){Y=Y||{};const cv=G.warships.filter(w=>w.cls==='escort carrier'&&(w.from|0)<=period&&period<=(w.until===undefined?7:w.until));if(!cv.length)return null;
+  const pick=a=>a[Math.floor(R()*a.length)],cr=G.warships.filter(w=>(w.clsN===0||w.clsN===1)&&(w.from|0)<=period&&period<=(w.until===undefined?7:w.until));
+  const big=Math.floor(R()*2)===0?2:1,nc=1+Math.floor(R()*4),ne=(1+Math.floor(R()*4)+1)*(big>1?2:1);
+  const d=(Y.near_cm||409600)/100+Math.floor(R()*2048)*(Y.step_cm||200)/100,a=R()*Math.PI*2;
+  return {carrier:pick(cv),cruisers:cr.length?Array.from({length:nc},()=>pick(cr)):[],escorts:Array.from({length:ne},()=>pick(escortsFor(G,period))),d,a};}
 function mission(G,kind,ch,rules,seed){rules=rules||{};const R=rng(seed||1),pick=a=>a[Math.floor(R()*a.length)];ch=ch||{};
   const period=ch.period|0,type=ch.sub===undefined?3:ch.sub,crew=ch.crew|0,M=rules.mission||{};
   const hours=M.hours||[5.5,10,18.5,23],seas=M.weather_sea||[.2,.35,.5,.8];
@@ -139,7 +149,7 @@ function mission(G,kind,ch,rules,seed){rules=rules||{};const R=rng(seed||1),pick
   const st=['ahead','port','starboard','astern','portbow','starboardbow'];
   o.convoy={cols,rows:rowsN,mix:Array.from({length:cols*rowsN},()=>pick(mer)),escorts:Array.from({length:nEsc},(x,k)=>({type:pick(es),station:st[k%st.length]}))};
   o.convoy.escorts.forEach(e=>{e.name=e.type.name;});
-  o.air=airCover(period,ch.air===0,R,rules.air_cover);   /* AIR.ST#: yes, no */
+  o.carrierGroup=ch.air===0?carrierGroup(G,period,R,rules.air_cover):null;   /* AIR.ST#: yes, no */
   return o;}
 const TAU=Math.PI*2;
 /* a war patrol's area: weighted by the boat's kind and the part of the war (VIIPATRL.DAT for the Type VIIs and IIs,
@@ -153,6 +163,21 @@ function patrolArea(G,type,period,R){R=R||Math.random;const W=(type>=5?G.weights
 function convoyOnRoute(G,period,R){R=R||Math.random;const L=G.convoyRules.filter(c=>period>=c.first&&period<=Math.max(c.first,c.last)&&G.routes.has(c.route));
   const c=L.length?L[Math.floor(R()*L.length)]:null;if(!c)return null;let pts=G.routes.get(c.route).slice();if(c.kind===1)pts.reverse();return {route:c.route,from:c.from,to:c.to,points:pts};}
 function metres(lat0,lon0,lat,lon){const k=111320;return [(lon-lon0)*k*Math.cos(lat0*Math.PI/180),-(lat-lat0)*k];}
-const api={read,boat,mission,merchantTons,airCover,escortsFor,warshipsFor,loadout,torpTypes,patrolArea,convoyOnRoute,metres,rng};
+/* a historic mission's set-up from its own article (HISTORIC.LST's words: reading): the boat's type, the date where it
+   gives one, where the convoy lies from the boat and its heading. -> {sub, date: [y, m, d] | null, bearing, course} (radians, or null) */
+const MONTHS=['january','february','march','april','may','june','july','august','september','october','november','december'];
+const DIRS={north:0,'north-east':45,northeast:45,east:90,'south-east':135,southeast:135,south:180,'south-west':225,southwest:225,west:270,'north-west':315,northwest:315};
+function historic(text){const t=String(text||'').replace(/\s+/g,' '),lo=t.toLowerCase(),out={sub:null,date:null,bearing:null,course:null};
+  const ty=/type ?(ii|vii|ix) ?([a-d])?(?: ?\/ ?(\d\d))?/i.exec(t);
+  if(ty){const c=ty[1].toUpperCase(),l=(ty[2]||'').toUpperCase(),v=ty[3];out.sub=c==='II'?(l==='D'?1:0):c==='VII'?(l==='B'?2:v==='41'?4:3):(l==='B'?5:6);}
+  const d=new RegExp('('+MONTHS.join('|')+') (\\d{1,2}), (19\\d\\d)','i').exec(t);if(d)out.date=[+d[3],MONTHS.indexOf(d[1].toLowerCase())+1,+d[2]];
+  const D='(north-east|north-west|south-east|south-west|northeast|northwest|southeast|southwest|north|south|east|west)';
+  const b=new RegExp('(?:due |nearly due |just )?'+D+' of (?:you|your)','i').exec(t)||new RegExp('to your '+D,'i').exec(t)||new RegExp('convoy.{0,40}?\\bis '+D+'\\b','i').exec(t);
+  if(b)out.bearing=DIRS[b[1].toLowerCase()]*Math.PI/180;
+  else{const s2=/set your course to (\d{1,3}) degrees/i.exec(t);if(s2)out.bearing=(+s2[1])*Math.PI/180;}   /* the course to steer to meet her */
+  const c=/(?:heading|course of|headed)(?: of)?(?: about)? (\d{1,3}) degrees/i.exec(t);if(c)out.course=(+c[1])*Math.PI/180;
+  else{const w=/heading (north|south|east|west)\b/i.exec(t);if(w)out.course=DIRS[w[1].toLowerCase()]*Math.PI/180;}
+  return out;}
+const api={historic,read,boat,mission,merchantTons,crewQuality,carrierGroup,escortsFor,warshipsFor,loadout,torpTypes,patrolArea,convoyOnRoute,metres,rng};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotdGame=api;
 })(typeof window!=='undefined'?window:globalThis);

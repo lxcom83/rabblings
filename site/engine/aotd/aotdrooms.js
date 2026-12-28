@@ -19,7 +19,8 @@ const MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DE
 /* words wrapped to a width in the small font, for the briefings and summaries */
 function wrap(A,font,t,w){const out=[];for(const para of String(t).split('\n')){let line='';for(const word of para.split(/\s+/)){const tryL=line?line+' '+word:word;if(S.measure(A,font,tryL)>w&&line){out.push(line);line=word;}else line=tryL;}out.push(line);}return out;}
 function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>null,set:()=>{}},T=n=>(o.words||[])[n-1]||'';
-  const R={screen:'MAIN',stack:[],state:{},hover:-1,down:-1,dialog:null,career:null,mission:null,last:null};
+  const HOME=o.main||'MAIN';   /* the CD's main menu (MAIN_CD, with its On-Line Manual) when the player's copy has the manual */
+  const R={screen:HOME,stack:[],state:{},hover:-1,down:-1,dialog:null,career:null,mission:null,last:null};
   const L=n=>S.layout(A,n);
   const choices=it=>A.words(it.list)||[];
   const fmt=(s,...a)=>{let i=0;return String(s).replace(/%(\d*)l?[sdi]/g,()=>{const v=a[i++];return v===undefined?'':String(v);});};
@@ -28,13 +29,18 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
   const realGet=()=>{const k=keep.get('realism');if(k)return k;const d=(REAL.defaults||[]).find(x=>x.id===REAL.start)||{boxes:[],combat:0,sailing:0};return {boxes:Object.fromEntries((d.boxes||[]).map(b=>[b,true])),combat:d.combat,sailing:d.sailing};};
   R.realism=realGet;
   const picks={};   /* the single missions' choices, kept as the original keeps them while it runs */
-  function enter(name,state){R.screen=name;R.state=state||{};R.hover=-1;R.down=-1;const Ly=L(name);if(!Ly){R.screen='MAIN';return;}
+  /* the player's last choices, as the original's menus read them back from SIMIN.DAT (PS.EXE 0xBE96 reads it into its
+     mission record; the screens' choices are its +0x41 the boat (a byte), +0x47 crew, +0x49 convoy, +0x4B warship, +0x4D
+     escort, +0x4F air, +0x51 pack, +0x53 time, +0x55 weather and +0x06 the part of the war, words) */
+  {const f=A.file&&A.file('simin.dat');if(f&&f.length>=0x6f){const w=o=>f[o]|f[o+1]<<8;const v={sub:f[0x41],crew:w(0x47),convoy:w(0x49),warship:w(0x4b),escort:w(0x4d),air:w(0x4f),pack:w(0x51),time:w(0x53),weather:w(0x55),period:w(6)};
+    for(const scr of ['CONVOY','WARSHIP'])for(const [k,x] of Object.entries(v))if(x>=0&&x<20)picks[scr+'.'+k]=x;}}
+  function enter(name,state){R.screen=name;R.state=state||{};R.hover=-1;R.down=-1;const Ly=L(name);if(!Ly){R.screen=HOME;return;}
     const st=R.state;st.picks=st.picks||{};st.checks=st.checks||{};st.texts=st.texts||{};st.lists=st.lists||{};
-    for(const it of Ly.items)if(it.type===17&&st.picks[it.name]===undefined)st.picks[it.name]=picks[name+'.'+it.name]!==undefined?picks[name+'.'+it.name]:it.pick||0;
+    for(const it of Ly.items)if(it.type===17&&st.picks[it.name]===undefined){const v=picks[name+'.'+it.name],n=choices(it).length;st.picks[it.name]=v!==undefined&&(!n||v<n)?v:it.pick||0;}
     (ON[name]||{}).enter&&ON[name].enter(st,Ly);}
   R.go=(name,state)=>{R.stack.push({screen:R.screen,state:R.state});enter(name,state);};
-  R.back=()=>{const p=R.stack.pop();if(p){R.screen=p.screen;R.state=p.state;R.hover=-1;R.down=-1;const h=ON[p.screen];if(h&&h.back)h.back(R.state);}else enter('MAIN');};
-  R.home=n=>{R.stack.length=0;enter(n||'MAIN');};
+  R.back=()=>{const p=R.stack.pop();if(p){R.screen=p.screen;R.state=p.state;R.hover=-1;R.down=-1;const h=ON[p.screen];if(h&&h.back)h.back(R.state);}else enter(HOME);};
+  R.home=n=>{R.stack.length=0;enter(!n||n==='MAIN'?HOME:n);};
   const careers=()=>keep.get('careers')||[];
   const saveCareers=l=>keep.set('careers',l);
   const rankName=r=>T(27+r),medalName=m=>m>0?T(31+m):'',typeName=t=>T(20+t),baseName=b=>T(37+b),flotName=f=>T(46+f),periodName=p=>T(12+p);
@@ -43,7 +49,7 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
   /* ---- what each screen does: its items by name or by words */
   const textOf=it=>it.text||'';
   const ON={
-    MAIN:{},
+    MAIN:{},MAIN_CD:{},
     REALISM:{enter(st,Ly){const r=realGet();st.r=JSON.parse(JSON.stringify(r));for(const b of REAL.boxes||[])st.checks[b.tem]=!!st.r.boxes[b.id];st.picks.COM_LEV=st.r.combat;st.picks.SAI_MOD=st.r.sailing;upd(st);},
       pick(st,it){if(it.name==='COM_LEV')st.r.combat=st.picks.COM_LEV;if(it.name==='SAI_MOD')st.r.sailing=st.picks.SAI_MOD;
         if(it.name==='REA_DEF'){const d=(REAL.defaults||[])[st.picks.REA_DEF];if(d){st.r={boxes:Object.fromEntries(d.boxes.map(b=>[b,true])),combat:d.combat,sailing:d.sailing};for(const b of REAL.boxes)st.checks[b.tem]=!!st.r.boxes[b.id];st.picks.COM_LEV=d.combat;st.picks.SAI_MOD=d.sailing;}}upd(st);},
@@ -53,7 +59,13 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
     WARSHIP:{enter(st){diff(st);},pick(st){diff(st);},button(st,it){if(it.action===2600){R.mission={kind:'warship',choices:mineOf(st,'WARSHIP')};R.go('ORDERS');return true;}}},
     HISTORIC:{enter(st,Ly){const a=A.file('historic.lst')?(root.RabAotd||require('./aotdfiles.js')).articles(A.file('historic.lst')):[];st.arts=a;st.lists.list={rows:a.map(x=>x.title),top:0,sel:0};show(st);},
       list(st){show(st);},button(st,it){if(it.name==='Up'){st.lists.list.sel=Math.max(0,st.lists.list.sel-1);fit(st.lists.list,5);show(st);return true;}if(it.name==='Down'){st.lists.list.sel=Math.min(st.arts.length-1,st.lists.list.sel+1);fit(st.lists.list,5);show(st);return true;}
-        if(it.action===2600){R.mission={kind:'historic',choices:{mission:st.lists.list.sel,title:(st.arts[st.lists.list.sel]||{}).title}};R.go('ORDERS');return true;}}},
+        if(it.action===2600){const k=st.lists.list.sel,art=st.arts[k]||{},GMx=root.RabAotdGame||require('./aotdgame.js'),h=GMx.historic(art.text),P=(o.rules&&o.rules.career&&o.rules.career.periods)||[];
+          /* the part of the war from the article's date, else by its place in the list (ours) */
+          let period=Math.min(7,Math.floor(k*8/Math.max(1,st.arts.length)));if(h.date&&P.length){period=0;P.forEach((q,i)=>{const s0=q.start;if(h.date[0]*10000+h.date[1]*100+h.date[2]>=s0[0]*10000+s0[1]*100+s0[2])period=i;});}
+          /* the CD's own saved set-up for this mission (SIM/SAVE/HISTnn.SAV): its boat, date, part of the war, convoy and escorts */
+          let save=null;const sv=A.file('hist'+String(k).padStart(2,'0')+'.sav');if(sv)try{save=(root.RabAotd||require('./aotdfiles.js')).histSave(sv);}catch(e){save=null;}
+          if(save){period=Math.min(7,save.period);if(save.date)h.date=save.date;}
+          R.mission={kind:'historic',save,choices:{mission:k,title:art.title,sub:save&&save.boat?save.boat.type:h.sub,period,bearing:h.bearing,course:h.course,date:h.date}};R.go('ORDERS');return true;}}},
     TRAINING:{},
     ORDERS:{enter(st){const M=R.mission||{kind:'convoy',choices:{}},ch=M.choices||{};const day=C.dayOf(...((RU.career&&RU.career.periods||[])[ch.period|0]||{start:[1940,4,1]}).start)+Math.floor(Math.random()*60);
         M.day=day;const grid=(G&&G.grid.length?G.grid[Math.floor(Math.random()*G.grid.length)].name:'AL')+String(Math.floor(Math.random()*90+10));M.grid=grid;
@@ -144,20 +156,21 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
     if(it.type===1)press(it,i,Ly);};
   function press(it,i,Ly){const st=R.state,h=ON[R.screen]||{};if(h.button&&h.button(st,it,i,Ly))return;
     if(it.action===104){if(o.leave)o.leave();return;}
+    if(it.action===7000){if(o.library)o.library();return;}   /* ON-LINE MANUAL: our Library */
     if(/^(Cancel|Done|RETURN TO MAIN|Return)$/i.test(it.text||'')){R.back();return;}
     const to=NAMES[it.action];if(to&&L(to)){if(to==='MAIN')R.home('MAIN');else R.go(to);}}
   R.key=(code,ch)=>{const Ly=L(R.screen);if(!Ly)return;const st=R.state;
     if(st.caretItem&&(ch&&ch.length===1&&/[ -~]/.test(ch)||code==='Backspace')){const k=st.caretItem,v=st.texts[k]||'';st.texts[k]=code==='Backspace'?v.slice(0,-1):(v+ch).slice(0,20);return;}
     const want=code==='Enter'?13:code==='Escape'?27:0;
     if(want){const b=Ly.items.find(x=>x.type===1&&x.key===want);if(b){press(b,Ly.items.indexOf(b),Ly);return;}
-      if(want===27){if(R.screen!=='MAIN')R.back();return;}
+      if(want===27){if(R.screen!==HOME)R.back();return;}
       if(want===13&&st.caretItem){const s=Ly.items.find(x=>x.type===1&&/^(Select|OK|Accept)$/.test(x.text||''));if(s)press(s,Ly.items.indexOf(s),Ly);return;}}
     /* arrows and Enter walk the buttons, for a keyboard alone */
     const btns=Ly.items.map((x,i)=>[x,i]).filter(([x])=>x.type===1||x.type===17||x.type===14);if(!btns.length)return;
     if(code==='ArrowDown'||code==='ArrowUp'||code==='Tab'){let k=btns.findIndex(([,i])=>i===R.hover);k=(k+(code==='ArrowUp'?btns.length-1:1))%btns.length;if(k<0)k=0;R.hover=btns[k][1];return;}
     if((code==='Enter'||code===' ')&&R.hover>=0){const it=Ly.items[R.hover];R.click(it.x+1,it.y+1,1);}};
   R.items=items;R.enter=enter;R.ON=ON;R.T=T;
-  enter('MAIN');
+  enter(HOME);
   return R;}
 const api={create,NAMES,wrap};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotdRooms=api;

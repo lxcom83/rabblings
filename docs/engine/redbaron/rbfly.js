@@ -42,7 +42,7 @@ function ground(files,map,o){const R=root.RabRB||require('./rbfiles.js');const L
   const keys=[...new Set(['generic1.bmp',...list.filter(m=>m&&m.kind==='bitmap'&&files.has(m.file)).map(m=>m.file)])];
   function picture(name){const b=files.get(name);if(!b)return null;const bm=R.bitmap(b);if(bm.rgba)return {w:bm.w,h:bm.h,rgba:new Uint8Array(bm.rgba)};const P=bm.pal||o.pal,img=new Uint8Array(bm.w*bm.h*4);for(let i=0;i<bm.w*bm.h;i++){const c=bm.px[i];img[i*4]=P[c*4];img[i*4+1]=P[c*4+1];img[i*4+2]=P[c*4+2];img[i*4+3]=255;}return {w:bm.w,h:bm.h,rgba:img};}
   return {n:g.n,nd:g.nd,cell,height:H,square,square2,fine:map.fine?fine:null,keys,picture,season:base};}
-function terrain(THREE,files,map,o){const G=ground(files,map,o),LAND=root.RabFlyLand||require('../flight/land.js'),built=LAND.build(THREE,G),{group,heightAt,size}=built,cell=G.cell,base=G.season;
+function terrain(THREE,files,map,o){const G=ground(files,map,o),LAND=root.RabFlyLand||require('../flight/land.js'),built=LAND.build(THREE,G),{group,heightAt,size}=built,_g=(built.ground=G),cell=G.cell,base=G.season;
   return {group,heightAt,size,centre:[size[0]/2,-size[1]/2],cell,season:base,land:built,
     /* where a place of the given latitude and longitude lies, from the map's own landmarks (lndmrks*.dat) and its aerodromes */
     place(lat,lon,field){if(!o.geo)return null;const g=o.geo;let x=g.kx*lon+g.bx,y=g.ky*lat+g.by;
@@ -86,7 +86,7 @@ function fitGeo(map,files,marks){const R=root.RabRB||require('./rbfiles.js');con
    Floats at 20 top speed (mph), 24 cruise (mph), 28 climb (feet a minute); the side at 8 (0 German, 1 French, 2 British);
    at 0 and 4 the most g the airframe stands, up and down (airframeG: read by damage by part, rbparts.js, not by the flight). */
 function specs(bytes){const b=bytes,out=[],F=(o)=>new DataView(b.buffer,b.byteOffset+o,4).getFloat32(0,true),I=o=>new DataView(b.buffer,b.byteOffset+o,4).getInt32(0,true);
-  const n=I(20)&0xffff,size=(I(20)>>>16)&0xffff||156;for(let r=0;r<n&&100+(r+1)*size<=b.length;r++){const o=100+r*size;out.push({top:F(o+20),cruise:F(o+24),climb:F(o+28),raw4:F(o+16),airframeG:[F(o),F(o+4)]});}return out;}
+  const n=I(20)&0xffff,size=(I(20)>>>16)&0xffff||156;for(let r=0;r<n&&100+(r+1)*size<=b.length;r++){const o=100+r*size;out.push({top:F(o+20),cruise:F(o+24),climb:F(o+28),raw4:F(o+16),airframeG:[F(o),F(o+4)],rockets:I(o+148),bombs:I(o+152)});}return out;}
 
 const PLANE=root.RabFlyPlane||require('../flight/plane.js'),plane=PLANE.plane;
 /* The game's wing sections, in the order its flight model numbers them (the list is in Baron.exe); the files are in rb.vol.

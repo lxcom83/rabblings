@@ -38,13 +38,14 @@ bring new ones back into games via the yaml format".
 - **Origin:** the middle of the thing: a plane's centre of gravity, a ship's middle at the waterline, a building's middle
   at ground level.
 - **Moving parts are their own nodes**, named as below, each turning about its own X axis through its own origin.
-- **Detail levels:** a copy for far away is a second file named `<name>_lod1.glb` (fewer triangles, same origin and axes).
-  If a mod brings none, its full model is used at every distance.
+- **Detail levels:** copies for further off are second and third files named `<name>_lod1.glb` and `<name>_lod2.glb`
+  (fewer triangles, same origin, axes and part names). No `_lod2`: the `_lod1` is used instead; no `_lod1` either: the
+  full model at every size. A folder's `lods.json` lists which copies are there (the engine fetches only those).
 - **Damaged and wrecked copies:** `<name>_damaged.glb` (a ship or building hit but standing) and `<name>-wreck.glb` (a
   crashed craft or UFO, its origin on the ground it lies on). If a mod brings none, the game shows its own effects on the
   whole model.
-- **Cost, to stay quick on phones:** about 20,000 triangles for an aircraft or craft (5,000 for its `_lod1`), 15,000 for a
-  UFO, 30,000 for a ship, 3,000 for a building or vehicle; one or two pictures each at most 2048 pixels.
+- **Cost and quality:** the triangle and picture budgets for every kind (minimum, target and ceiling), the detail levels
+  (`_lod1`, `_lod2`), the battle budget, accuracy and the Plain/Historical marking rule are in `docs/MODEL-QUALITY.md`.
 - **Materials by name:** a material whose name holds `glow` is a lit panel (the game can pulse or dim it); `burner`
   brightens with the throttle (jet nozzles); `glass` is drawn see-through.
 - **No markings painted in the model's picture.** Roundels, crosses, numbers and squadron colours are laid on by the game
@@ -94,7 +95,7 @@ is `<name>_damaged.glb`. The page that moves them is `deep/dpmain.js`.
 
 One model per kind (ours today: `church`, `barn`, `cottage`, `farmhouse`, `hangar-wood`, `hangar-canvas`, `hangar-steel`,
 `nissen`, `windsock`, `gun-pit`, `fuel-tank`, the trees and more, in `flight/models/scenery/`). Inside a scenery pack the
-near copy's mesh is named `<kind>`, its far copy `<kind>_lod1` and its ruin `<kind>_wreck`. Destructible scenery uses the
+near copy's mesh is named `<kind>`, its far copies `<kind>_lod1` and `<kind>_lod2` (if it has one) and its ruin `<kind>_wreck`. Destructible scenery uses the
 ruin when it is destroyed. Trees and hedges (`tree-*`, `hedge`) sway and are never wrecked.
 
 ## Bringing models into a game through YAML
@@ -135,7 +136,7 @@ roster that names each model, and let the shared mod loader (`mod/mods.js`) take
 Defence's loader does now (opening nothing but the file itself). Until then, the names and conventions on this page are
 already the ones every new model of ours is made to.
 
-## Water, crossings and trenches (planned, 27 Dec 2026)
+## Water, crossings and trenches (27 Dec 2026; built 29 Dec 2026 in `world/country.js`)
 
 Rivers and trench lines are to be rebuilt as real 3D terrain, and set up now so that land vehicles and troops can use them later without rework. Every stretch of water in a map carries a kind, and every kind says who can cross it:
 
@@ -147,6 +148,8 @@ Rivers and trench lines are to be rebuilt as real 3D terrain, and set up now so 
 | `bridge` | stone arch, timber trestle, iron girder, rail, pontoon, footbridge | crosses for what it was built for (a footbridge takes troops, a rail bridge trains); a blown bridge crosses nothing |
 
 Trenches carry their line (front, support, reserve, communication), and wire and craters mark ground that troops cross slowly. Flight games only draw these; the crossing rules are there for the land games. A mod sets a stretch's kind in YAML (`water: ford`), and a bridge or ford is a named target a mission can point at.
+
+How it is kept: `RabCountry.plan(level, {era, date, seed})` gives `water` (each line's stretches end to end: `{id, line, kind, from, to}`, metres along it), `crossings` (`{id, kind: bridge | ford | level-crossing, type, x, y, heading, length, width, way, over, takes, name, target}`), `trenches` (`{id, side, line, points}`) and `wire`; `C.save()` writes them as plain JSON (`rabblings-country/1`). A line's own `water:` sets its kind (a stream that is `deep`, say); the rest by `world/country.yaml`'s `rivers` (water wider than `deep_over` is deep, narrower banked) and `crossings` (the bridge or ford each kind of way gets over each kind of water). The level's own bridges keep their ids (`bridge:<id>`) and stay mission targets. The bridges and fords are drawn by type in `flight/country.js`, from our own textures (`flight/art/country/`: stone, timber, gravel, mud bank, water, sandbags, revetment, duckboards, shell-torn ground) until each type has a model of its own made to this page's conventions.
 
 ## When we make a model
 
