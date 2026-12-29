@@ -378,3 +378,8 @@ footer .colophon{font:italic 400 16px var(--fell);color:var(--ink-faint)}
 .lore-hero{max-width:760px;margin:0 auto 32px}
 .lore-hero .art{position:relative;aspect-ratio:1310/818}
 @media (max-width:560px){.game-tab{padding:8px 10px;min-height:52px}.game-tab small{font-size:13px}}
+
+.engine-hero{margin:8px 0 40px}
+.engine-ways{list-style:none;padding:0;margin:10px 0 18px;display:flex;flex-direction:column;gap:10px;max-width:34em}
+.engine-ways li{padding-left:16px;border-left:2px solid var(--sepia)}
+.universe-head{border-top:1px solid rgba(214,196,150,.25);padding-top:28px;margin-top:8px}
