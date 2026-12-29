@@ -73,4 +73,24 @@
    r.data.forEach(function(m){var li=document.createElement('li'),a=document.createElement('a');a.href='maps.html#m-'+m.id;a.textContent=m.title;li.appendChild(a);li.appendChild(document.createTextNode(' by '+m.designer+' · '+m.votes+' thumbs up'));ul.appendChild(li);});
    box.textContent='';box.appendChild(ul);}).catch(function(){});
  })();
+ // home page: the engine's slideshow of the games brought in (5 s a picture; held while hovered or focused; none with reduced motion)
+ (function(){var show=document.querySelector('.engine-show');if(!show)return;
+  var box=show.querySelector('.slides'),slides=[].slice.call(show.querySelectorAll('.slide')),n=slides.length;if(n<2)return;
+  var at=0,timer=null,held=false,still=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var art=show.querySelector('.art'),cap=show.querySelector('figcaption'),dots=document.createElement('span');dots.className='show-dots';dots.setAttribute('role','group');dots.setAttribute('aria-label','Pictures');
+  function load(i){var im=slides[i].querySelector('img[data-src]');if(im){im.src=im.getAttribute('data-src');im.removeAttribute('data-src');}}
+  function go(i,byHand){i=(i+n)%n;load(i);load((i+1)%n);
+   slides.forEach(function(s,k){s.classList.toggle('on',k===i);if(k===i)s.removeAttribute('aria-hidden');else s.setAttribute('aria-hidden','true');});
+   [].forEach.call(dots.children,function(d,k){d.setAttribute('aria-current',k===i?'true':'false');});
+   at=i;box.setAttribute('aria-live',byHand?'polite':'off');if(byHand)start();}
+  function stop(){if(timer){clearInterval(timer);timer=null;}}
+  function start(){stop();if(still||held)return;timer=setInterval(function(){if(!document.hidden)go(at+1,false);},5000);}
+  function step(cls,label,glyph,d){var b=document.createElement('button');b.type='button';b.className='show-step '+cls;b.setAttribute('aria-label',label);b.textContent=glyph;b.addEventListener('click',function(){go(at+d,true);});art.appendChild(b);}
+  step('show-prev','Previous picture','\u2039',-1);step('show-next','Next picture','\u203a',1);
+  slides.forEach(function(s,k){var b=document.createElement('button');b.type='button';b.setAttribute('aria-label','Picture '+(k+1)+': '+(s.querySelector('.slide-name')||{}).textContent);b.addEventListener('click',function(){go(k,true);});dots.appendChild(b);});
+  if(cap)cap.appendChild(dots);
+  show.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse'){held=true;stop();}});show.addEventListener('pointerleave',function(e){if(e.pointerType==='mouse'){held=show.contains(document.activeElement);start();}});
+  show.addEventListener('focusin',function(){held=true;stop();});show.addEventListener('focusout',function(e){if(!show.contains(e.relatedTarget)){held=show.matches(':hover')&&!(window.matchMedia&&matchMedia('(hover: none)').matches);start();}});
+  go(0,false);start();
+ })();
 })();
