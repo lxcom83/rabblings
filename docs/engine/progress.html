@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rabblings Engine progress</title>
+<meta name="description" content="How far each game in the Rabblings Engine has come: every game against the same checks, from reading its files to touch screens and controllers.">
+<link rel="icon" href="../img/mark-64.png">
+<link rel="apple-touch-icon" href="../img/apple-touch-icon.png">
+<link rel="stylesheet" href="../style.css">
+<meta name="theme-color" content="#100c09">
+<style>
+/* the progress page: figures from each game's own progress.yaml (engine docs/PROGRESS.md); fonts are the site's own */
+ .pg{--bg:#15110d;--panel:#1b1611;--card:#1f1914;--line:#2f271f;--line2:#3a3026;--on:#3a2f22;--gold:#e0b062;--txt:#efe6d6;--dim:#cdbfa8;--faint:#a89a85;
+  --ok:#2f7d4f;--no:#b23a33;--part:#e0a43c;--track:#3a3026;
+  display:flex;flex-wrap:wrap;align-items:flex-start;max-width:1440px;margin:0 auto;color:var(--txt);font-size:17px}
+ .pg a{color:var(--gold)}.pg a:hover{color:#f3cf8c}
+ .side{flex:1 1 250px;max-width:290px;padding:26px 16px;border-right:1px solid var(--line);background:rgba(27,22,17,.85);align-self:stretch}
+ .side .back{display:inline-block;font:400 16px var(--fell);margin-bottom:18px}
+ .side h2{font:400 28px/1 var(--head);color:#e7c27e;margin:0 0 12px 10px}
+ .side h3{margin:20px 0 4px 12px;font:400 13px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+ .side ul{list-style:none;margin:0;padding:0}
+ .nav-i{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 12px;border-radius:8px;color:var(--txt)!important;text-decoration:none;font-size:17px;line-height:1.2}
+ .nav-i:hover{background:#2b231b}.nav-i[aria-current=page]{background:var(--on)}
+ .nav-i .n{flex:1}.nav-i .s{font-size:14px;color:var(--dim)}
+ .side .fine{margin:22px 12px 0;font-size:14px;line-height:1.5;color:var(--faint)}
+ .body{flex:999 1 560px;min-width:0;padding:34px 36px 60px;max-width:1150px}
+ .body h1{font:400 clamp(34px,5vw,50px)/1.05 var(--head);color:#f1dcae;margin:0}
+ .lead{margin:10px 0 0;max-width:720px;line-height:1.55;color:var(--dim)}
+ .key{display:flex;flex-wrap:wrap;gap:8px 22px;margin:20px 0 16px;padding:0;list-style:none;font-size:15px;color:var(--dim)}
+ .key li{display:flex;align-items:center;gap:8px}
+ .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+ .chip{min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid #4a3d2e;background:transparent;color:var(--txt);font:400 16px var(--body);cursor:pointer}
+ .chip:hover{border-color:var(--gold)}.chip[aria-pressed=true]{background:var(--on);border-color:var(--gold)}
+ .gridbox{position:relative;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line2);border-radius:12px;background:rgba(21,17,13,.7)}
+ .grid{border-collapse:separate;border-spacing:0;width:100%;min-width:1010px}
+ .grid th,.grid td{border-bottom:1px solid var(--line);padding:9px 5px;text-align:center;vertical-align:middle}
+ .grid thead th{background:#221b14;color:var(--dim);font:600 12px/1.2 var(--body);letter-spacing:.04em;text-transform:uppercase;vertical-align:bottom;cursor:help}
+ .grid thead th:first-child{text-align:left;padding-left:14px;cursor:default}
+ .grid tbody th{text-align:left;padding-left:8px;font-weight:400;position:sticky;left:0;background:#18130f;z-index:1;min-width:190px}
+ .grid tr.more td{text-align:left;background:#1a1510;padding:0}
+ .grid tbody tr:last-child>*{border-bottom:0}
+ .open-b{display:flex;align-items:flex-start;gap:8px;width:100%;min-height:44px;padding:4px 6px;border:0;background:transparent;color:var(--txt);text-align:left;cursor:pointer;font:600 17px/1.2 var(--body);border-radius:6px}
+ .open-b:hover{background:#2b231b}
+ .open-b .chev{flex:none;width:16px;height:16px;margin-top:2px;transition:transform .15s}.open-b[aria-expanded=true] .chev{transform:rotate(90deg)}
+ .open-b small{display:block;font:400 13px var(--body);color:var(--faint);margin-top:2px}
+ .ov{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:600;font-size:15px}
+ .pie{display:inline-block;flex:none;border-radius:50%;width:22px;height:22px}
+ .ico{display:inline-flex;justify-content:center;align-items:center}
+ .na{font-weight:600;color:#7d705e}
+ .moreb{position:sticky;left:0;box-sizing:border-box;width:var(--bw,100%);padding:14px 18px 18px 40px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:10px 30px;font-size:16px;line-height:1.5}
+ .moreb h4{margin:0 0 4px;font:600 13px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+ .moreb ul{margin:0;padding-left:1.1em}.moreb .todo li{margin:2px 0}
+ .moreb .todo .w{color:var(--faint)}
+ .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+ .btn-p,.btn-s{display:inline-flex;align-items:center;min-height:44px;padding:9px 18px;border-radius:8px;font:600 16px var(--body);text-decoration:none}
+ .btn-p{background:#c8913f;color:#1a140e!important}.btn-p:hover{background:#dba653}
+ .btn-s{border:1px solid #4a3d2e;color:var(--gold)}.btn-s:hover{border-color:var(--gold)}
+ .stages{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+ .stages li{background:var(--card);border:1px solid var(--line2);border-radius:12px;padding:16px;min-width:0}
+ .stages .h{display:flex;align-items:center;gap:10px;font:600 13px var(--body);letter-spacing:.06em;color:var(--faint)}
+ .stages .t{margin-top:10px;font:600 18px/1.25 var(--body)}
+ .stages p{margin-top:6px;font-size:15px;line-height:1.5;color:var(--dim)}
+ .body h2{margin:38px 0 14px;font:400 30px/1.1 var(--head);color:#e7c27e}
+ .hero{display:flex;flex-wrap:wrap;gap:30px;align-items:center}
+ .big{flex:none;width:150px;height:150px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+ .big>div{width:108px;height:108px;border-radius:50%;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center}
+ .big b{font:400 34px var(--head);color:#f1dcae}.big span{font-size:13px;color:var(--faint)}
+ .grp{font:600 13px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+ .tested{margin-top:8px;font-size:15px;color:var(--dim)}
+ .checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .checks>div{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 14px}
+ .checks .l{font-weight:600}.checks .w{font-size:15px;color:var(--faint);margin-top:1px}
+ .say{margin:18px 0;padding:14px 16px;border:1px solid #6b2a24;border-radius:10px;background:#241310;color:#f0c8bd;line-height:1.5}
+ .say:empty{display:none}
+ .stamp{margin-top:14px;font-size:14px;color:var(--faint)}
+ #tip{position:fixed;z-index:50;max-width:260px;padding:8px 10px;border-radius:8px;background:#2b2219;border:1px solid #5c4a35;color:var(--txt,#efe6d6);font:400 15px/1.4 var(--body);pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+ @media (max-width:980px){.stages{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ @media (max-width:760px){
+  .side{max-width:none;flex-basis:100%;border-right:0;border-bottom:1px solid var(--line);padding:18px 12px}
+  .side ul.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:2px}
+  .side .fine{display:none}
+  .body{padding:24px 14px 50px}
+  .moreb{grid-template-columns:1fr;padding:12px 14px 16px}
+  .checks,.stages{grid-template-columns:1fr}
+  .grid tbody th{min-width:160px}
+ }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top"><div class="wrap">
+ <a class="brand" href="../"><img class="mark" src="../img/mark-64.png" width="30" height="30" alt="">Rabblings</a>
+ <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+ <nav class="nav" id="nav" aria-label="Main"><a class="play" href="../#main">Games</a><a href="../lore.html">Lore</a><a href="../lore.html#peoples">Races</a><a href="../globe.html">Globe</a><a href="../maps.html">Community maps</a><a href="./" aria-current="page">Engine</a><a href="../#news">News</a><button class="acct-btn" id="acct-btn" type="button">Sign in</button></nav>
+</div></header>
+
+<div class="pg">
+ <nav class="side" aria-label="Games">
+  <a class="back" href="./">&#8592; Back to the engine</a>
+  <h2>Progress</h2>
+  <ul><li><a class="nav-i" id="nav-all" href="#">
+   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e0b062" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span class="n">All games</span></a></li></ul>
+  <div id="sidelist"></div>
+  <p class="fine">New games join this list as the engine takes them in.</p>
+ </nav>
+
+ <main class="body" id="main">
+  <noscript><p class="say">This page reads each game's progress file as it opens, which needs JavaScript.</p></noscript>
+  <div class="say" id="say" role="alert"></div>
+
+  <section id="overview" aria-labelledby="ov-h">
+   <h1 id="ov-h">What's done, and what isn't</h1>
+   <p class="lead">Every game in the Rabblings Engine goes through the same four stages. This shows where each one is up to. Open a game's row for more, or pick it on the left.</p>
+   <ul class="key" aria-label="Key">
+    <li><span class="ico" data-v="done"></span>Done</li>
+    <li><span class="pie" style="background:conic-gradient(#e0a43c 60%,#3a3026 0)" aria-hidden="true"></span><span data-tip="The slice shows roughly how much is done. Hover or tap a mark to see the figure.">Part done</span></li>
+    <li><span class="ico" data-v="none"></span>Not started</li>
+    <li><span class="ico" data-v="n/a"></span>Doesn't apply</li>
+   </ul>
+   <div class="chips" role="group" aria-label="Show">
+    <button type="button" class="chip" data-f="All" aria-pressed="true">All</button>
+    <button type="button" class="chip" data-f="Theatres of War" aria-pressed="false">Theatres of War</button>
+    <button type="button" class="chip" data-f="Older games" aria-pressed="false">Older games</button>
+   </div>
+   <div class="gridbox" tabindex="0" role="region" aria-label="Every game against every check (scrolls sideways)">
+    <table class="grid">
+     <thead><tr id="heads"><th scope="col">Game</th><th scope="col" data-tip="Every check that applies, together">Overall</th></tr></thead>
+     <tbody id="rows"><tr><td colspan="14" style="padding:22px;color:#a89a85">Reading each game's progress file...</td></tr></tbody>
+    </table>
+   </div>
+   <h2>What the stages mean</h2>
+   <ol class="stages" id="stagecards"></ol>
+   <p class="stamp">The figures come from each game's own progress file in the engine, brought up to date with every release. <a href="docs/rules.html">Master Rules</a></p>
+  </section>
+
+  <section id="detail" hidden aria-live="polite"></section>
+ </main>
+</div>
+
+<footer><div class="wrap">
+ <nav class="fnav" aria-label="Footer"><a href="../play/">Play</a><a href="../builder/">Map builder</a><a href="../lore.html">Lore</a><a href="../globe.html">Globe</a><a href="../maps.html">Community maps</a><a href="./">Engine</a><a href="../account.html">Account</a><a href="../privacy.html">Privacy</a><a href="../credits.html">Credits</a></nav>
+ <p>The Rabblings games are free to play and source available, by Luke83. <a href="https://github.com/lxcom83/rabblings">Source on GitHub</a> &middot; <a href="https://github.com/lxcom83/rabblings/blob/main/LICENSE.md">Licence</a></p>
+</div></footer>
+<div id="tip" role="tooltip" hidden></div>
+
+<script src="../races.js"></script>
+<script src="../account.js"></script>
+<script src="../site.js"></script>
+<script src="mod/yaml.js"></script>
+<script src="lib/progress.js"></script>
+<script>
+/* The progress page. Every figure is read from the engine's own files as the page opens: lib/progress.js names the games
+   and the checks, and each game's progress.yaml (read with the engine's mod/yaml.js) holds its values. Nothing is typed here. */
+(function(){
+'use strict';
+const $=id=>document.getElementById(id),say=t=>{$('say').textContent=t;};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+if(!window.RabYaml||!window.RabProgress){say('The progress page could not start: '+(!window.RabYaml?'the engine\'s YAML reader (mod/yaml.js)':'the engine\'s progress list (lib/progress.js)')+' is missing from this copy of the site.');$('rows').innerHTML='';return;}
+const P=RabProgress,SHORT={files:'Files',plays:'Plays',compared:'Side by side',extras:'Extras',yaml:'YAML',mods:'Mods',saves:'Saves',origsaves:'Original saves',menu:'Menu',touch:'Touch',screens:'Wide and tall',controller:'Controller'};
+const GREEN='#2f7d4f',AMBER='#e0a43c',TRACK='#3a3026';
+const pieBg=n=>n===null?'conic-gradient('+TRACK+' 100%,'+TRACK+' 0)':n>=100?GREEN:'conic-gradient('+AMBER+' '+n+'%,'+TRACK+' 0)';
+const pie=(n,size)=>'<span class="pie" aria-hidden="true" style="width:'+size+'px;height:'+size+'px;background:'+pieBg(n)+'"></span>';
+const ICON={done:s=>'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="'+GREEN+'"/><path d="M6.5 12.5l3.5 3.5 7.5-8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ none:s=>'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#b23a33"/><path d="M8 8l8 8M16 8l-8 8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>',
+ 'n/a':()=>'<span class="na" aria-hidden="true">&mdash;</span>'};
+const mark=(v,s)=>{const n=P.value(v);return n===null?ICON['n/a'](s):n>=100?ICON.done(s):n<=0?ICON.none(s):pie(n,s);};
+for(const el of document.querySelectorAll('.ico[data-v]'))el.innerHTML=mark(el.dataset.v,22);
+/* the column heads: short words, the full name and what it means in the popup */
+$('heads').insertAdjacentHTML('beforeend',P.CHECKS.map(c=>'<th scope="col" tabindex="0" data-tip="'+esc(c.label+': '+c.tip)+'"><span aria-hidden="true">'+esc(SHORT[c.key])+'</span><span class="sr">'+esc(c.label)+'</span></th>').join(''));
+$('stagecards').innerHTML=P.STAGES.map(s=>'<li><div class="h">STAGE '+s.n+'</div><div class="t">'+esc(s.name)+'</div><p>'+esc(s.about)+'</p></li>').join('');
+
+let games=[],filter='All',openRow=null;
+/* every game in the engine's list; one that cannot be read is named, and the rest still show */
+async function load(){const bad=[];
+ const got=await Promise.all(P.GAMES.map(async id=>{try{const r=await fetch(id+'/progress.yaml',{cache:'no-cache'});if(!r.ok)throw new Error(r.status===404?'the file is missing':'it could not be fetched ('+r.status+')');
+   const d=RabYaml.parse(await r.text()),p=P.check(d,id);if(p.length)throw new Error(p[0].replace(id+'/progress.yaml: ',''));return Object.assign({id},d,{sum:P.sum(d)});}
+  catch(e){bad.push(id+'/progress.yaml: '+e.message);return null;}}));
+ games=got.filter(g=>g&&g.listed);
+ if(bad.length)say((games.length?'Some games could not be shown. ':'No game could be shown. ')+bad.join('. ')+'.');
+ side();route();}
+function side(){const groups=P.GROUPS.filter(g=>games.some(x=>x.group===g));
+ $('sidelist').innerHTML=groups.map(g=>'<h3>'+esc(g)+'</h3><ul class="list">'+games.filter(x=>x.group===g).map(x=>'<li><a class="nav-i" href="#'+x.id+'" data-g="'+x.id+'">'+pie(x.sum.score,22)+'<span class="n">'+esc(x.name)+'</span><span class="s">'+x.sum.score+'%</span></a></li>').join('')+'</ul>').join('');
+ for(const b of document.querySelectorAll('.chip'))b.hidden=b.dataset.f!=='All'&&!groups.includes(b.dataset.f);}
+function rows(){const list=games.filter(g=>filter==='All'||g.group===filter);
+ if(!list.length){$('rows').innerHTML='<tr><td colspan="14" style="padding:22px;color:#a89a85">No games to show here yet.</td></tr>';return;}
+ $('rows').innerHTML=list.map(g=>{const s=g.sum,open=openRow===g.id;
+  return '<tr><th scope="row"><button type="button" class="open-b" aria-expanded="'+open+'" aria-controls="more-'+g.id+'" data-open="'+g.id+'">'+
+    '<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l6 5-6 5" fill="none" stroke="#e0b062" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'+
+    '<span>'+esc(g.name)+'<small>'+(s.finished?'All four stages done':'Stage '+s.stage+' of 4')+'</small></span></button></th>'+
+   '<td><div class="ov" data-tip="'+s.score+'% of every check that applies">'+pie(s.score,26)+s.score+'%</div></td>'+
+   P.CHECKS.map(c=>{const v=g.checks[c.key],w=P.word(v);return '<td data-tip="'+esc(c.label+': '+w)+'"><span class="ico" role="img" aria-label="'+esc(c.label+': '+w)+'">'+mark(v,22)+'</span></td>';}).join('')+'</tr>'+
+   '<tr class="more" id="more-'+g.id+'"'+(open?'':' hidden')+'><td colspan="14">'+more(g)+'</td></tr>';}).join('');fit();}
+/* the opened row stays within the part of the grid that can be seen (on a phone the grid is wider than the screen) */
+const fit=()=>{const b=document.querySelector('.gridbox');if(b)b.style.setProperty('--bw',b.clientWidth+'px');};addEventListener('resize',fit);
+function more(g){const s=g.sum;
+ return '<div class="moreb"><div><h4>Status</h4><p>'+esc(g.status)+'</p><h4 style="margin-top:12px">Tested with</h4><p>'+esc(g.tested)+'</p>'+
+  (g.notes&&g.notes.length?'<h4 style="margin-top:12px">Notes</h4><ul>'+g.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'')+'</div>'+
+  '<div><h4>Still to do</h4>'+(s.todo.length?'<ul class="todo">'+s.todo.map(t=>'<li>'+esc(t.label)+' <span class="w">('+esc(P.word(t.value).toLowerCase())+')</span></li>').join('')+'</ul>':'<p>Nothing: every check is done.</p>')+
+  '<div class="btns"><a class="btn-s" href="#'+g.id+'">Full details</a><a class="btn-p" href="'+esc(g.play)+'">Open the game</a></div></div></div>';}
+function detail(g){const s=g.sum,st=P.STAGES;
+ $('detail').innerHTML='<div class="hero"><div class="big" style="background:'+pieBg(s.score)+'" role="img" aria-label="'+s.score+'% done overall"><div><b>'+s.score+'%</b><span>done overall</span></div></div>'+
+  '<div style="flex:1 1 320px;min-width:0"><div class="grp">'+esc(g.group)+'</div><h1 style="margin-top:6px">'+esc(g.name)+'</h1><p class="lead">'+esc(g.status)+'</p>'+
+  '<p class="tested"><strong>Tested with:</strong> '+esc(g.tested)+'</p>'+
+  '<div class="btns"><a class="btn-p" href="'+esc(g.play)+'">Open the game</a><a class="btn-s" href="#">All games</a></div></div></div>'+
+  '<h2>The four stages</h2><ol class="stages">'+s.stages.map((x,i)=>'<li><div class="h">'+pie(x.score,30)+'STAGE '+x.n+'</div><div class="t">'+esc(st[i].name)+'</div><p>'+(x.score===null?'Doesn\u2019t apply to this game':x.score>=100?'Done':x.score<=0?'Not started':'About '+x.score+'% done')+'</p></li>').join('')+'</ol>'+
+  '<h2>Every check</h2><div class="checks">'+P.CHECKS.map(c=>{const v=g.checks[c.key];return '<div><span class="ico" style="flex:none;width:26px">'+mark(v,24)+'</span><div style="min-width:0"><div class="l" data-tip="'+esc(c.tip)+'">'+esc(c.label)+'</div><div class="w">'+esc(P.word(v))+'</div></div></div>';}).join('')+'</div>'+
+  (g.notes&&g.notes.length?'<h2>Notes</h2><ul class="lead">'+g.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'');}
+/* #redbaron opens a game's own page; anything else is the overview */
+function route(){const id=location.hash.slice(1),g=games.find(x=>x.id===id);
+ $('overview').hidden=!!g;$('detail').hidden=!g;
+ for(const a of document.querySelectorAll('.nav-i'))a.removeAttribute('aria-current');
+ const cur=g?document.querySelector('.nav-i[data-g="'+g.id+'"]'):$('nav-all');if(cur)cur.setAttribute('aria-current','page');
+ if(g){detail(g);document.title=g.name+': progress | Rabblings Engine';if(innerWidth<=760)$('main').scrollIntoView();else scrollTo(0,0);}else{rows();document.title='Rabblings Engine progress';}}
+addEventListener('hashchange',route);
+$('nav-all').addEventListener('click',e=>{e.preventDefault();history.pushState(null,'',location.pathname+location.search);route();});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b){const id=b.dataset.open;openRow=openRow===id?null:id;rows();const nb=document.querySelector('[data-open="'+id+'"]');if(nb)nb.focus();return;}
+ const c=e.target.closest('.chip');if(c){filter=c.dataset.f;for(const x of document.querySelectorAll('.chip'))x.setAttribute('aria-pressed',x===c);rows();return;}
+ const a=e.target.closest('a.btn-s[href="#"]');if(a){e.preventDefault();history.pushState(null,'',location.pathname+location.search);route();}});
+/* hover popups, shown on focus too, and for a moment on a tap */
+{const tip=$('tip');let hold=0;const show=el=>{tip.textContent=el.dataset.tip;tip.hidden=false;const r=el.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
+  let x=r.left+r.width/2-w/2,y=r.top-h-8;if(y<6)y=r.bottom+8;tip.style.left=Math.max(6,Math.min(innerWidth-w-6,x))+'px';tip.style.top=y+'px';},hide=()=>{tip.hidden=true;};
+ document.addEventListener('pointerover',e=>{if(e.pointerType==='touch')return;const el=e.target.closest('[data-tip]');if(el)show(el);else hide();});
+ document.addEventListener('focusin',e=>{const el=e.target.closest('[data-tip]')||(e.target.querySelector&&e.target.querySelector(':scope>[data-tip]'));if(el)show(el);else hide();});
+ document.addEventListener('pointerup',e=>{if(e.pointerType!=='touch')return;const el=e.target.closest('[data-tip]');clearTimeout(hold);if(el){show(el);hold=setTimeout(hide,2200);}else hide();});
+ addEventListener('scroll',hide,{passive:true});$('main').addEventListener('scroll',hide,{passive:true,capture:true});}
+load().catch(e=>say('The progress page could not read the games: '+e.message));
+})();
+</script>
+</body>
+</html>
