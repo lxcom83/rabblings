@@ -128,9 +128,13 @@ aerodrome), Preferences, Fly Now and Realism Options (a workshop), Ace Preview (
 case, the medals laid on its lid's felt); the game's own films are not run behind them, as they could not be seen. Fly
 Now's settings and Realism Options carry their words and boxes on the game's own boards, so those boards are kept over
 our workshop until we draw words of our own. The Realism Settings slider has our brass groove and knob over the game's
-panel, whose Low and High stay. Classic keeps every one of the game's own. Before the main menu the Rabblings side shows
-our four opening paintings (dawn, over the lines, the duel, home) where the game plays its own film (`INTRO.AVI`, which
-is not drawn yet); a key, a tap, a click or Skip ends them.
+panel, whose Low and High stay. Classic keeps every one of the game's own. The start (since 29 December 2026): black
+from the loading screen's Start until the game's own Sierra film (nothing of ours, neither the hangar nor the menu's
+plates, shows between), then one title. Classic: the game's own title (`title.bmp`) alone, as the game goes from its
+films to it; its intro film (`INTRO.AVI`) is left out, as it is not drawn yet. Rabblings (the look's Title option,
+Painted): our four opening paintings (dawn, over the lines, the duel, home) in the intro's place, then our painted title
+in place of the game's, never the game's title as well. A key, a tap, a click or Skip ends each. Moving the Rabblings
+slider while a title is up puts the other side's title in its place.
 
 ## Single missions
 
@@ -188,10 +192,11 @@ the original run under Wine (28 December 2026). What is still not the same:
 
 | What | The original | Ours | Why |
 |---|---|---|---|
-| End Flight (Escape) | End Mission, Abort Mission, Restart Mission, Return To Sim; after a crash without Return To Sim | Classic: the same four exactly, in the game's white box at its size and place. Rabblings (and our Free move): the same box, with our Rabblings bar in its own box under it (beside it on a short screen) | The Rabblings bar holds all of ours: Hangar, Theatres, Hide (H), View (C), Pause (P), Again (after a crash, outside a career), Sound, Keys, Options (right-click), the sky, Clouds, the look, Quality, Stick, Bomb and End (with a mission). A press puts the menu away and does it. Classic needs no entry of ours: End and Abort Mission go back to the menus, where Theatres is |
+| End Flight (Escape) | End Mission, Abort Mission, Restart Mission, Return To Sim; after a crash without Return To Sim | The same four, in the game's white box at its size and place, and under them one button of ours in the same style: Rabblings, with the letter badge on it. It is there in Classic and in Rabblings, and after a crash | Rabblings opens the one Rabblings menu (`redbaron/rbmenu.js`, `ui/menu.js`; Master Rules, 29 December 2026), which holds everything of ours that was in the Rabblings bar under this box until then: the look's slider and options (with the sky's weather and low clouds behind Sky's Customise), Flying and Enemy, Keys, Stick, View (C), Hide (H), Pause (P), Sound, Volume, Music, Films, Quality and the in-flight preferences. Its own menu button is this box; Leave game goes to Theatres of War |
 | In-flight preferences (a right-click) | Sounds..., Terrain..., Object..., Screen..., Cancel, close together in the middle of the screen | The same five, the same places and spacing (compared with the original's own screen, 28 December); the panels' words from `rmpref.dat`. A touch screen: hold the Menu button | What each changes is as Graphic Options (above) |
-| On the screen | The cockpit and its dials; the game's messages along the top (`rmsim.dat`), "Paused" in red, "2x" for time; no buttons | The same: no buttons of ours in the air on a desktop, Classic or Rabblings, and no Theatres link. The Rabblings side adds one readout at the bottom left. A touch screen (no Escape, no right button, no keyboard) has small Menu and Keys buttons at the top right beside the touch stick, throttle, Fire and Pause: Menu is End Flight, held it is the in-flight preferences; Keys is every key as a button | |
-| Our buttons | none | In the Escape menu's Rabblings bar (above), each a word or two, its key in small, the rest in its hover popup. Nothing of ours along the top | Was a Menu button at the top right until 28 December |
+| On the screen | The cockpit and its dials; the game's messages along the top (`rmsim.dat`), "Paused" in red, "2x" for time; no buttons | The same: no buttons of ours in the air on a desktop, Classic or Rabblings, and no Theatres link, but the Rabblings badge in the top right corner (as in every game), which fades a few seconds after the last input and comes back with the mouse, a touch or a key. The Rabblings side adds one readout at the bottom left. A touch screen (no Escape, no right button, no keyboard) has small Menu and Keys buttons at the top right (left of the badge) beside the touch stick, throttle, Fire and Pause: Menu is End Flight, held it is the in-flight preferences; Keys is every key as a button | |
+| Our buttons | none | In the Rabblings menu (above), reached by the badge, F10, or the Rabblings button under End Flight; each a word or two, the rest in its hover popup. Nothing of ours along the top but the badge | Was a Menu button at the top right until 28 December, then a Rabblings bar under End Flight until 29 December |
+| Cam up (hold) | F10 | Insert (the Keys pad's Cam up button too) | F10 opens the Rabblings menu in every game and cannot be remapped away (Master Rules); Page Up is the cockpit's look up |
 | The stick by keyboard | The joystick, or the arrows | The arrows only (W, A, S, D, Q, E are the game's own keys in the air) | Free move keeps its own keys |
 | The autopilots | Full (flies, fights, lands), Level (about 70% throttle), Navigation (to each waypoint) | The same three, and A for off; Full fights and flies the waypoints | Ours: how they fly; Full does not land |
 | Time compression | 2x to 16x; refused with enemies near; off without the autopilot | The same | What counts as near is ours (3 km) |

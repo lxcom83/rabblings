@@ -29,7 +29,7 @@ const DEF={states:null,search_kn:12.5,search_with_partner_kn:10,surface_kn:20,cr
   spread_kn:7,hunters_max:3,radar_cm:[0,280000,560000,3704000,3704000,5556000,5556000,5556000],radar_mast_cm:1199,
   radar_size:[102,30,151,101,224,172,331,243,491,314,727,385,1077,456,1596,527,2365,598,3503,669,5190,740,7689,811,11391,882,16875,953,25000,1024],
   horizon_cm:[570900,807400,1141800,1614800,2283700,3229600,4567400,6459200,9134800,12918600]};
-const ADEF={height_m:50,line_deg:15,open_m:3000,run_m:2000,release_m:1000,stick:4,spacing_m:50,set_m:25,gun_s:4.17,leave_m:185200,surface_m:8,attack_kmh:222,release_early_s:10,release_throw_s:5,sink_ms:3,round_ms:500,round_down_ms:19.6};
+const ADEF={height_m:50,line_deg:15,open_m:3000,run_m:2000,release_m:1000,stick:4,spacing_m:50,set_m:25,gun_s:4.17,leave_m:185200,surface_m:8,attack_kmh:222,release_early_s:10,release_throw_s:5,aim:'seen',aim_spread_s:1,sink_ms:3,round_ms:500,round_down_ms:19.6};
 const GDEF={reach_m:8000,min_m:500,arc_deg:135,quality:1024,miss_m:40,miss_per:.08,short:.75,speed_ms:500,meet_m:5,surface_m:4.5,
   reload_s:{escort:6,warship:2,merchant:12,merchant_throw:3.75,boat:6},rounds:{escort:1000,warship:10000,boat:220}};
 /* a ship's gun (0x1BC14, 0x1BCD4): its aim at a target starts at 1024 and closes by a sixteenth each shot (+0x14); the
@@ -130,7 +130,7 @@ function create(T0,A0,o){const T=Object.assign({},DEF,T0||{}),AA=Object.assign({
     if(!r&&d>win){plan(e,b,W);return;}
     const above=g.tgt&&(g.depth-g.tgt.depth)>=T.above_m;
     if(r||g.beh===BH.PLASTER||!g.tgt||!above)pattern(e,W);else hedgehog(e,W);
-    if(g.tgt===b&&!b.lost&&dist(e,b)<250&&b.depth>30&&!(W.hydroBroken&&W.hydroBroken()))W.events.push({type:'warn',text:(r||g.beh===BH.PLASTER||!above)?'Depth charges in the water!':'Whistle bombs in the water!'});
+    if(g.tgt===b&&!b.lost&&dist(e,b)<250&&b.depth>30&&!(W.hydroBroken&&W.hydroBroken()))W.events.push({type:'warn',text:(r||g.beh===BH.PLASTER||!above)?'Charges dropped!':'Charges falling, they whistle!'});
     if(g.tgt)g.depth=g.tgt.depth;
     if(handOver(e,W)){const l=g.lead;if(l)follow(e,l,W);}else{g.st=S.SONAR;g.boxT=W.time;boxStart(e,W,0,T.box_first_s);}}
   /* 0x152FC: a box search begun: legs growing by 800 m, a right angle at each */
@@ -240,7 +240,13 @@ function create(T0,A0,o){const T=Object.assign({},DEF,T0||{}),AA=Object.assign({
       else if(P.phase===2){const I=intercept(P,b);turn(I.hdg);if(P.left>0)P.speed=Math.min(AA.attack_kmh,P.spec.kmh||AA.attack_kmh)/3.6;
         /* 0x40249: within 1 km of the intercept point, 0x40460 turns her onto the intercept heading and sets the release for
            the intercept's time less 10 s plus a throw of 0 to 5 s (0x1555, 0xAAA in clock ticks, 546 a second) */
-        if(I.d<AA.release_m){P.phase=3;P.runHdg=I.hdg;P.relAt=P.t+Math.max(0,I.t-AA.release_early_s+R()*AA.release_throw_s);P.drops=null;}else if(off<line&&near)guns();}
+        if(I.d<AA.release_m){P.phase=3;P.runHdg=I.hdg;
+          /* as seen in DOSBox (a late-war convoy, air cover, the boat surfaced at flank): both runs that were seen damaged the boat
+             (the bridge hatch, then the pressure hull), so the stick is released to fall across her: its middle on the intercept
+             point after the bombs' fall, give or take a second (sea.yaml aim: seen). The program's timing as read (the intercept
+             less 10 s, plus a throw under 5 s) would drop it 100 to 400 m short, so that reading is kept in the rules but not flown */
+          const fall=Math.sqrt(2*Math.max(0,AA.height_m)/G0),n=Math.min(AA.stick,Math.max(1,P.left)),gap=AA.spacing_m/Math.max(1,P.speed);
+          P.relAt=AA.aim==='read'?P.t+Math.max(0,I.t-AA.release_early_s+R()*AA.release_throw_s):P.t+Math.max(0,I.t-fall-(n-1)/2*gap+(R()*2-1)*(AA.aim_spread_s===undefined?1:AA.aim_spread_s));P.drops=null;}else if(off<line&&near)guns();}
       else if(P.phase===3){P.heading=P.runHdg;if(off<line&&b.surfaced)guns();
         if(!P.drops&&P.t>=P.relAt){if(P.left<=0&&P.bombs<=0){P.mode='home';P.cx=P.x;P.cz=P.z;}else{const n=Math.min(AA.stick,P.left);P.left-=n;P.drops={n,next:P.t,gap:AA.spacing_m/Math.max(1,P.speed)};}}
         if(P.drops){while(P.drops.n>0&&P.t>=P.drops.next){drop(P,b,W,AA.set_m);P.drops.n--;P.drops.next+=P.drops.gap;}
@@ -256,7 +262,7 @@ function create(T0,A0,o){const T=Object.assign({},DEF,T0||{}),AA=Object.assign({
     function drop(P,b,W,set){const fall=Math.sqrt(2*Math.max(0,P.alt)/G0),along=P.speed*fall;
       W.charges.push({x:P.x+Math.sin(P.heading)*along,z:P.z-Math.cos(P.heading)*along,y:-fall*AA.sink_ms,sink:AA.sink_ms,set,t:0,air:true,by:P.id});
       W.events.push({type:'air attack',id:P.id,x:P.x,z:P.z});W.alert=true;
-      if(!b.lost&&dist(P,b)<250&&b.depth>0&&!(W.hydroBroken&&W.hydroBroken()))W.events.push({type:'warn',text:'Depth charges in the water!'});}
+      if(!b.lost&&dist(P,b)<250&&b.depth>0&&!(W.hydroBroken&&W.hydroBroken()))W.events.push({type:'warn',text:'Charges dropped!'});}
     return P;}
   /* 0x77D0, the convoy's report of a contact at a point: of the three escorts nearest it (0x6FB8), the first that is quiet
      (or chasing an HF/DF bearing) is sent to it (0x170B4, event 8) */

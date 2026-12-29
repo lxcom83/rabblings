@@ -132,7 +132,10 @@ function table(bytes){const b=asBytes(bytes);if(b.length<100)throw new Error('Th
 const deg=(r,o)=>I16(r,o)+I16(r,o+2)/60;
 function ports(bytes){return table(bytes).rows.map(r=>({id:U16(r,0),flags:U16(r,2),lat:deg(r,4),lon:deg(r,8),outLat:deg(r,12),outLon:deg(r,16),name:text(r,20,20)}));}
 function airbases(bytes){return table(bytes).rows.map(r=>({id:U16(r,0),lat:deg(r,2),lon:deg(r,6),range:U16(r,12),planes:[U16(r,14),U16(r,18),U16(r,22),U16(r,26)],name:text(r,30,20)}));}
-function gridSquares(bytes){return table(bytes).rows.map(r=>({name:text(r,0,3),lat:deg(r,7),lon:deg(r,11),lat2:deg(r,15),lon2:deg(r,19)}));}
+/* GRID.DAT's row (23 bytes): the square's name (up to 4 letters and figures, "AL", "BF31"), u16 at 5 how it is cut (0 to 16, the
+   simulator's 0x3B648), then its top-left and bottom-right corners; top/west/bottom/east are the corners in whole minutes */
+const mins=(r,o)=>I16(r,o)*60+I16(r,o+2);
+function gridSquares(bytes){return table(bytes).rows.map(r=>({name:text(r,0,3),code:text(r,0,5),layout:I16(r,5),lat:deg(r,7),lon:deg(r,11),lat2:deg(r,15),lon2:deg(r,19),top:mins(r,7),west:mins(r,11),bottom:mins(r,15),east:mins(r,19)}));}
 
 /* ---------- the chart ---------- */
 /* MAP00.BMP to MAP66.BMP in AOD.DYN: 49 pieces of 320 by 200, MAPrc for row r and column c, one chart of 2240 by 1400.
@@ -192,6 +195,61 @@ function template(bytes){const b=asBytes(bytes);if(b.length<32)throw new Error('
     else if(it.type===6){it.colour=q+2<=e?U16(b,q):0;}
     items.push(it);}
   return {id:U32(b,0),name:text(b,4,20),items};}
+/* .DDA, the menus' films (read in round 10, drawn as the original's boxes show them in DOSBox): u16 frames, u16 the rate (frames a
+   second, reading), u32, u32, u32 the longest frame; the first frame after u16 (0x0101) and u32 its length, each other after a u32
+   length. A frame is drawn over the last on a screen 320 across: 1 to 0x7F that many colours, 00 n c a run of n, 0x81 to 0xFF a
+   short skip, 0x80 u16 k: k 0 the frame's end, top bit clear a skip of k, top bits 10 a copy of the next k & 0x3FFF colours, 11 a
+   run of k & 0x3FFF of the next colour (round 13: RANK.DDA's first frame is four long runs filling the screen, which the old
+   reading took as skips; the medal films use long runs and copies too). Returns the frames cut to where they draw: {w, h, x0, y0, rate, bg (the first frame's corner: the screen round the box), frames:[Uint8Array]} */
+function dda(bytes){const b=asBytes(bytes);if(b.length<22)throw new Error('This is not a film.');const n=U16(b,0),rate=U16(b,2)||10,cv=new Uint8Array(320*400),seen=new Uint8Array(320*400);let o=0x12,L=U32(b,o);o+=4;const frames=[];
+  let x0=320,y0=400,x1=-1,y1=-1;
+  const play=(q,end,first)=>{let i=0;while(q<end){const c=b[q];
+      if(c===0x80){if(q+2>=end)break;const k=b[q+1]|b[q+2]<<8;q+=3;if(!k)break;
+        if(!(k&0x8000))i+=k;   /* a long skip */
+        else if(!(k&0x4000)){const m=k&0x3FFF;for(let j=0;j<m&&q+j<end;j++,i++)if(i<cv.length){cv[i]=b[q+j];if(!first)seen[i]=1;}q+=m;}   /* a long copy */
+        else{const m=k&0x3FFF,v=b[q];q++;for(let j=0;j<m;j++,i++)if(i<cv.length){cv[i]=v;if(!first)seen[i]=1;}}}   /* a long run */
+      else if(c>0x80){i+=c-0x80;q++;}
+      else if(c===0){if(q+2>=end)break;const k=b[q+1],v=b[q+2];for(let j=0;j<k;j++,i++)if(i<cv.length){cv[i]=v;if(!first)seen[i]=1;}q+=3;}
+      else{for(let j=0;j<c&&q+1+j<end;j++,i++)if(i<cv.length){const v=b[q+1+j];cv[i]=v;if(!first)seen[i]=1;}q+=1+c;}}};
+  let bg=0;for(let f=0;f<n&&o+L<=b.length;f++){play(o,o+L,f===0);if(!f)bg=cv[0];frames.push(cv.slice());o+=L;if(o+4>b.length)break;L=U32(b,o);o+=4;}
+  for(let i=0;i<seen.length;i++)if(seen[i]){const x=i%320,y=(i/320)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}
+  if(x1<0)return {w:0,h:0,rate,bg,frames:[]};const w=x1-x0+1,h=y1-y0+1;
+  return {w,h,x0,y0,rate,bg,frames:frames.map(F=>{const o2=new Uint8Array(w*h);for(let y=0;y<h;y++)o2.set(F.subarray((y+y0)*320+x0,(y+y0)*320+x0+w),y*w);return o2;})};}
+/* the nightclub's rumours (SHELL\SW RUMORLOG.DAT): u16 count, then LZHUF (RabDyn kind 3) to the end; each: u16 year (39 for 1939), month,
+   day, u16 (15), u8, u16 length, the words (ending in a newline) */
+function rumors(bytes,unpack){const b=asBytes(bytes),n=U16(b,0),o=unpack(3,b.subarray(2),Math.max(4096,b.length*4)),out=[];let p=0;
+  for(let i=0;i<n&&p+11<=o.length;i++){const y=U16(o,p),m=U16(o,p+2),d=U16(o,p+4),len=U16(o,p+9);if(p+11+len>o.length)break;out.push({y:1900+y,m,d,text:text(o,p+11,len).replace(/\s+$/,'')});p+=11+len;}
+  return out;}
+/* the radio log (SIM\RADIOLOG.DAT, round 10): u16 the simulator's count (below), then LZHUF (RabDyn kind 3); each message u16 year (39), month, day, u8 hour,
+   u8 minute, u16 its length (high byte first), the words; a message beginning "!" is an important one, others go on from it */
+function radioLog(bytes,unpack){const b=asBytes(bytes),o=unpack(3,b.subarray(2),Math.max(4096,b.length*6)),out=[];let p=0;
+  while(p+10<=o.length){const y=U16(o,p),m=U16(o,p+2),d=U16(o,p+4),h=o[p+6],mi=o[p+7],len=(o[p+8]<<8)|o[p+9];if(y<39||y>45||m<1||m>12||d<1||d>31||h>23||mi>59||p+10+len>o.length)break;
+    const t=text(o,p+10,len).replace(/\s+$/,'');out.push({y:1900+y,m,d,h,mi,important:t[0]==='!',text:t.replace(/^!/,'')});p+=10+len;}
+  out.count=U16(b,0);return out;}   /* count: the u16 at its head, which the simulator reads before unpacking (0x35F74) and takes that many
+   messages (0x35F97): 0 in the English floppy and CD (so the original shows none of them, seen in DOSBox in round 13), 455 in the French and German */
+/* a career saved by the shell (SHELL\SW GAME00.SAV to GAME09.SAV, PS.EXE ".SAV"; read from saves made in DOSBox): its title (40 bytes,
+   "Kretz in port 10/1/39"), then the career as the hall of fame's record: +2 u16 the day (days from 1 January 1900), +4 u16 the
+   career's first day, +6 u16 the flotilla (reading), +10 the name (20 bytes), +0x20 u8 the rank, +0x23 u8 the base, +0x24 the
+   grid (5 bytes), +0x2F u32 tonnage, +0x33 u32 score, +0x39 u16 ships sunk, +0x3F u16 the boat's number, +0x41 u8 her type, then
+   the ships sunk (10 bytes each) */
+function careerSave(bytes){const b=asBytes(bytes);if(b.length<0x28+0x6F)throw new Error('This is not a saved career.');const o=0x28,ships=U16(b,o+0x39),list=[];
+  for(let k=0;k<ships&&o+0x6F+k*10+10<=b.length;k++){const q=o+0x6F+k*10;list.push({day:U16(b,q),kind:U16(b,q+2),cls:U16(b,q+4),tons:U32(b,q+6)});}
+  return {title:text(b,0,40),day:U16(b,o+2),startDay:U16(b,o+4),flotilla:U16(b,o+6),name:text(b,o+10,20),rank:b[o+0x20],base:b[o+0x23],grid:text(b,o+0x24,5),
+    tons:U32(b,o+0x2F),score:U32(b,o+0x33),portDays:U16(b,o+0x37),sunk:list,number:U16(b,o+0x3F),type:b[o+0x41],boatPatrols:b[o+0x42]};}
+/* a career written back over the player's own save it came from (its other bytes kept as they were): the title, the day, the name,
+   rank, base, tonnage, score, the ships sunk, the boat's number and type */
+function careerSaveWrite(orig,c,title){const b0=asBytes(orig),o=0x28,n=(c.sunk||[]).length,b=new Uint8Array(o+0x6F+n*10);b.set(b0.subarray(0,Math.min(b0.length,o+0x6F)));
+  const w16=(a,v)=>{b[a]=v&255;b[a+1]=(v>>8)&255;},w32=(a,v)=>{w16(a,v&0xffff);w16(a+2,(v>>>16)&0xffff);},str=(a,t,len)=>{for(let k=0;k<len;k++)b[a+k]=k<t.length?t.charCodeAt(k)&255:0;};
+  str(0,String(title).slice(0,39),40);w16(o+2,c.day|0);str(o+10,String(c.name).slice(0,19),20);b[o+0x20]=c.rank|0;b[o+0x23]=c.base|0;w32(o+0x2F,c.tons|0);w32(o+0x33,c.score|0);w16(o+0x39,n);w16(o+0x3F,c.number|0);b[o+0x41]=c.type|0;if(c.portDays!==undefined)w16(o+0x37,c.portDays|0);if(c.boatPatrols!==undefined)b[o+0x42]=Math.min(255,c.boatPatrols|0);
+  (c.sunk||[]).forEach((q,k)=>{const a=o+0x6F+k*10;w16(a,q.day|0);w16(a+2,q.kind==='escort'?10:q.kind==='warship'?11:6);w16(a+4,q.clsN!==undefined?q.clsN:q.cls==='tanker'?1:q.cls==='troopship'?2:0);w32(a+6,q.tons|0);});return b;}
+/* the hall of fame (SHELL\SW TOP_MISS.DAT, TOP_CAR.DAT, the player's own; as read, checked on the original's screens in DOSBox):
+   u16 count, then each record: 0x6F bytes (+10 the name, 20 bytes; +0x2F u32 tonnage; +0x33 u32 score; +0x39 u16 ships sunk),
+   then 10 bytes for each ship sunk (u16 day, u16 kind, u16, u32 tons) */
+function hallOfFame(bytes){const b=asBytes(bytes),out=[];if(b.length<2)return out;const n=U16(b,0);let o=2;
+  for(let i=0;i<n&&o+0x6F<=b.length;i++){const ships=U16(b,o+0x39),rec={name:text(b,o+10,20),tons:U32(b,o+0x2F),score:U32(b,o+0x33),sunk:ships,list:[]};
+    for(let k=0;k<ships&&o+0x6F+k*10+10<=b.length;k++){const q=o+0x6F+k*10;rec.list.push({day:U16(b,q),kind:U16(b,q+2),cls:U16(b,q+4),tons:U32(b,q+6)});}
+    out.push(rec);o+=0x6F+ships*10;}
+  return out;}
 /* .FNT: 'FNT:' u32 size; u8 kind (0xff one bit a pixel, 0xfd a byte a pixel of colours 0 to 3, 0xfe not read), u8 widest,
    u8 height, u8 baseline, u8 first letter, u8 letters (0: 256), u16 unpacked length, then a packed part (RabDyn.packed: u8
    packing, u32 length): u16 offset of each letter, a width for each, then the letters' rows (one bit: rows of whole bytes) */
@@ -272,6 +330,6 @@ function version(lines,names){const L=(lines||[]).find(l=>/^Version [\d.]+ sim, 
   return {sim:m?m[1]:null,shell:m?m[2]:null,cd:!!cd,olm:!!olm,name:cd?'CD':'floppy'};}
 /* the CD's file names: its file system has no # (SUBTYPE.ST_, CST_EDIT.TEM, 2_BUTT.DEF for the floppy's SUBTYPE.ST#, ...) */
 const alias=n=>{n=String(n).toLowerCase();if(/\.st_$/.test(n))return n.slice(0,-1)+'#';if(n==='cst_edit.tem'||n==='cst_edit.crn')return n.replace('_','#');if(n==='2_butt.def')return '2-butt.def';return n;};
-const api={version,alias,histSave,dyn:A.dyn,layers:A.layers,palette:A.palette,screen:A.screen,pictures:A.pictures,vol,shape,drawOrder,ramps,table,ports,airbases,gridSquares,CHART,CHART_SEA,CHART_LAND,CHART_ICE,CHART_RIVER,project,unproject,chart,depthMap,stars,strings,articles,template,edges,font,look,screenFile,sound,music,UNIT};
+const api={radioLog,dda,rumors,careerSaveWrite,careerSave,hallOfFame,version,alias,histSave,dyn:A.dyn,layers:A.layers,palette:A.palette,screen:A.screen,pictures:A.pictures,vol,shape,drawOrder,ramps,table,ports,airbases,gridSquares,CHART,CHART_SEA,CHART_LAND,CHART_ICE,CHART_RIVER,project,unproject,chart,depthMap,stars,strings,articles,template,edges,font,look,screenFile,sound,music,UNIT};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabAotd=api;
 })(typeof window!=='undefined'?window:globalThis);

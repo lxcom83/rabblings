@@ -57,8 +57,9 @@ async function take(got){SND.reset();$('loadmsg').textContent='Reading your Red 
      ACSPECS3. Either stands in for the other if the copy has only one. */
   const ac=await read('ACSPECS.DAT'),ac3=await read('ACSPECS3.DAT'),fm=await read('FMPARAMS.DAT'),fm3=await read('FMPARAM3.DAT');
   const easy=(ac||ac3)?RabRBFly.flightSpecs(ac||ac3,fm||fm3,FILES):[],real=(ac3||ac)?RabRBFly.flightSpecs(fm3?(ac3||ac):(ac||ac3),fm3||fm,FILES):[];SETS={easy,real};SPECS=real;
+  if(window.RabRBShell&&RabRBShell.cover)RabRBShell.cover(BY);   /* black until the game's own start is up: our hangar is not seen first */
   hangar();$('load').style.display='none';if(window.RabRBShell)SHELL=await RabRBShell.start({by:BY,rb:window.rb,names:()=>ALL});}   /* the films and the main menu, when RBSHELL.VOL is there: rbshell.js */
- catch(e){console.error(e);$('loadmsg').textContent=e.message;}}
+ catch(e){console.error(e);const c=$('rbcover');if(c)c.remove();$('loadmsg').textContent=e.message;}}
 if(window.RabRBRules)RabRBRules.load().catch(()=>{});   /* the ruleset's version, for the mod step's checks; a failure is said when the career opens */
 RabLoad.create({box:$('loadbox'),game:'redbaron3d',rules:['redbaron'],how:{mode:()=>RabRBLook.how.mode(),set:v=>RabRBLook.how.all(v)},start:'Open the hangar',accept:'.vol,.ted,.dat,.zip,.flc,.avi,.wav,.bmp,.pal,.dts,.dml,.pba,.pab,.dib,.pft,.afl,.txt,.mis,.dsc,.spl,.yaml',ruleset:window.RabRBRules?RabRBRules.ruleset:null,
  about:{status:'Early: every aircraft in its own paint, over the game\'s own maps. Free flight, dogfights, and missions from the game\'s own squadrons, aces and front line; the flying is ours, not the game\'s yet.',buy:{label:'GOG',href:'https://www.gog.com/en/game/red_baron_pack'},bring:'Your installed Red Baron 3D (the GOG release works): the game\'s folder, or its Data folder.'},
@@ -301,7 +302,7 @@ function back(abort){if(window.RabRBBoard&&RabRBBoard.LOG.cur){if(abort===true)R
  if(CAR&&mission&&!mission.over&&abort!==true)mission.finish();   /* leaving a career's mission ends it: it counts as flown; Abort Mission (rbkeys.js) does not */
  CAR=null;if(window.RabRBKeys)RabRBKeys.end();document.body.classList.remove('rbfly','rbclassic','rbreadout');SND.engine(0,false);document.body.classList.remove('hudpit');if(window.RabRBPit)RabRBPit.hide();mode='hangar';if(mission){mission.end();mission=null;}if(MIS)MIS.hide();paused=false;document.body.classList.remove('bare');if(world){world.t.group.visible=false;if(world.objects)world.objects.visible=false;}for(const f of foes)f.model.visible=false;if(fight){fight.clear();fight=null;}for(const f of foes){scene.remove(f.model);dispose(f.model);}foes=[];hangarStage.visible=true;scene.fog=null;if(meModel)meModel.visible=false;if(pit&&pit.parent)pit.parent.remove(pit);$('bar').hidden=false;$('flybar').hidden=true;$('touch').hidden=true;show();
  if(SHELL&&SHELL.afterFlight)SHELL.afterFlight();}   /* a flight begun in a room goes back to that room */
-$('back').onclick=()=>back();$('viewb').onclick=()=>{view=view==='cockpit'?'chase':'cockpit';};$('again').onclick=()=>{if(!CAR)fly();};const togglePause=()=>{paused=!paused;for(const b of ['pauseb','pauseb2'])if($(b))$(b).classList.toggle('on',paused);};$('pauseb').onclick=togglePause;if($('pauseb2'))$('pauseb2').onclick=togglePause;$('hideb').onclick=hideBars;$('unhide').onclick=hideBars;
+$('again').onclick=()=>{if(!CAR)fly();};const togglePause=()=>{paused=!paused;for(const b of ['pauseb'])if($(b))$(b).classList.toggle('on',paused);};$('pauseb').onclick=togglePause;$('unhide').onclick=hideBars;
 for(const [id,v] of [['upb',1],['downb',-1]]){const b=$(id);b.addEventListener('pointerdown',e=>{upHeld=v;e.preventDefault();});for(const ev of ['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>{upHeld=0;});}
 /* the keys in the air are the game's own (redbaron/rbkeys.js, from RB3D.HLP): only the stick (the arrows), the guns (Space),
    the throttle's 1 to 0 and our own H (hide the buttons) and C (cockpit or outside) are here. Free move keeps its own keys */
@@ -319,18 +320,18 @@ function hideBars(){document.body.classList.toggle('bare');}
 /* ---------- the game's keys and in-flight menus (redbaron/rbkeys.js): End Flight on Escape, the preferences on a right-click ---------- */
 let GP={range:100,clouds:'full'};
 if(window.RabRBKeys)RabRBKeys.attach({THREE,camera,scene:()=>scene,me:()=>me,fight:()=>fight,mission:()=>mission,world:()=>world,files:()=>FILES,view:()=>view,setView:v=>{view=v;},
-  paused:()=>paused,setPaused:v=>{paused=!!v;for(const b of ['pauseb','pauseb2'])if($(b))$(b).classList.toggle('on',paused);},thr:()=>thr,setThr:v=>{thr=Math.max(0,Math.min(1,v));},
-  flying:()=>mode==='fly'&&!!me,free:()=>free,ours:()=>free||!(window.RabRBLook&&RabRBLook.how&&RabRBLook.how.mode()==='c'),back:()=>back(),career:()=>!!CAR,pit:()=>pit,model:()=>meModel,sound:()=>window.RabRBSound||null,hide:hideBars,
+  paused:()=>paused,setPaused:v=>{paused=!!v;for(const b of ['pauseb'])if($(b))$(b).classList.toggle('on',paused);},thr:()=>thr,setThr:v=>{thr=Math.max(0,Math.min(1,v));},
+  flying:()=>mode==='fly'&&!!me,free:()=>free,rabMenu:()=>{if(RMENU)RMENU.open();},rabOpen:()=>!!(RMENU&&RMENU.isOpen()),back:()=>back(),career:()=>!!CAR,pit:()=>pit,model:()=>meModel,sound:()=>window.RabRBSound||null,hide:hideBars,
   applyPrefs:p=>{GP=p;},
   /* End Mission: the mission's own end (its debrief), or for Fly Now back to where it began; Abort: nothing kept; Restart: from the beginning */
   endMission:()=>{if(mission&&!mission.over){mission.finish();paused=false;if(SHELL&&window.RabRBBoard)setTimeout(()=>back(),0);}else back();},   /* (game) End Mission goes on to the debrief's map and board */
   abort:()=>back(true),
   restart:()=>{const c=CAR;if(mission){mission.end();mission=null;}if(MIS)MIS.hide();paused=false;CAR=c;fly();}});
-/* our buttons in the air: the Rabblings bar of the Escape menu (rbkeys.js); a word or two each, the rest in their titles */
-{const fb=$('flybar'),add=(id,txt,title,fn,key)=>{const b=document.createElement('button');b.id=id;b.textContent=txt;b.title=title;if(key)b.dataset.key=key;b.onclick=()=>fn();fb.append(b);return b;};
- add('flykeysb','Keys','Every key of the game as a button',()=>RabRBKeys.keypad());
- add('flyprefsb','Options','The in-flight preferences: sound, terrain, objects, screen (a right-click)',()=>RabRBKeys.prefsMenu(),'R-click');
- $('toskiesb').onclick=()=>{back(true);location.href='../skies/index.html';};}
+/* the Rabblings menu (redbaron/rbmenu.js, ui/menu.js): the corner badge, F10, and the Rabblings button of the game's own End Flight
+   menu (rbkeys.js). Everything of ours is in it; #flybar is only where the shared flight parts keep their buttons, never shown */
+const pick=id=>({get:()=>{const e=$(id);return e&&e.value?e.value:keep.get(id,id==='feel'?'easy':'veteran');},set:v=>{const e=$(id);if(e&&e.onchange){e.value=v;e.onchange();}else keep.set(id,v);}});
+const RMENU=window.RabRBMenu?RabRBMenu.install({flying:()=>mode==='fly'&&!!me,free:()=>free,paused:()=>paused,setPaused:v=>{paused=!!v;for(const b of ['pauseb'])if($(b))$(b).classList.toggle('on',paused);},
+  view:()=>view,setView:v=>{view=v;},hide:hideBars,back:a=>back(a),shell:()=>SHELL,feel:pick('feel'),foe:pick('foe')}):null;
 let thr=.8,propT=0,touchFire=false,lastShots=0,myShots=0;const touch={x:0,y:0,on:false};
 /* the touch stick: drag anywhere on the left half; the throttle slider on the right */
 {const st=$('stick');st.addEventListener('pointerdown',e=>{touch.on=true;touch.id=e.pointerId;st.setPointerCapture(e.pointerId);touch.cx=e.clientX;touch.cy=e.clientY;});
@@ -339,10 +340,17 @@ let thr=.8,propT=0,touchFire=false,lastShots=0,myShots=0;const touch={x:0,y:0,on
  $('thr').addEventListener('input',()=>{thr=+$('thr').value/100;});
  const fb=$('firebtn');fb.addEventListener('pointerdown',e=>{touchFire=true;e.preventDefault();});for(const ev of ['pointerup','pointercancel','pointerleave'])fb.addEventListener(ev,()=>{touchFire=false;});}
 let lastLever=null;
+/* the controller's other buttons press the game's keys (ui/sticks.js, docs/CONTROLLERS.md): View the next of F1, F3 to F8, Target
+   the nearest enemy (E), Zoom (Z, held), Weapon 2 the bombs (B), Pause (P), Menu the End Flight menu (Escape), Rabblings the Rabblings menu (F10).
+   A gamepad's rudder is LB and RB here, its right stick looks about (rbpit.js) */
+if(window.RabSticks){RabSticks.game({rudder:'shoulders',hat:true});
+  const VIEWS=[['cockpit','F1'],['extslew','F3'],['extcam','F4'],['chase','F5'],['delayed','F6'],['flyby','F7'],['targetview','F8']];
+  const tap=code=>{for(const t of ['keydown','keyup']){const e=new KeyboardEvent(t,{code,key:code,bubbles:true,cancelable:true});e.rabstick=true;document.body.dispatchEvent(e);}};
+  RabSticks.keys({view:()=>{if(mode!=='fly'||free)return;const i=VIEWS.findIndex(v=>v[0]===view);tap(VIEWS[(i+1)%VIEWS.length][1]);},target:'KeyE',zoom:'KeyZ',fire2:'KeyB',pause:'KeyP',menu:'Escape',rabmenu:'F10'});}
 function input(dt){const k=c=>keys[c]?1:0;let pitchIn=k('ArrowDown')-k('ArrowUp'),roll=k('ArrowRight')-k('ArrowLeft'),yawIn=0;   /* the rudder and the throttle's notches are the game's keys (rbkeys.js) */
- const J=window.RabSticks?RabSticks.read():null;   /* a joystick or stick and throttle set as the player set it up (ui/sticks.js); a gamepad keeps the layout below */
- if(J&&J.pad&&!J.std){roll+=J.roll;pitchIn+=J.pitch;yawIn-=J.yaw;if(J.throttle!==null&&J.throttle!==lastLever){thr=J.throttle;lastLever=J.throttle;}}
- const pads=J&&J.pad&&!J.std?[]:navigator.getGamepads?navigator.getGamepads():[];for(const p of pads){if(!p)continue;const dz=v=>Math.abs(v)<.12?0:v;const sx=J&&J.pad===p?J.roll:dz(p.axes[0]),sy=J&&J.pad===p?J.pitch:dz(p.axes[1]);roll+=sx;pitchIn+=sy;yawIn+=(p.buttons[4]&&p.buttons[4].pressed?1:0)-(p.buttons[5]&&p.buttons[5].pressed?1:0);   /* rudder on the shoulder buttons; the right stick looks about (rbpit.js) */
+ const J=window.RabSticks?RabSticks.read():null;   /* the stick or pad as the player set it up (ui/sticks.js): a flight stick's levers, or a gamepad's left stick, LB/RB rudder and triggers */
+ if(J&&J.pad){roll+=J.roll;pitchIn+=J.pitch;yawIn-=J.yaw;if(J.throttle!==null&&J.throttle!==lastLever){thr=J.throttle;lastLever=J.throttle;}else if(J.thrRate)thr=Math.max(0,Math.min(1,thr+dt*.6*J.thrRate));}   /* the right stick and the hat look about (rbpit.js) */
+ else if(!J)for(const p of navigator.getGamepads?navigator.getGamepads():[]){if(!p||p.mapping!=='standard')continue;const dz=v=>Math.abs(v)<.12?0:v;roll+=dz(p.axes[0]);pitchIn+=dz(p.axes[1]);yawIn+=(p.buttons[4]&&p.buttons[4].pressed?1:0)-(p.buttons[5]&&p.buttons[5].pressed?1:0);   /* without the Stick setup: a standard gamepad only */
   if(p.buttons[7]&&p.buttons[7].value>.05)thr=Math.min(1,thr+dt*.6*p.buttons[7].value);if(p.buttons[6]&&p.buttons[6].value>.05)thr=Math.max(0,thr-dt*.6*p.buttons[6].value);}
  const P=window.RabRBPit;if(touch.on&&!(P&&P.twoFinger)){roll+=touch.x;pitchIn+=touch.y;}if(P)yawIn+=P.rudder;
  if(!$('touch').hidden)$('thr').value=Math.round(thr*100);
@@ -357,6 +365,7 @@ function freeStep(dt){const k=c=>keys[c]?1:0,fast=(keys.ShiftLeft||keys.ShiftRig
 function flyStep(dt0){if(!me)return;const tc=window.RabRBKeys&&!free&&!paused?RabRBKeys.scale():1;let dt=dt0*tc;   /* time compression (rbkeys.js): the world runs on faster, the camera and the sound at their own pace */
  if(free){if(!paused)freeStep(dt);}else if(!paused&&!me.crashed&&!(fight&&fight.planes[0].dead)){const n=Math.ceil(dt/(1/120));for(let i=0;i<n;i++){const inp=input(dt/n);me.step(dt/n,inp,world.t.heightAt);if(fight)fight.step(dt/n,keys.Space||touchFire||padFire()||!!inp.fire,inp);}}
  if(mission&&!paused&&!free)mission.step(dt);
+ if(window.RabSticks&&fight&&!paused&&!free)RabSticks.feel({firing:!!(keys.Space||touchFire||padFire()),hp:fight.planes[0].hp});   /* Rumble, if the player turned it on (ui/sticks.js) */
  if(window.RabRBBoard&&!free){const LG=RabRBBoard.LOG;if(!LG.cur&&!LOGGED&&fight){LOGGED=true;LG.start({map:MAPNO,t0:(mission&&mission.hour0!=null?mission.hour0:DOGC&&DOGC.hour!=null?DOGC.hour:12)*3.6e6,day:CAR?CAR.next.day:null,flyNow:!mission,kind:mission?(()=>{const KD=RabRBMission.KINDS.find(k=>k.label===mission.label||k.id===mission.kind),S=RabRBMission.cached&&RabRBMission.cached.brief;const t=SINGLE&&SINGLE.type!=null?300+SINGLE.type:KD&&KD.game;return (t&&window.RabRBBoard&&RabRBBoard.LOG.brief?RabRBBoard.LOG.brief(t):null)||mission.label||'';})():'',squadron:''});}if(!paused)LG.step(fight,me,dt);else if(LG.cur&&!LG.cur.events.length&&me)LG.step(fight,me,0);}   /* the debrief's log (rbboard.js) */
  if(FNSPAWN&&!paused&&!free&&fight&&!fight.planes[0].dead){FNSPAWN.t+=dt;if(FNSPAWN.t>=FNSPAWN.every){FNSPAWN.t=0;FNSPAWN.add();}}
  if(WRECK&&!paused&&!free)WRECK.step(fight,dt);dt=dt0;
@@ -386,7 +395,7 @@ function fightLine(){const foesUp=fight.planes.filter(q=>q.ai&&!q.dead).length,m
    the stick ({pitch, roll, yaw, throttle, fire}); without one the player's own controls are read. */
 function stepFor(secs,pilot){if(!me||free)return null;const DT=1/120;let t=0;for(;t<secs&&!me.crashed&&!(fight&&fight.planes[0].dead);t+=DT){const inp=pilot?pilot(me,t):input(DT);if(pilot&&inp.throttle!==undefined)thr=inp.throttle;me.step(DT,inp,world.t.heightAt);if(fight)fight.step(DT,!!inp.fire,inp);}
  return {t,crashed:me.crashed,onGround:me.onGround,speed:me.speed,height:me.pos.y,above:me.pos.y-world.t.heightAt(me.pos.x,me.pos.z)};}
-const padFire=()=>{if(window.RabSticks)return RabSticks.read().fire;const pads=navigator.getGamepads?navigator.getGamepads():[];for(const p of pads)if(p&&p.buttons[0]&&p.buttons[0].pressed)return true;return false;};
+const padFire=()=>{if(window.RabSticks)return RabSticks.read().fire;const pads=navigator.getGamepads?navigator.getGamepads():[];for(const p of pads)if(p&&p.mapping==='standard'&&p.buttons[0]&&p.buttons[0].pressed)return true;return false;};
 let last=0;function loop(t=0){const dt=Math.min(.05,(t-last)/1000||0);last=t;
  if(mode==='hangar'){if(spin&&!drag)yaw+=dt*.35;camera.position.set(Math.sin(yaw)*Math.cos(pitch)*dist,40+Math.sin(pitch)*dist,Math.cos(yaw)*Math.cos(pitch)*dist);camera.lookAt(0,40,0);if(camera.parent!==scene)scene.add(camera);}
  else if(mode==='fly'){if(camera.parent!==scene)scene.add(camera);flyStep(dt);}
