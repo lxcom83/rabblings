@@ -41,7 +41,7 @@ RabLoad.create({box:$('loadbox'),game:'thunderscape',rules:['thunderscape'],how:
  ruleset:{version:RULESET_VERSION,files:['characters.yaml','spells.yaml','items.yaml','combat.yaml','party.yaml','levels.yaml','music.yaml','stores.yaml']},onStart:take});
 /* ---------- the original's screens around the adventure: films, the main menu, Create Party (front.js, gen.js) ---------- */
 const LAB=/[?&]lab=1/.test(location.search);let shapes=new Map(),tracks=new Map(),RULES=null;
-async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231z')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
+async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231za')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
  {const v=Math.max(...Object.values(files).map(d=>d&&+d.version||0));if(v)RULESET_VERSION=v;}   /* the game's own version, before any mod is laid over it */
  if(MODS.length){const A=RabMods.apply(files,MODS);Object.assign(files,A.rules);MODREPORT.push(...A.report);if(MODREPORT.length)toast(MODREPORT[0]);}
  for(const f of Object.keys(files)){const d=files[f],k=f.replace(/\.yaml$/,'');if(k==='characters')R.characters=d;else if(k==='combat')R.combat=d;else Object.assign(R,d);}CB=new TSCombat.Combat(R);Object.defineProperty(CB,'difficulty',{get:()=>Math.max(0,Math.min(100,OPT.difficulty==null?50:OPT.difficulty|0))});return RULES=R;}
@@ -232,7 +232,18 @@ $('mapsel').onchange=e=>{const n=+e.target.value,s=ENTRY[n]||[32,32,0];loadMap(n
 /* ---------- the world ---------- */
 const V=RabView3D.create({onError:e=>{console.error(e);try{toast('Something went wrong: '+(e.message||e)+'. The game carries on.');}catch(x){}},parent:$('view'),fixedCanvas:true,pixelRatio:'device',clipping:true,background:0x07060a,fog:[0x07060a,4,22],fov:70,near:0.02,far:200});
 /* the Classic / Rabblings options (ui/options.js): all Classic until the player chooses; the panel that shows them is still to be agreed */
-let LOOK=null;const HOW=RabOptions.game('thunder',[{k:'textures',name:'Pictures',c:'Original',r:'Sharper',why:'Smooth the stair-steps on walls and creatures while keeping hard edges.'},{...RabWeather.OPTION},{...RabSpace.OPTION},{...RabGameLooks.OPTION}],(s,k)=>{if(k!==undefined&&window.RabGameLooks&&RabGameLooks.current&&(k==='looks'||k===null))RabGameLooks.current.choose(s.looks==='r');if(LOOK)LOOK.show();});
+/* testing tools (Rabblings menu, Testing tab): God mode keeps the party at full health; Go to map starts on any map */
+let GOD=false,DEBUG=false;
+/* Debug: a corner box with the map, square, height and facing (for screenshots) and the last few problems: scripts not done yet,
+   page errors, missing files */
+const dbgIssues=[];let dbgBox=null;
+function debugNote(s){dbgIssues.push(new Date().toTimeString().slice(0,8)+' '+String(s).trim().slice(0,140));if(dbgIssues.length>6)dbgIssues.shift();}
+addEventListener('error',e=>debugNote('error: '+(e.message||e)));addEventListener('unhandledrejection',e=>debugNote('error: '+((e.reason&&e.reason.message)||e.reason)));
+function drawDebug(){if(!DEBUG){if(dbgBox)dbgBox.hidden=true;return;}if(!dbgBox){dbgBox=document.createElement('div');dbgBox.style.cssText='position:fixed;left:8px;top:8px;z-index:50;max-width:46vw;font:12px/1.35 monospace;color:#ffe9a8;background:rgba(0,0,0,.72);padding:6px 8px;border-radius:4px;pointer-events:none;white-space:pre-wrap';document.body.appendChild(dbgBox);}
+ dbgBox.hidden=false;const deg=Math.round(((P.yaw||0)*180/Math.PI%360+360)%360),dir=['N','NE','E','SE','S','SW','W','NW'][Math.round(deg/45)%8];
+ const t=(String(T.MAPS[mapNo-1]||'')).replace(/\.MAP$/i,'')+' (map '+mapNo+')  square '+Math.floor(P.x)+','+Math.floor(P.y)+'  at '+P.x.toFixed(2)+','+P.y.toFixed(2)+'  height '+Math.round(P.z)+'  facing '+dir+' '+deg+'\u00b0'+(GOD?'  GOD':'');
+ const txt=t+(dbgIssues.length?'\n'+dbgIssues.join('\n'):'');if(dbgBox.textContent!==txt)dbgBox.textContent=txt;}
+let LOOK=null;const HOW=RabOptions.game('thunder',[{k:'textures',name:'Pictures',c:'Original',r:'Sharper',why:'Smooth the stair-steps on walls and creatures while keeping hard edges.'},{k:'subtitles',name:'Subtitles',c:'Off',r:'On',why:'Spoken lines also show their words; a click or a key moves on.'},{...RabWeather.OPTION},{...RabSpace.OPTION},{...RabGameLooks.OPTION}],(s,k)=>{if(k!==undefined&&window.RabGameLooks&&RabGameLooks.current&&(k==='looks'||k===null))RabGameLooks.current.choose(s.looks==='r');if(LOOK)LOOK.show();});
 LOOK=V.lookRows(HOW,{game:'thunder',layers:RabWeather.STONE});
 const renderer=V.renderer,scene=V.scene,camera=V.camera;
 /* the view: the whole window in the lab; in the classic frame, the original's 4:3 screen with the frame drawn over it */
@@ -348,7 +359,7 @@ function build(){if(world){scene.remove(world);world.traverse(o=>{if(o.geometry)
  /* objects, items and monsters stand where the map puts them; the game draws them at half size, so a picture pixel is half a
     height unit (checked against the original: Theros at the dock is 95 screen pixels tall from 1.8 squares) */
  itemSprites=[];
- for(const t of T.readThings(M.chunks,glb)){if(t.door)continue;if(t.marker!==undefined){/* a marker named after a person (Theros) is where that person stands */const id=OT.byName.get(t.marker.toLowerCase()),ty=id&&OT.byId.get(id);if(!ty||!ty.pic||gone.has(mapNo+':'+Math.floor(t.x)+','+Math.floor(t.y)))continue;t.pic=ty.pic;t.person=t.marker;}let pic=t.pic;if(t.tag==='ITEM'&&picked.has(itemKey(t)))continue;if(t.tag==='MON'){if(t.name)monTypes.set(t.kind,{name:t.name,gfx:t.gfx,hp:t.hp,exp:t.exp,fight:t.fight});continue;}if(!pic)continue;
+ for(const t of T.readThings(M.chunks,glb)){if(t.door&&t.front>0)continue;if(t.marker!==undefined){/* a marker named after a person (Theros) is where that person stands */const id=OT.byName.get(t.marker.toLowerCase()),ty=id&&OT.byId.get(id);if(!ty||!ty.pic||gone.has(mapNo+':'+Math.floor(t.x)+','+Math.floor(t.y)))continue;t.pic=ty.pic;t.person=t.marker;}let pic=t.pic;if(t.tag==='ITEM'&&picked.has(itemKey(t)))continue;if(t.tag==='MON'){if(t.name)monTypes.set(t.kind,{name:t.name,gfx:t.gfx,hp:t.hp,exp:t.exp,fight:t.fight});continue;}if(!pic)continue;
   const tx=spriteTex(pic);if(!tx)continue;const sp=V.sprite(tx,{material:litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(t.x,t.y))});
   const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);sp.position.set(t.x,Y(t.z)+h/2,t.y);sp.userData.thing=t;world.add(sp);if(t.tag==='ITEM')itemSprites.push(sp);}}
 /* blocks (CUBE): lifts, steps, levers, plaques. Each is its own group so scripts can move it. */
@@ -386,7 +397,7 @@ function framesOf(base){if(!FRAMES.has(base)){const c=k=>{let n=0;while(dat.get(
 let foes=[];
 function makeFoe(info,x,y,z){if(!monGroup||foes.filter(f=>f.state!=='dead').length>=50)return null;const pic=monPic(info);if(!pic)return null;const base=pic.replace(/(wlk|dth|atk)\d+$/,''),fr=framesOf(base);
  const tx=spriteTex(pic);if(!tx)return null;const sp=V.sprite(tx,{material:litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(x,y))});
- const zz=floorAt(x,y,(z||P.z)+40)??z??0;const f={sp,name:info.name,kind:info.kind,x,y,z:zz,hp:info.hp||20,max:info.hp||20,exp:info.exp||0,fight:info.fight||(monTypes.get(info.kind)||{}).fight||null,base,fr,state:'idle',t:Math.random()*2,heading:Math.random()*6.28,frame:pic,flip:false,hurt:0};
+ const zz=floorAt(x,y,(z||P.z)+40)??z??0;const f={sp,snd:info.snd|0,name:info.name,kind:info.kind,x,y,z:zz,hp:info.hp||20,max:info.hp||20,exp:info.exp||0,fight:info.fight||(monTypes.get(info.kind)||{}).fight||null,base,fr,state:'idle',t:Math.random()*2,heading:Math.random()*6.28,frame:pic,flip:false,hurt:0};
  monGroup.add(sp);foes.push(f);f.frame=null;setFoeFrame(f,pic,false);placeFoe(f);return f;}   /* frame cleared first, or the first frame kept the sprite's default size (bees huge far off) */
 function setFoeFrame(f,name,flip){if(f.frame===name&&f.flip===flip)return;const tx=spriteTex(name);if(!tx)return;f.frame=name;f.flip=flip;f.sp.material.map=tx;f.sp.material.needsUpdate=true;
  const w=tx.userData.w/128,h=tx.userData.h/128;f.sp.scale.set(flip?-w:w,h,1);f.h=h;}
@@ -397,12 +408,19 @@ function spawnMonster(type,x,y,z){const ty=monTypes.get(type);if(!ty)return null
 function buildFoes(){foes=[];for(const t of T.readThings(M.chunks,glb))if(t.tag==='MON'&&t.name){const ty=monTypes.get(t.kind)||t;makeFoe(Object.assign({},t,{hp:t.hp||ty.hp,exp:t.exp||ty.exp}),t.x,t.y,t.z);}}
 function canSee(f){const d=Math.hypot(P.x-f.x,P.y-f.y);if(d>8)return false;const n=Math.ceil(d*4);let px=Math.floor(f.x),py=Math.floor(f.y);
  for(let i=1;i<=n;i++){const x=f.x+(P.x-f.x)*i/n,y=f.y+(P.y-f.y)*i/n,qx=Math.floor(x),qy=Math.floor(y);
-  if(qx!==px&&wallBetween(px,py,qx,py,f.z))return false;if(qy!==py&&wallBetween(qx,py,qx,qy,f.z))return false;px=qx;py=qy;}return true;}
+  const ez=f.z+(P.z-f.z)*i/n+40;   /* (ours) sight runs at eye height along the line, so a low step or kerb does not hide the party */
+  if(qx!==px&&wallBetween(px,py,qx,py,ez))return false;if(qy!==py&&wallBetween(qx,py,qx,qy,ez))return false;px=qx;py=qy;}return true;}
 function foeStep(f,dx,dy){/* move like the party moves: walls, doors, steps */const nx=f.x+dx,ny=f.y+dy,ax=Math.floor(f.x),ay=Math.floor(f.y),bx=Math.floor(nx),by=Math.floor(ny);
  if(bx!==ax&&wallBetween(ax,ay,bx,ay,f.z))return false;if(by!==ay&&wallBetween(bx,ay,bx,by,f.z))return false;const fl=floorAt(nx,ny,f.z);if(fl===null||fl>f.z+STEP||fl<f.z-200)return false;
  for(const o of foes)if(o!==f&&o.state!=='dead'&&Math.hypot(o.x-nx,o.y-ny)<.45&&Math.hypot(o.x-nx,o.y-ny)<Math.hypot(o.x-f.x,o.y-f.y))return false;
  f.x=nx;f.y=ny;f.z=fl;return true;}
+/* each creature's own sounds (MAIN.EXE: SOUND/10000+n as it moves and notices the party, louder when near, 0x2ecf8; 20000+n when it
+   attacks, 0x6733f and 0x68458; 30000+n as it dies, 0x68b7e and 0x68c40), n from its map record. (ours) how often the moving
+   sound repeats */
+function foeSound(f,base){if(f&&f.snd)playSound(base+f.snd,f);}
 function stepFoes(dt){for(const f of foes){if(f.state==='dead')continue;f.t+=dt;const d=Math.hypot(P.x-f.x,P.y-f.y);
+  if(f.state!==f.was){if(f.state==='chase'&&f.was==='idle'){foeSound(f,10000);f.hum=2+Math.random()*2;}if(f.state==='dying'&&d<10)foeSound(f,30000);f.was=f.state;}
+  if(f.state==='chase'&&!fight&&!busy&&(f.hum=(f.hum||0)-dt)<=0){f.hum=2.5+Math.random()*2.5;if(d<6)foeSound(f,10000);}
   if(f.state==='dying'){const n=f.fr.dth;const k=Math.min(n-1,Math.floor(f.t*8));if(n)setFoeFrame(f,f.base+'dth'+String(k).padStart(2,'0'),false);if(k>=n-1&&f.t*8>=n+2){f.state='dead';if(f.sp)f.sp.visible=false;}placeFoe(f);continue;}   /* the body goes once its death frames have played (the owner's memory of the original; to confirm in DOSBox) */
   if(f.state==='idle'&&!busy&&fight===null&&canSee(f))f.state='chase';
   if(f.state==='chase'&&fight===null&&!busy){f.heading=Math.atan2(P.x-f.x,P.y-f.y);if(d>MELEE){const sp=1.4*dt,ux=(P.x-f.x)/d,uy=(P.y-f.y)/d;if(!foeStep(f,ux*sp,uy*sp)){foeStep(f,ux*sp,0)||foeStep(f,0,uy*sp);}}
@@ -458,8 +476,8 @@ function act(what){if(!fight||fight.who<0||fight.who>=party.length)return;const 
 function foesStrike(){if(!fight)return;$('cbt').style.display='none';const near=foesNear(MELEE+.5);let i=0;
  const one=()=>{if(!fight)return;if(i>=near.length){fight.who=-1;fight.round++;if(party.every(m=>m.hp<=0)){partyFalls();return;}nextTurn();return;}
   const f=near[i++];if(f.state!=='chase'){one();return;}const live=party.filter(m=>m.hp>0);if(!live.length){partyFalls();return;}const m=live[Math.floor(Math.random()*live.length)];
-  f.attack=.6;f.heading=Math.atan2(P.x-f.x,P.y-f.y);playSound(1001,f);
-  if(Math.random()*100<(m.def?35:60)-Math.max(0,m.st[1]-12)*2){const n=roll(1,Math.max(2,Math.round(1+f.max/25)));m.hp=Math.max(0,m.hp-n);say2('The '+f.name+' strikes '+m.name.split(' ')[0]+' for '+n+'.'+(m.hp<=0?' '+m.name.split(' ')[0]+' falls!':''));}
+  f.attack=.6;f.heading=Math.atan2(P.x-f.x,P.y-f.y);if(f.snd)foeSound(f,20000);else playSound(1001,f);
+  if(Math.random()*100<(m.def?35:60)-Math.max(0,m.st[1]-12)*2){const n=roll(1,Math.max(2,Math.round(1+f.max/25)));m.hp=Math.max(0,m.hp-n);playSound(4);say2('The '+f.name+' strikes '+m.name.split(' ')[0]+' for '+n+'.'+(m.hp<=0?' '+m.name.split(' ')[0]+' falls!':''));}
   else say2('The '+f.name+' misses '+m.name.split(' ')[0]+'.');drawParty();setTimeout(one,650);};
  one();}
 function endFight(msg){fight=null;setTimeout(musicNow,0);hudState.combat=null;$('cbt').style.display='none';say2(msg);drawParty();}
@@ -550,14 +568,14 @@ function foeFighter(f){if(!f.fv){f.fv=CB.monValues(f);TSCombat.speeds(f.fv.hands
  return {name:f.name,f,v,order:'standard',pronoun:'its'};}
 /* one creature's turn: it picks a standing character and deals each hand's blows (a braced character counters first) */
 async function foeAct(f,R){if(f.dazed===R)return;const cd=f.cond||{};if(['sleep','paralyse','charm'].some(k=>cd[k]))return;const live=party.filter(m=>m.hp>0);if(!live.length)return;
-  const m=live[Math.floor(Math.random()*live.length)],who=m.name.split(' ')[0];f.attack=.6;f.heading=Math.atan2(P.x-f.x,P.y-f.y);playSound(1001,f);
+  const m=live[Math.floor(Math.random()*live.length)],who=m.name.split(' ')[0];f.attack=.6;f.heading=Math.atan2(P.x-f.x,P.y-f.y);if(f.snd)foeSound(f,20000);else playSound(1001,f);
   if(m.braced===R){m.braced=null;const B=fighter(m),F=foeFighter(f);for(let hd=0;hd<2&&f.hp>0;hd++){const h=B.v.hands[hd];if(!h.type&&hd)continue;if(h.type==='shield')continue;
     for(let k=0;k<(h.blows|0)&&f.hp>0;k++){const r=CB.strike(B,F,hd,'stop_thrust');if(r.hit&&r.damage>0){f.hp-=r.damage;f.hurt=.25;}await cSay(r.text);}}
    if(f.hp<=0){f.state='dying';f.t=0;expTotal+=f.exp;giveExp(Math.trunc(f.exp/party.filter(q=>q.hp>0).length));await cSay(f.name+' dies');return;}}
   const A=foeFighter(f),D=fighter(m);
   for(let hd=0;hd<2&&m.hp>0;hd++)for(let k=0;k<(A.v.hands[hd].blows|0)&&m.hp>0;k++){const r=CB.strike(A,D,hd,'standard');
    if(!r.hit){const dt=D.v.defType&&D.v.defType[0];if(dt&&TSTriggers.practise(m,dt,(A.v.hands[hd].attack|0),Math.random))log('  '+m.name+' gets better at '+dt);}   /* a blow turned aside trains the defence used against the foe's attack (0x6893c) */
-   if(r.hit&&r.damage>0){const n=r.damage;m.hp=Math.max(0,m.hp-n);if(m.hp<=0){m.cond={};m.condBy={};}   /* death takes every spell away (0x68c00) */
+   if(r.hit&&r.damage>0){const n=r.damage;m.hp=Math.max(0,m.hp-n);playSound(4);   /* a hit on a party member (MAIN.EXE 0x68a3d, 0x68ca6) */if(m.hp<=0){m.cond={};m.condBy={};}   /* death takes every spell away (0x68c00) */
    if(n){m.splat=n;m.splatUntil=performance.now()+900;}}
    await cSay(r.text+(m.hp<=0?'. '+who+' falls!':''));}}
 async function roundEnd(){if(!fight)return;if(party.every(m=>m.hp<=0)){hudState.combat=null;partyFalls();return;}
@@ -595,6 +613,7 @@ async function castSpell(m,c){const who=m.name,R=RULES,sp=(R.spells||[]).find(x=
  /* the spell's picture (MAIN.EXE: the record's byte 0x37 picks a name from the table at 0xa6e32; picture 12, the small
     twinkle, is drawn over the portrait of the one it is cast on, 8 up and 8 left, 0x4cb27) */
  {const pic=(R.combat.spell_pictures||{})[c.id];const tg=pic==='SMLTWINK'&&sp.target==='one_ally'&&c.on?party.indexOf(c.on):-1;
+  {const si=(R.spells||[]).indexOf(sp);if(si>=0)playSound(2000+si);}   /* the spell's own sound, SOUND/2000+n by its place in the program's spell table (MAIN.EXE 0x4caba) */
   if(pic&&OPT.anim)await playOverlay(pic,R.combat.picture_rate,pic==='SMLTWINK'?[48+35*Math.max(0,tg<0?party.indexOf(m):tg),163]:null);}
  const L=Math.max(1,c.power|0),dice=sp.dice||Array(9).fill(0),bonus=sp.bonus||Array(9).fill(0),d6=n=>{let t=0;for(let i=0;i<n;i++)t+=roll(1,6);return t;};
  const value=c.value!=null?c.value:Math.trunc(CB.skill(m,'cast_spells')/10)*(L+1);
@@ -669,7 +688,8 @@ async function partyDies(){fallen=true;fight=null;hudState.combat=null;busy=true
   await new Promise(r=>{let over=false;const kh=e=>{e.preventDefault();e.stopPropagation();end();};const end=()=>{if(over)return;over=true;removeEventListener('keydown',kh,true);r();};hudState.screen.go=end;addEventListener('keydown',kh,true);setTimeout(end,20000);});}
  /* back to the main menu: the party as the game starts it, everything else as a new game */
  hudState.screen=null;busy=true;fallen=false;hudOff();for(const k in vars)delete vars[k];picked.clear();gone.clear();for(const k in seen)delete seen[k];journal.length=0;expTotal=0;frontMain(true);}
-function partyFalls(){if(HUD&&!LAB){partyDies();return;}if(fallen)return;fallen=true;fight=null;$('cbt').style.display='none';say2('The party has fallen. They wake where they came in, restored.');
+function partyFalls(){if(GOD){for(const m of party){m.hp=m.max;m.cond={};}fight=null;$('cbt').style.display='none';if(hudState.combat)hudState.combat=null;drawParty();return;}   /* testing: God mode */
+ if(HUD&&!LAB){partyDies();return;}if(fallen)return;fallen=true;fight=null;$('cbt').style.display='none';say2('The party has fallen. They wake where they came in, restored.');
  setTimeout(()=>{for(const m of party)m.hp=m.max;drawParty();const s=ENTRY[mapNo]||[32,32,0];loadMap(mapNo,s[0]+.5,s[1]+.5,angOf(s[2]),true);fallen=false;fleeUntil=performance.now()+3000;},1800);}
 function say2(t){if(HUD&&!LAB){log('  '+t);hudState.note={t,until:performance.now()+2600};return;}log('  '+t);const e=$('cbtlog');e.textContent=t;e.style.display='block';clearTimeout(say2.t);say2.t=setTimeout(()=>e.style.display='none',2600);}
 /* trap missiles (event 71): a picture that flies straight on until a wall or the party stops it */
@@ -693,7 +713,13 @@ let doorObjs=[],doorGroup=null;
 const dkey=(x,y)=>y*256+x;
 function buildDoors(){if(doorGroup){scene.remove(doorGroup);doorGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});}
  doorGroup=new THREE.Group();scene.add(doorGroup);doorObjs=[];const L=M.L,F=(x,y)=>x>=0&&y>=0&&x<W&&y<W&&L.fZ[id(x,y)]>0,H=(p,x,y)=>x>=0&&y>=0&&x<W&&y<W&&edgeH(p,id(x,y))>0;
- for(const t of T.readThings(M.chunks,glb)){if(!t.door)continue;const X=Math.floor(t.x),Yq=Math.floor(t.y),tex=wallTex(t.front);if(!tex||X<0||Yq<0||X>=W||Yq>=W)continue;
+ const things=T.readThings(M.chunks,glb),pictured=things.filter(t=>t.door&&t.front>0);
+ /* (ours) a door with no pictures takes those of the nearest door on the map that has them (on GRAYMT_1 the shop's front door
+    then matches its back door). Which picture the program uses for such a door is not read yet. Other picture-less records stay
+    undrawn. */
+ const scripted=new Set();for(const tr of trig)for(const e of tr.events)if(e.type>=19&&e.type<=22)scripted.add(e.a[0]);   /* only doors that scripts open, shut or lock: the other named records are script places */
+ for(const t of things)if(t.door&&!(t.front>0)&&pictured.length&&scripted.has(dkey(Math.floor(t.x),Math.floor(t.y)))&&!pictured.some(p=>Math.floor(p.x)===Math.floor(t.x)&&Math.floor(p.y)===Math.floor(t.y))){const n=pictured.reduce((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)<=Math.hypot(b.x-t.x,b.y-t.y)?a:b);t.front=n.front;t.back=n.back;}
+ for(const t of things){if(!t.door)continue;const X=Math.floor(t.x),Yq=Math.floor(t.y),tex=wallTex(t.front);if(!tex||X<0||Yq<0||X>=W||Yq>=W)continue;
   const sn=(F(X,Yq-1)&&F(X,Yq)?2:0)+H('n',X-1,Yq)+H('n',X+1,Yq)+H('n',X,Yq),sw=(F(X-1,Yq)&&F(X,Yq)?2:0)+H('w',X,Yq-1)+H('w',X,Yq+1)+H('w',X,Yq);
   const edge=sw>sn?'w':'n',h=tex.userData.h,g=new THREE.Group(),back=t.back>0&&wallTex(t.back)||tex,cl=thingLight(X+.5,Yq+.5);
   const a=edge==='n'?[X,Yq]:[X,Yq+1],b=edge==='n'?[X+1,Yq]:[X,Yq],z0=Y(t.z),z1=Y(t.z+h);
@@ -776,7 +802,7 @@ RabPad.setup({game:'thunderscape',title:'Thunderscape',menus:['#cbt','#msg','#ch
  {id:'light',label:'Change the light',key:'KeyB',pad:['b3']},{id:'log',label:'Trigger log',key:'KeyL',pad:['b11']},{id:'sound',label:'Sound on or off',key:'KeyN'}],
  look:(dx,dy)=>{if(busy)return true;P.yaw-=dx;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-dy));return true;}});
 $('padbtn').onclick=()=>{RabPad.openSetup();$('padbtn').blur();};
-const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/thunderscape/looks.yaml',store:RabGameLooks.kept(()=>HOW),unit:.45,ownLight:on=>{const keep=SET.get('light','game');setLight(on?keep:'bright');SET.set('light',keep);},place:()=>M&&/^GRAY/.test(T.MAPS[mapNo-1]||'')?'outdoor':'dungeon',
+const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/thunderscape/looks.yaml?v=20261231za',store:RabGameLooks.kept(()=>HOW),unit:.45,ownLight:on=>{const keep=SET.get('light','game');setLight(on?keep:'bright');SET.set('light',keep);},place:()=>M&&/^GRAY/.test(T.MAPS[mapNo-1]||'')?'outdoor':'dungeon',
   lamps:()=>{const L=[];if(!M||!M.chunks)return L;if(LOOKS_OF.M!==M){LOOKS_OF.M=M;LOOKS_OF.list=T.readThings(M.chunks,glb).filter(t=>t.pic&&!t.door);}LOOKS_OF.list.forEach((t,i)=>{if(Math.hypot(t.x-P.x,t.y-P.y)<22)L.push({key:mapNo+'.'+i,kind:t.pic,x:t.x,y:Y(t.z),z:t.y});});return L;}}):null;
 $('lightbtn').onclick=()=>{cycleLight();$('lightbtn').blur();};setLight(lightMode);
 let drag=null;renderer.domElement.addEventListener('touchstart',e=>{const t=e.changedTouches[0];drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
@@ -792,7 +818,7 @@ function roomy(i){const x=i&63,y=i>>6,z=M.L.fZ[i];if(x<1||y<1||x>62||y>62)return
  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const j=(y+dy)*64+x+dx;if(!M.L.fZ[j]||Math.abs(M.L.fZ[j]-z)>40)return false;}
  return !edgeH('n',i)&&!edgeH('w',i)&&!(i+64<4096&&edgeH('n',i+64))&&!edgeH('w',i+1);}
 /* ---------- scripts ---------- */
-function log(s){const l=$('log');l.textContent+=s+'\n';if(l.textContent.length>20000)l.textContent=l.textContent.slice(-15000);l.scrollTop=l.scrollHeight;}
+function log(s){if(/not done yet|no object to copy|^\s*error|could not load/i.test(s))debugNote(s);const l=$('log');l.textContent+=s+'\n';if(l.textContent.length>20000)l.textContent=l.textContent.slice(-15000);l.scrollTop=l.scrollHeight;}
 function toggleLog(){const l=$('log');l.style.display=l.style.display==='block'?'none':'block';}$('logbtn').onclick=toggleLog;
 let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',3200);}
 /* a message, with answer buttons from the game's ~(n*Word) marks */
@@ -872,7 +898,10 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
     log('  block '+n+' picture '+pic+(k?' switched':' (no change)'));break;}
    case 28:{const g=setGroup(a);log('  light group '+g+': '+['steady','blink','pulse','random blink','flicker','steady'][lgs[g].type]+' '+lgs[g].lo+' to '+lgs[g].hi);break;}
    case 1:await new Promise(r=>setTimeout(r,Math.min(2000,a[0]*14)));break;   /* a short wait */
-   case 78:{const txt=slug(a[0]);if(HUD&&!LAB){if(txt)journal.push(txt);const heard=await heardVoice(a[0]);if(!heard&&txt)await say(txt);log('  speaks line '+a[0]+(txt?': '+txt:''));break;}sayVoice(a[0]);if(txt){await say(txt);log('  speaks line '+a[0]);}break;}
+   case 78:{const txt=slug(a[0]);if(HUD&&!LAB){
+    /* Rabblings (Subtitles on): the words show while the line is spoken, and moving on stops the voice. Classic: the CD version speaks with no words */
+    if(txt&&HOW.get('subtitles')&&sndOn&&OPT.voice!==false){const v=sayVoice(a[0]);await say(txt);cancelVoice(v.q);await Promise.race([v,wait(50)]);log('  speaks line '+a[0]+': '+txt);break;}
+    if(txt)journal.push(txt);const heard=await heardVoice(a[0]);if(!heard&&txt)await say(txt);log('  speaks line '+a[0]+(txt?': '+txt:''));break;}sayVoice(a[0]);if(txt){await say(txt);log('  speaks line '+a[0]);}break;}
    case 94:case 13:{if(pending){const k=await ask();if(k<0||gen!==g)return;pc=k+1;}break;}
    case 14:{if(a[0]>=32768){const v=vars[65536-a[0]]||0,k=jump(v);if(k>=0)pc=k+1;break;}const k=jump(a[0]);if(k<0)return;pc=k+1;break;}   /* 14 -v: go to the mark numbered by flag v, or carry on */
    case 80:break;
@@ -902,6 +931,24 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    case 29:playSound(a[0]);log('  sound '+a[0]);break;   /* 29 n: play SOUND/n.MEL */
    case 86:stopSound(a[0]);log('  sound '+a[0]+' stops');break;   /* 86 n: stop a looping sound */
    case 68:break;   /* screen refresh: not needed */
+   case 93:{/* 93 copy an object: the first object of kind a0 is copied to square a1,a2 at height a3, a4/a5 sixty-fourths into the
+      square (a negative number is read from that flag); the original keeps at most 41 objects (MAIN.EXE 0x4763d). (ours) the copy
+      is not kept when the map is left. */
+    const v=k=>{const n=a[k]|0;return n<0||n>=32768?TSTriggers.flag(n,worldView()):n;},kind=v(0);const src=world&&world.children.find(o=>o.isSprite&&o.userData.thing&&(o.userData.thing.gi===kind||o.userData.thing.marker!==undefined&&OT.byName.get(o.userData.thing.marker.toLowerCase())===kind));   /* a person standing at a named marker counts as that kind (Theros is kind 52) */
+    if(src){const sp=src.clone();sp.material=litMat(new THREE.SpriteMaterial({map:src.material.map,alphaTest:.5,fog:true}),thingLight(v(1),v(2)));const t=Object.assign({},src.userData.thing,{x:v(1)+v(4)/64,y:v(2)+v(5)/64,z:v(3)});sp.userData={thing:t};
+     sp.position.set(t.x,Y(t.z)+src.scale.y/2,t.y);world.add(sp);log('  copies '+(t.pic||'object')+' to '+t.x.toFixed(2)+','+t.y.toFixed(2));}
+    else log('  no object of kind '+v(0)+' to copy');break;}
+   case 6:{/* 6 hurt the party by nearness (MAIN.EXE 0x5e87c): a0 who (128 all six, 129 the active one, 0..6 that place), a2 reach,
+      a3 added, a5,a6 the square; d = the larger of the party's square distances from it; when reach > d, (reach-d) six-sided dice
+      plus a3 go to each one hurt (0x68a05, which plays sound 4). A negative a5/a6 is read from that flag. */
+    const fl=n=>n<0||n>=32768?TSTriggers.flag(n,worldView()):n,sx=fl(a[5]|0),sy=fl(a[6]|0),d=Math.max(Math.abs(sx-Math.floor(P.x)),Math.abs(sy-Math.floor(P.y)));
+    const reach=fl(a[2]|0);if(reach>d){const n=reach-d;let dmg=a[3]|0;for(let i=0;i<n;i++)dmg+=roll(1,6);const who=a[0]===128?party:a[0]===129?[party[hudState.active|0]]:[party[a[0]]];let any=false;
+     for(const m of who)if(m&&m.hp>0&&!GOD){m.hp=Math.max(0,m.hp-dmg);if(m.hp<=0){m.cond={};m.condBy={};}any=true;}if(any)playSound(4);drawParty();log('  hurts for '+dmg);
+     if(party.every(m=>m.hp<=0))partyFalls();}break;}
+   case 38:{/* 38 change a wall's flats (0x27bdf): a0 its square (x low byte, y high), a1 low byte the edge (as event 12), high byte the
+      new setting; the program takes the wall away (0x15919) and puts it back with that setting (0x1555a). (ours) what the setting
+      changes is not read yet; the two uses are "open the wall" (RADIANT2), so a setting of 1 leaves the wall open */
+    const x=a[0]&255,y=a[0]>>8,p=(a[1]&255)===1?'n':'w';if(x<64&&y<64&&(a[1]>>8)){const k=id(x,y);M.L[p+'H'][k]=0;M.L[p+'A'][k]=0;M.L[p+'B'][k]=0;worldDirty=true;log('  wall '+x+','+y+' opened');}break;}
    case 91:break;   /* 91 does nothing in the program (its switch entry goes straight on, MAIN.EXE 0x371b0) */
    case 7:{/* 7 kind amount: every creature of that kind gains (or, below 0, loses) health, up to its most; one brought to 0 dies
       (0x46110) */const ty=a[0],n=sw16(a[1]);let k=0;for(const f of foes){if(f.kind!==ty||f.state==='dead'||f.state==='dying')continue;
@@ -1037,10 +1084,12 @@ async function playSound(id,at){if((!sndOn||!OPT.sfx)&&!loops.has(id))return;con
 function stopSound(id){const s=loops.get(id);if(s){try{s.stop();}catch(e){}loops.delete(id);}}
 function stopAllSound(){for(const id of [...loops.keys()])stopSound(id);for(const q of voiceQ.splice(0))q.res(false);if(voicePlaying){try{voicePlaying.stop();}catch(e){}voicePlaying=null;}}
 /* voice lines play one after another; each call's promise says whether its line was heard (true) or could not play (false) */
-function sayVoice(n){return new Promise(res=>{voiceQ.push({n,res});if(!voicePlaying)nextVoice();});}
+function sayVoice(n){const q={n};const p=new Promise(res=>{q.res=res;voiceQ.push(q);if(!voicePlaying)nextVoice();});p.q=q;return p;}
+/* stop one line: dropped if still waiting, cut if speaking, skipped if its file is still loading */
+function cancelVoice(q){if(!q)return;q.cancel=true;const i=voiceQ.indexOf(q);if(i>=0){voiceQ.splice(i,1);q.res(false);}if(voicePlaying&&voicePlaying.q===q)try{voicePlaying.stop();}catch(x){}}
 async function nextVoice(){const q=voiceQ.shift();if(q===undefined){voicePlaying=null;return;}audio();
- const b=sndOn&&OPT.voice&&src&&await src('VOICE/'+q.n+'.RAW');const d=b&&pcm(b,0);if(!d){voicePlaying=null;q.res(false);if(voiceQ.length)nextVoice();return;}
- const s={stop(){MIX.stopSpeech();}};voicePlaying=s;MIX.sound(d,22050,'speech').then(()=>{q.res(true);if(voicePlaying===s){voicePlaying=null;nextVoice();}});}
+ const b=sndOn&&OPT.voice&&src&&await src('VOICE/'+q.n+'.RAW');const d=!q.cancel&&b&&pcm(b,0);if(!d){voicePlaying=null;q.res(false);if(voiceQ.length)nextVoice();return;}
+ const s={q,stop(){MIX.stopSpeech();}};voicePlaying=s;MIX.sound(d,22050,'speech').then(()=>{q.res(true);if(voicePlaying===s){voicePlaying=null;nextVoice();}});}
 /* classic screen: a spoken line has no text on screen, as in the original; a click or Space cuts it short */
 function heardVoice(n){return new Promise(res=>{let over=false;const end=v=>{if(over)return;over=true;removeEventListener('keydown',kh,true);hudState.onText=null;busy=false;res(v);};
  const kh=e=>{if(e.code==='Space'||e.code==='Enter'||e.code==='Escape'){e.preventDefault();e.stopPropagation();if(voicePlaying)try{voicePlaying.stop();}catch(x){}}};
@@ -1079,7 +1128,7 @@ function frame(t){const dt=Math.min(.05,(t-frame.last)/1000||0);frame.last=t;if(
  if(!busy&&!fight&&t-(frame.sweptAt||0)>1000/TPS){frame.sweptAt=t;sweep(Math.floor(P.x),Math.floor(P.y));}   /* the party's square is tried on every game tick (0x36a0e) */
  lacc+=dt*TPS;while(lacc>=1){lacc--;lightTick();gameTick();}
  if(slideRedraw&&t-slideAt>90){worldDirty=true;slideRedraw=0;slideAt=t;}   /* sliding walls redraw about 10 times a second; the last step always shows */
- stepDoors(dt);stepFoes(dt);stepTraps(dt);
+ stepDoors(dt);stepFoes(dt);stepTraps(dt);if(GOD)for(const m of party)if(m.hp<m.max){m.hp=m.max;drawParty();}   /* God mode: the fallen get up too */drawDebug();
  if(worldDirty){worldDirty=false;build();}
  for(const k of cubes){if(k.zNow===k.zTo&&k.x===k.xTo&&k.y===k.yTo)continue;
   const on=cubeAt(P.x,P.y,k)&&Math.abs(P.z-(k.zNow+k.h))<6,st=(k.speed||90)*dt,step=(v,to,s)=>Math.abs(to-v)<=s?to:v+Math.sign(to-v)*s;
@@ -1096,6 +1145,9 @@ const SAVEPLACE={store:()=>SAVES,slots:[0,1,2,3].map(k=>[String(k),'Place '+(k+1
 const RMENU=RabMenu.create({game:'thunderscape',title:'Thunderscape',how:HOW,fade:true,cancel(){if(hudState.screen||hudState.spell)dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',code:'Escape',cancelable:true}));},saves:KEEP.tab,leave:KEEP.leave,
  settings:[...LOOK.rows,{id:'light',tab:'how',label:'Darkness',type:'choice',def:'game',options:[['game','Original'],['smooth','Smooth'],['bright','None']],get:()=>lightMode,set:v=>setLight(v),note:'How the dark falls off: in steps square by square as the original, without steps, or not at all.'},
   {id:'snd',tab:'sound',label:'Sound',type:'toggle',def:true,get:()=>sndOn,set:v=>setSound(v)},...[['music','Music'],['sfx','Effects'],['voice','Voices']].map(([k,label])=>({id:k,tab:'sound',label,type:'toggle',def:true,get:()=>!!OPT[k],set:v=>{OPT[k]=v;saveOpt(OPT);}})),
+  {id:'debug',tab:'test',label:'Debug',type:'toggle',def:false,get:()=>DEBUG,set:v=>{DEBUG=!!v;drawDebug();},note:'Shows the map, square, height and facing in the corner, with the last few problems found.'},
+  {id:'god',tab:'test',label:'God mode',type:'toggle',def:false,get:()=>GOD,set:v=>{GOD=!!v;if(GOD){for(const m of party)m.hp=m.max;drawParty();}},note:'For testing: the party takes no lasting harm.'},
+  {id:'goto',tab:'test',label:'Go to map',type:'choice',def:'',options:[['','(stay)'],...T.MAPS.map((n,i)=>[String(i+1),String(n).replace(/\.MAP$/i,'')])],get:()=>'',set:v=>{if(!v)return;const s=ENTRY[+v]||[32,32,0];loadMap(+v,s[0]+.5,s[1]+.5,angOf(s[2]),true);},note:'For testing: start on another map, where the game enters it.'},
   {id:'vol',tab:'sound',label:'Volume',type:'choice',def:78,options:[[16,'Low'],[50,'Medium'],[78,'High']],get:()=>{const v=OPT.volume|0;return v<33?16:v<66?50:78;},set:v=>{OPT.volume=v;saveOpt(OPT);}}],
  mods:{list:()=>MODS.map(m=>m.name||m.id),report:()=>MODREPORT},
  pause(){for(const k in keys)keys[k]=false;RabClock.pause();MIX.hold(true);},resume(){for(const k in keys)keys[k]=false;RabClock.resume();MIX.hold(false);}});
