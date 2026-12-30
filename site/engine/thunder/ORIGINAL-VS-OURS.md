@@ -91,6 +91,27 @@ The rules are in `thunder/triggers.js`, tested by `tests/thunder_triggers.js`.
   version's voice with no words.
 - Creatures now look at the party from eye height, so a low step or kerb no longer hides it (ours).
 
+- Free look (the mouse looking up and down, the view following the mouse) is only in Debug now: the original turns, it does not look
+  around. Outside Debug a click in the view uses what is ahead, as E or Space does (ours: the original's click on a point is still to
+  lay beside it). The game's own Options screen has a Rabblings button (Master Rule 1.13) under Difficulty.
+
+- Weapon swings (31 Dec, read from 0x6c579): with Weapons Anim on, each attack shows the weapon swinging over the view from
+  SHAPE/ANIM, chosen as the program does (0x6c579 with the item class table at 0x10010): axes and maces with cutting dice 10-17,
+  others of that class 18-25; pole arms with cutting or impaling dice 26-33, others 34-41; every other weapon and an empty hand 0-9
+  and plays the swing sound (SOUND/2, 0x6846e). A creature hit plays its own cry (30000+n); the gunshot (1001) is only for guns.
+- Chests (THUNDER.GLB item kind 14): up to eight things inside (set items, or one of a kind at random, or none) and gold. Opening
+  gives them to the active character and shows the chest open (ours: the original's chest panel is still to lay beside it).
+- The pointer in the view is the game's own sword, and its grabbing hand over an item or chest within reach (SHAPE/MOUSE 0 and 9);
+  a click takes or opens what is under it.
+- Messages sit in a box at the bottom left of the view (they were under the compass); a click opens the last 40 (ours).
+- Creatures notice the party within their own range, +0x46 of the map record (read at 0x11109 into +0x50, checked at 0x2ebc6):
+  10 squares for most, 5 and 6 for two steam golems, 100 for the mantises; distance is the larger of the two square distances.
+- Creature sounds come from the creature's THUNDER.GLB entry (+0x2f), not +0x39 as we had: 10000+n, 20000+n, 30000+n.
+
+- Condition 23 is "the creature this script belongs to has died" (0x360a8 tests byte0 0x40, which 0x45b77 sets when a creature
+  dies), not a block click as we had. A dying creature drops what it carried where it stood (0x45b0b) and runs its own script:
+  the Skryptors' messages in the catacombs, the Mantis Queen's and Anthrax's flags, the Lord of Worms' message.
+
 ## Still to lay beside the original (in the playthrough)
 
 - how fast a spell's picture plays (the program shows a frame per screen update; ours plays 15 a second)
@@ -99,13 +120,26 @@ The rules are in `thunder/triggers.js`, tested by `tests/thunder_triggers.js`.
 - the shop's keeper face in each shop
 - which side of a wall counts as a north-edge or west-edge click (the maps' own walls point that way: condition 4 sits mostly on squares with a north wall, 5 on squares with a west wall)
 - a trap missile's speed and sound
-- how dark the world is with distance, and its colour. Classic follows the program's fade tables (checked 31 Dec: they darken each colour
+- how dark the world is with distance, and its colour (31 Dec, from play in DOSBox: ours is lit too evenly, so it is not as dark and
+  frightening; the user asked to leave it for now). Classic follows the program's fade tables (checked 31 Dec: they darken each colour
   almost evenly, keeping a little more red), so a difference there would be the square lights; the blue seen in play was the modern
   look's stock "night", now warm brown for Thunderscape's outdoors
 - Finea's shop door (seen in DOSBox, 31 Dec): the door record ("Locked Door", square 14,43, opened and shut by the scripts) has no
   pictures of its own, yet the original draws a plank door there. Ours lends it the pictures of the nearest door on the map that has
   them (ours); which picture the program really uses is still to read. Only picture-less records that scripts open, shut or lock are
   drawn; the many other named records (traps, "Shocker" and so on) are script places
+- doors (31 Dec, read from the program): the door chunk is read in order as MAIN.EXE does (0x128a0, 0x10816); records that keep a
+  script are longer, and searching for the record head alone had missed most doors (we drew a few dozen of 859) and mistaken the
+  script names for picture-less doors. Every door now has its own picture (the gem cave's is wall 31, Finea's wall 107), stands
+  where its flags and offset put it (0x10a35), and its script runs when it is clicked. How it opens is read too (0x10a62,
+  0x24217, 0x243da): with flags bit 0x80 it slides along its own line toward the higher x or y (the lower when +0x2d is below 0),
+  the part gone into the wall unseen; without, it rises (or sinks when +0x2d is below 0)
+- objects, items and creatures (31 Dec) are read in order the same way (0x106bf, 0x10be2, 0x1116c), with the scripts kept inside
+  them and the items a creature carries. What we had taken for named markers (Theros's place and the like) were those scripts:
+  every object now has its own picture (329 of them), and a click on a thing runs its own script, as 0x3adca does. Event 92 takes
+  away the first object on its square (0x4749c)
+- the gem cave's doorway roof: fixed 31 Dec by keeping a ceiling corner level beside a square that has a ceiling height but no
+  ceiling picture (ours: the original's corner rule is still to read)
 - the dark wall round the map's edge (picture 186, made for heights of 4000): it repeats every 192 units
 
 ## Known differences
