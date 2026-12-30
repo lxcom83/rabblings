@@ -33,11 +33,11 @@
  .chip{min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid #4a3d2e;background:transparent;color:var(--txt);font:400 16px var(--body);cursor:pointer}
  .chip:hover{border-color:var(--gold)}.chip[aria-pressed=true]{background:var(--on);border-color:var(--gold)}
  .gridbox{position:relative;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line2);border-radius:12px;background:rgba(21,17,13,.7)}
- .grid{border-collapse:separate;border-spacing:0;width:100%;min-width:1010px}
+ .grid{border-collapse:separate;border-spacing:0;width:100%;min-width:900px}
  .grid th,.grid td{border-bottom:1px solid var(--line);padding:9px 5px;text-align:center;vertical-align:middle}
  .grid thead th{background:#221b14;color:var(--dim);font:600 12px/1.2 var(--body);letter-spacing:.04em;text-transform:uppercase;vertical-align:bottom;cursor:help}
  .grid thead th:first-child{text-align:left;padding-left:14px;cursor:default}
- .grid tbody th{text-align:left;padding-left:8px;font-weight:400;position:sticky;left:0;background:#18130f;z-index:1;min-width:190px}
+ .grid tbody th{text-align:left;padding-left:8px;font-weight:400;position:sticky;left:0;background:#18130f;z-index:1;min-width:170px}
  .grid tr.more td{text-align:left;background:#1a1510;padding:0}
  .grid tbody tr:last-child>*{border-bottom:0}
  .open-b{display:flex;align-items:flex-start;gap:8px;width:100%;min-height:44px;padding:4px 6px;border:0;background:transparent;color:var(--txt);text-align:left;cursor:pointer;font:600 17px/1.2 var(--body);border-radius:6px}
@@ -150,8 +150,8 @@
 <script src="../races.js"></script>
 <script src="../account.js"></script>
 <script src="../site.js"></script>
-<script src="mod/yaml.js"></script>
-<script src="lib/progress.js"></script>
+<script src="mod/yaml.js?v=20261230p"></script>
+<script src="lib/progress.js?v=20261230p"></script>
 <script>
 /* The progress page. Every figure is read from the engine's own files as the page opens: lib/progress.js names the games
    and the checks, and each game's progress.yaml (read with the engine's mod/yaml.js) holds its values. Nothing is typed here. */
