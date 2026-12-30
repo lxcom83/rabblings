@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Split a file · Rabblings Tools</title>
+<meta name="description" content="Split a large file (a zip, a CD image) into parts under 400 MB, or join the parts back, in your browser. Nothing is uploaded.">
+<link rel="icon" href="../../img/mark-64.png">
+<style>
+body{margin:0;background:#17120e;color:#eadfc8;font:16px/1.5 system-ui,sans-serif}main{max-width:720px;margin:0 auto;padding:40px 20px}
+h1{color:#d8b25a;margin-bottom:4px}a{color:#d8b25a}small,.fine{color:#a89780}.fine{font-size:14px}
+.tabs{display:flex;gap:8px;margin:18px 0 0}.tabs button{flex:1}
+button,.btn{font:inherit;background:#2c2219;color:#eadfc8;border:1px solid #6b5a44;border-radius:8px;padding:10px 14px;cursor:pointer;min-height:44px}
+button:hover,.btn:hover{border-color:#d8b25a}button[aria-pressed=true]{background:#d8b25a;color:#17120e;border-color:#d8b25a}button:disabled{opacity:.45;cursor:default}
+.card{background:#221a14;border:1px solid #3d3026;border-radius:10px;padding:16px 20px;margin:16px 0}
+.drop{border:2px dashed #6b5a44;border-radius:10px;padding:26px 16px;text-align:center;cursor:pointer}.drop.over{border-color:#d8b25a;background:#2c2219}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.parts{list-style:none;padding:0;margin:12px 0}.parts li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #3d3026}
+.parts li span{overflow-wrap:anywhere}.warn{color:#e8a06a}.ok{color:#9cc98a}
+[hidden]{display:none!important}summary{cursor:pointer;min-height:32px}code{background:#2c2219;padding:1px 4px;border-radius:4px}
+</style></head>
+<body><main>
+<h1>Split a file</h1>
+<p class="fine"><a href="../">Rabblings Tools</a> · Cut a big file into parts under 400 MB, or put the parts back together. It all happens on your own device: nothing is uploaded.</p>
+
+<div class="tabs">
+  <button id="tSplit" aria-pressed="true" title="Cut one big file into smaller parts">Split</button>
+  <button id="tJoin" aria-pressed="false" title="Put the parts back into the original file">Join</button>
+</div>
+
+<section id="split" class="card">
+  <div class="drop" id="dropS" tabindex="0" role="button" title="Drop your file here, or click to choose it">Drop the file here, or <u>choose it</u><br><small>A zip, a CD image or any other file</small></div>
+  <input type="file" id="inS" hidden>
+  <div id="sOpts" hidden>
+    <p id="sName" aria-live="polite"></p>
+    <div class="row"><span title="How many parts to cut it into">Parts:</span>
+      <button data-n="0" aria-pressed="true" title="As few parts as possible, each under 400 MB">Under 400 MB</button>
+      <button data-n="2" aria-pressed="false" title="Two parts the same size">2</button>
+      <button data-n="3" aria-pressed="false" title="Three parts the same size">3</button>
+      <button data-n="4" aria-pressed="false" title="Four parts the same size">4</button>
+    </div>
+    <p id="sWarn" class="warn" hidden aria-live="polite"></p>
+    <ul class="parts" id="sParts"></ul>
+    <div class="row"><button id="sAll" title="Saves every part, one after another (your browser may ask to allow several downloads)">Save all parts</button></div>
+    <p class="fine" title="Copy all the parts to the device where you will play, into one folder, then use Join on this page">Keep the parts together. Join puts them back.</p>
+    <details class="fine"><summary>Other ways to join</summary>On Windows: open a command prompt in the folder and type <code>copy /b name.001+name.002 name</code> (add each part in order). 7-Zip can also open the .001 part directly.</details>
+  </div>
+</section>
+
+<section id="join" class="card" hidden>
+  <div class="drop" id="dropJ" tabindex="0" role="button" title="Drop all the parts here together, or click to choose them">Drop all the parts here, or <u>choose them</u><br><small>name.001, name.002 and so on</small></div>
+  <input type="file" id="inJ" multiple hidden>
+  <div id="jOut" hidden>
+    <ul class="parts" id="jParts"></ul>
+    <p id="jMsg" aria-live="polite"></p>
+    <div class="row"><button id="jGo" title="Saves the joined file">Save the joined file</button></div>
+  </div>
+</section>
+
+<p><small>Not affiliated with the makers of any game. Part of the free <a href="https://rabblings.com/engine/">Rabblings Engine</a> tools. <a href="../LICENSE.md">Licence</a></small></p>
+</main>
+<script>
+(function(){'use strict';
+const MB=1e6,LIMIT=399*MB;          /* a part is never 400 MB or more, counted either way (400,000,000 bytes or 400 MiB) */
+const $=id=>document.getElementById(id);
+const size=n=>n>=1e9?(n/1e9).toFixed(2)+' GB':(n/MB).toFixed(n<10*MB?1:0)+' MB';
+const save=(blob,name)=>{const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),600000);   /* ten minutes: a slice costs almost nothing to keep, and a save can wait on the browser asking to allow several downloads */};
+const pad=i=>String(i).padStart(3,'0');
+
+/* a file dropped beside a box must not make the browser open it and leave the page */
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>e.preventDefault());
+/* tabs */
+function tab(j){$('tSplit').setAttribute('aria-pressed',!j);$('tJoin').setAttribute('aria-pressed',j);$('split').hidden=j;$('join').hidden=!j;}
+$('tSplit').onclick=()=>tab(false);$('tJoin').onclick=()=>tab(true);
+
+/* a drop box that also opens its file picker by click, tap or Enter */
+function dropBox(box,input,take){box.onclick=()=>input.click();box.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();input.click();}};
+  input.onchange=()=>{if(input.files.length)take([...input.files]);input.value='';};
+  box.ondragover=e=>{e.preventDefault();box.classList.add('over');};box.ondragleave=()=>box.classList.remove('over');
+  box.ondrop=e=>{e.preventDefault();box.classList.remove('over');const f=[...(e.dataTransfer.files||[])];if(f.length)take(f);};}
+
+/* Split: the parts are slices of the file itself (nothing is copied until each one is saved) */
+let file=null,count=0,parts=[];
+function plan(){const n=count||Math.max(1,Math.ceil(file.size/LIMIT)),each=Math.ceil(file.size/n);parts=[];
+  for(let i=0;i<n;i++){const a=i*each,b=Math.min(file.size,a+each);if(a<b)parts.push({name:file.name+'.'+pad(i+1),blob:file.slice(a,b)});}
+  const big=parts.some(p=>p.blob.size>=LIMIT),few=parts.length<n;$('sWarn').hidden=!big&&!few&&file.size>0;
+  $('sWarn').textContent=!file.size?'This file is empty: there is nothing to split.':big?'Too big: with '+n+' parts each is '+size(each)+'. Choose more parts, or Under 400 MB.':few?'Only '+parts.length+' part'+(parts.length>1?'s':'')+': the file is too small for more.':'';
+  const L=$('sParts');L.innerHTML='';
+  parts.forEach(p=>{const li=document.createElement('li'),s=document.createElement('span'),b=document.createElement('button');
+    s.textContent=p.name+' · '+size(p.blob.size);b.textContent='Save';b.title='Save this part';b.onclick=()=>save(p.blob,p.name);li.append(s,b);L.appendChild(li);});
+  $('sAll').disabled=parts.length<1;}
+document.querySelectorAll('#sOpts [data-n]').forEach(b=>b.onclick=()=>{count=+b.dataset.n;document.querySelectorAll('#sOpts [data-n]').forEach(x=>x.setAttribute('aria-pressed',x===b));plan();});
+dropBox($('dropS'),$('inS'),f=>{file=f[0];const sn=$('sName');sn.textContent=file.name+' · '+size(file.size)+(file.size<LIMIT?' (under 400 MB)':'');sn.title=file.size<LIMIT?'Already under 400 MB, so it needs no splitting, but it can still be split':'';$('sOpts').hidden=false;plan();});
+$('sAll').onclick=async()=>{const b=$('sAll');b.disabled=true;for(const p of parts){save(p.blob,p.name);await new Promise(r=>setTimeout(r,1200));}b.disabled=false;};
+
+/* Join: the parts in their number order, joined as one file (nothing is copied until it is saved) */
+let jp=[],jname='';
+dropBox($('dropJ'),$('inJ'),f=>{const num=x=>{const m=/\.(\d{1,4})$/.exec(x.name)||/\.part(\d+)$/i.exec(x.name);return m?+m[1]:NaN;};
+  jp=f.filter(x=>!isNaN(num(x))).sort((a,b)=>num(a)-num(b));const L=$('jParts');L.innerHTML='';$('jOut').hidden=false;
+  const bases=new Set(jp.map(x=>x.name.replace(/\.(\d{1,4}|part\d+)$/i,'')));jname=[...bases][0]||'';
+  jp.forEach(x=>{const li=document.createElement('li');li.textContent=x.name+' · '+size(x.size);L.appendChild(li);});
+  const nums=jp.map(num),gap=nums[0]!==1||nums.some((n,i)=>n!==i+1),odd=jp.slice(0,-1).some(x=>x.size!==jp[0].size),bad=f.length-jp.length;
+  const M=$('jMsg');$('jGo').disabled=!jp.length||bases.size!==1||gap;
+  M.className=$('jGo').disabled?'warn':'ok';
+  M.textContent=!jp.length?'These are not numbered parts (name.001, name.002 …).':bases.size!==1?'These parts belong to different files: drop the parts of one file at a time.':
+    gap?'A part is missing: found '+nums.join(', ')+'.':odd?'These parts are not all the same size: they may come from two different splits.':
+    jp.length+' part'+(jp.length>1?'s':'')+' join into '+jname+' · '+size(jp.reduce((a,x)=>a+x.size,0))+'. Is that all of them?'+(bad?' ('+bad+' other file'+(bad>1?'s':'')+' left out)':'');
+  if(odd){$('jGo').disabled=true;M.className='warn';}});
+$('jGo').onclick=()=>{save(new Blob(jp),jname);
+  $('jMsg').textContent='Saving '+jname+': your browser shows how far it has got.';};
+})();
+</script>
+</body></html>
