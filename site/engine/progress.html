@@ -44,6 +44,9 @@
  .open-b:hover{background:#2b231b}
  .open-b .chev{flex:none;width:16px;height:16px;margin-top:2px;transition:transform .15s}.open-b[aria-expanded=true] .chev{transform:rotate(90deg)}
  .open-b small{display:block;font:400 13px var(--body);color:var(--faint);margin-top:2px}
+ .open-b .nm{flex:1;min-width:0}
+ .bar{display:block;padding:3px 0 2px}.bar i{display:block;height:4px;border-radius:2px;background:var(--track);overflow:hidden}.bar b{display:block;height:100%;background:var(--gold)}
+ .pk{display:block;margin-top:2px;font:400 11px var(--body);color:var(--faint)}
  .ov{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:600;font-size:15px}
  .pie{display:inline-block;flex:none;border-radius:50%;width:22px;height:22px}
  .ico{display:inline-flex;justify-content:center;align-items:center}
@@ -187,24 +190,25 @@ function rows(){const list=games.filter(g=>filter==='All'||g.group===filter);
  $('rows').innerHTML=list.map(g=>{const s=g.sum,open=openRow===g.id;
   return '<tr><th scope="row"><button type="button" class="open-b" aria-expanded="'+open+'" aria-controls="more-'+g.id+'" data-open="'+g.id+'">'+
     '<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l6 5-6 5" fill="none" stroke="#e0b062" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'+
-    '<span>'+esc(g.name)+'<small>'+(s.finished?'All four stages done':'Stage '+s.stage+' of 4')+'</small></span></button></th>'+
+    '<span class="nm">'+esc(g.name)+'<small>'+(s.finished?'All four stages done':'Stage '+s.stage+' of 4')+'</small>'+
+    '<span class="bar" data-tip="Whole game: '+s.score+'% done"><i aria-hidden="true"><b style="width:'+s.score+'%"></b></i><span class="sr">, '+s.score+'% done overall</span></span></span></button></th>'+
    '<td><div class="ov" data-tip="'+s.score+'% of every check that applies">'+pie(s.score,26)+s.score+'%</div></td>'+
-   P.CHECKS.map(c=>{const v=g.checks[c.key],w=P.word(v);return '<td data-tip="'+esc(c.label+': '+w)+'"><span class="ico" role="img" aria-label="'+esc(c.label+': '+w)+'">'+mark(v,22)+'</span></td>';}).join('')+'</tr>'+
+   P.CHECKS.map(c=>{const v=g.checks[c.key],k=P.parked(g,c.key),w=c.label+': '+P.word(v)+(k?'. Parked: '+k:'');return '<td data-tip="'+esc(w)+'"><span class="ico" role="img" aria-label="'+esc(w)+'">'+mark(v,22)+'</span>'+(k?'<span class="pk" aria-hidden="true">parked</span>':'')+'</td>';}).join('')+'</tr>'+
    '<tr class="more" id="more-'+g.id+'"'+(open?'':' hidden')+'><td colspan="14">'+more(g)+'</td></tr>';}).join('');fit();}
 /* the opened row stays within the part of the grid that can be seen (on a phone the grid is wider than the screen) */
 const fit=()=>{const b=document.querySelector('.gridbox');if(b)b.style.setProperty('--bw',b.clientWidth+'px');};addEventListener('resize',fit);
 function more(g){const s=g.sum;
  return '<div class="moreb"><div><h4>Status</h4><p>'+esc(g.status)+'</p><h4 style="margin-top:12px">Tested with</h4><p>'+esc(g.tested)+'</p>'+
   (g.notes&&g.notes.length?'<h4 style="margin-top:12px">Notes</h4><ul>'+g.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'')+'</div>'+
-  '<div><h4>Still to do</h4>'+(s.todo.length?'<ul class="todo">'+s.todo.map(t=>'<li>'+esc(t.label)+' <span class="w">('+esc(P.word(t.value).toLowerCase())+')</span></li>').join('')+'</ul>':'<p>Nothing: every check is done.</p>')+
+  '<div><h4>Still to do</h4>'+(s.todo.length?'<ul class="todo">'+s.todo.map(t=>'<li>'+esc(t.label)+' <span class="w">('+esc(P.word(t.value).toLowerCase())+')'+(t.parked?' &middot; parked: '+esc(t.parked):'')+'</span></li>').join('')+'</ul>':'<p>Nothing: every check is done.</p>')+
   '<div class="btns"><a class="btn-s" href="#'+g.id+'">Full details</a><a class="btn-p" href="'+esc(g.play)+'">Open the game</a></div></div></div>';}
 function detail(g){const s=g.sum,st=P.STAGES;
  $('detail').innerHTML='<div class="hero"><div class="big" style="background:'+pieBg(s.score)+'" role="img" aria-label="'+s.score+'% done overall"><div><b>'+s.score+'%</b><span>done overall</span></div></div>'+
   '<div style="flex:1 1 320px;min-width:0"><div class="grp">'+esc(g.group)+'</div><h1 style="margin-top:6px">'+esc(g.name)+'</h1><p class="lead">'+esc(g.status)+'</p>'+
   '<p class="tested"><strong>Tested with:</strong> '+esc(g.tested)+'</p>'+
   '<div class="btns"><a class="btn-p" href="'+esc(g.play)+'">Open the game</a><a class="btn-s" href="#">All games</a></div></div></div>'+
-  '<h2>The four stages</h2><ol class="stages">'+s.stages.map((x,i)=>'<li><div class="h">'+pie(x.score,30)+'STAGE '+x.n+'</div><div class="t">'+esc(st[i].name)+'</div><p>'+(x.score===null?'Doesn\u2019t apply to this game':x.score>=100?'Done':x.score<=0?'Not started':'About '+x.score+'% done')+'</p></li>').join('')+'</ol>'+
-  '<h2>Every check</h2><div class="checks">'+P.CHECKS.map(c=>{const v=g.checks[c.key];return '<div><span class="ico" style="flex:none;width:26px">'+mark(v,24)+'</span><div style="min-width:0"><div class="l" data-tip="'+esc(c.tip)+'">'+esc(c.label)+'</div><div class="w">'+esc(P.word(v))+'</div></div></div>';}).join('')+'</div>'+
+  '<h2>The four stages</h2><ol class="stages">'+s.stages.map((x,i)=>'<li><div class="h">'+pie(x.score,30)+'STAGE '+x.n+'</div><div class="t">'+esc(st[i].name)+'</div><p>'+(x.score===null?'Doesn\u2019t apply to this game':x.score>=100?'Done':x.score<=0?'Not started':'About '+x.score+'% done')+(x.parked?' (the rest is parked)':'')+'</p></li>').join('')+'</ol>'+
+  '<h2>Every check</h2><div class="checks">'+P.CHECKS.map(c=>{const v=g.checks[c.key];return '<div><span class="ico" style="flex:none;width:26px">'+mark(v,24)+'</span><div style="min-width:0"><div class="l" data-tip="'+esc(c.tip)+'">'+esc(c.label)+'</div><div class="w">'+esc(P.word(v))+(P.parked(g,c.key)?' &middot; parked: '+esc(P.parked(g,c.key)):'')+'</div></div></div>';}).join('')+'</div>'+
   (g.notes&&g.notes.length?'<h2>Notes</h2><ul class="lead">'+g.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'');}
 /* #redbaron opens a game's own page; anything else is the overview */
 function route(){const id=location.hash.slice(1),g=games.find(x=>x.id===id);
