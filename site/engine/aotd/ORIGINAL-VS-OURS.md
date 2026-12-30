@@ -196,7 +196,7 @@ at sea in motion (ships, escorts, aircraft), and the sound.
   part of the war an Avenger-type (63) too, once for each of its last four contacts. With no escort carrier in service in
   that part of the war there is no carrier group. "no": none. (Earlier ours read 0x19944, the crews' quality roll, as air
   cover: put right. The crew roll is used for the escorts and warships, as the program does.)
-- **The CD's historic missions** are set from the CD's own saved set-ups (SIM/SAVE/HISTnn.SAV): the boat's type, the date
+- **The CD's historic missions** are set from the CD's own saved set-ups (SIM/SAVE/HISTnn.SAV): the boat's type, course and speed, the date
   (the article's, or the night before), the part of the war, the time of day, every merchant by her own row of MERCHANT.DAT
   in her saved place in the convoy, every escort by her ESCORT.DAT row and place, the escort carriers (HMS Audacity with
   HG.76; the Block Island's group of a Bogue class carrier and four escorts, with no convoy), the convoy's speed, and where
@@ -212,6 +212,7 @@ at sea in motion (ships, escorts, aircraft), and the sound.
 | The draught of each boat, its test depth (85% of the table's deepest) | not in the tables as read | aotd/aotdgame.js |
 | Damage: the 36 parts and their names are the game's; where each lies, how strong, how fast mended | the program's damage model not read | rulesets/aotd/damage.yaml, sea/damage.js |
 | The instruments' dials' centres and scales, where the telegraph's sectors begin and end, which crew member speaks a report, the navigation map's colours (sampled from its screen) and its panel's boxes, the air bases' reach drawn as its blue rings; the few keys not in the manual (0 the radio room, 9 the torpedo camera, G head home, A anti-aircraft) | placed by eye on the original's screens; every key also has a tab or a press, for touch | aotd/aotdstations.js, aotdmain.js |
+| Controller: the buttons of docs/CONTROLLERS.md, a frame on the menus' buttons, an Orders panel, letters on screen for a commander's name; the sea is held while Orders is open | the original had keyboard, mouse and joystick pointer; ours | aotd/aotdpad.js |
 | The radio room is key 0, the torpedo camera key 9 (the manual puts the camera on F10); the career saves are also kept in the browser, and one loaded from the player's GAMEnn.SAV is written back as a file to download | F10 opens the Rabblings badge in every game (Master Rules) | aotd/aotdmain.js |
 | The F4 view is the world alone (BRIDGE.SCR is not drawn over it) | the original's F4 shows no picture over the sea; where BRIDGE.SCR is used was not found | aotd/aotdstations.js |
 | The needles in the control room, the chart's colours and plot, the torpedo room's tube marks | placed by eye on the original's screens | aotd/aotdstations.js |
@@ -310,11 +311,39 @@ the Hall of Fame painting. A photograph not looked over is not shown.
 
 ## Historic missions
 
-On the CD, each is set from its own saved set-up (above). On the floppy (no saves in that release) each is set from its own
-article in HISTORIC.LST: the boat's type, the date where the article gives one, where the convoy lies from the boat and its
-heading (reading: the article's words); what an article does not say is ours: the part of the war by its place in the list,
-the convoy's and escort's sizes, the time of day. Still ours on both: the convoy's course when its article gives none (the
-saves hold no course that was found).
+Each mission is set from its saved set-up, SIM/SAVE/HIST??.SAV (round 17): the boat's type, place, course and speed, the
+date, the part of the war, the time of day, the convoy's ships and escorts. The CD has all sixteen loose (HIST00 to HIST15).
+The floppy release has ten (HIST00 to HIST09; its list's titles and articles are the CD's first ten) on its install disk 3,
+inside RESOURCE.002; an installed copy may lack them (the owner's does: no SIM/SAVE at all, and the original itself then
+opens an empty sea, seen in DOSBox). With the CD's HIST00 to HIST09 put beside the floppy's files, the floppy's simulator
+4.27 plays them (seen: the Tutorial). Without a save ours builds the mission from its article in HISTORIC.LST and tells the
+player that the set-up file is missing. Still ours with a save: the convoy's course where the article gives none (the save
+holds no course that was found: listed for a reading of the simulator).
+
+## Training missions
+
+The shipped original cannot reach them, in either release (round 17). Found: TRAINING.TEM (a screen), TRAIN.ST# (three
+titles) and TRAINTXT.ST# (their descriptions). Not found: a button to that screen (no screen layout, loose or in
+SHELLVOL.DYN, carries action 2010; the Single Mission menu in DOSBox offers Historic, Convoy, Warship and Return only; PS.EXE
+handles 2100, 2200 and 2300 and has no 2010), a set-up (no TRNG file on either copy, none in CHUNK.INF's install list), or
+code that would load one (SUBSIM.EXE has the name "SAVE\TRNG??.SAV" in its file-name builder at 0x1FA3C, but loads a set-up
+only for mission types 0, historic, and 5, a saved game; type 1, training, places the player's boat and nothing else).
+Leftovers in the original.
+
+**Round 18: playable as ours (the owner's wish), Rabblings side only.** Checked again across the floppy, the CD and the
+owner's floppy archive: what exists is TRAINING.TEM (2010: "TRAINING MISSION", a roster of TRAIN.ST#'s three titles, Up and
+Down, the chosen one's words from TRAINTXT.ST#, an empty film box, Select 2600, Realism Panel 2500, Cancel 2000; the same
+shape as the Historic screen), TRAINING.CRN, and the two word lists (on the floppy's install disk 2, RESOURCE.001, too); the
+three lessons are Shakedown Cruise, Torpedo Run, and Escorts and Air Cover. No TRNG save anywhere (CHUNK.INF lists none;
+neither copy nor the archive has one), and SUBSIM.EXE's mission type 1 has no set-up code of its own (0x2DBBC's table sends
+types 0, 1 and 5 past every set-up: they come wholly from a save). So it is case (c): the screen and the words only.
+Ours: a Training option (Classic None, Rabblings Ours). With it, Single Mission has a TRAINING button (where Return was,
+Return under it) to the original's Training screen, drawn from the player's TEM and word lists; each lesson is ours, set up
+in rulesets/aotd/training.yaml from what its words say: the Shakedown (a crash dive, two minutes at periscope depth, surface),
+the Torpedo Run (three of MERCHANT.DAT's smallest at anchor: one by torpedo at periscope depth, one by torpedo surfaced, one
+by the deck gun), Escorts and Air Cover (a fleet of six with two escorts and aircraft, dummy torpedoes that strike without
+exploding, practice charges that harm no one; three dummy hits). A lesson's parts are said as they are done; it goes in no
+hall of fame. Classic stays as the original: no button.
 
 ## Spoken orders
 
@@ -323,6 +352,63 @@ it. The CD's On-Line Manual is shown in the Library (above). Ours: an optional V
 speech to the browser maker's servers; we store and send no sound), a Mic button to start and stop listening, and the
 words in rulesets/aotd/voice.yaml (English and German; ours, the original's word list not being in this copy), each
 going to the game's own orders. The shared part is input/voice.js, for any game.
+
+## Round 18 (30 December): the last five read from SUBSIM.EXE and PS.EXE
+
+1. **The depth under the keel, and land** (0x112D0, 0x113B4, 0x34064, MERIPAR.DAT): the simulator copies 35 by 23 squares of
+   DEPTHMAP.DAT round the boat's square and weighs the 23 by 23 nearest, 23 - |dx| - |dy| each. On deep water: 600 m less 16 cm
+   a weight of the squares not deep, 200 m at least; on the shelf, from the weight s of the land squares: 226 m - 9 s cm
+   (over 200 m: 200 m - s), from 2289 on 45 m - s cm, from 4500 on 0; on land -1. Her bottom is that less 5 m; the status
+   line's DUK is it less her depth, 999 past 400 m (0x3B024). The square comes by the program's own projection: longitude in
+   minutes times 2048 from 100 W, times 2239 over 0x1085FFF; latitude by MERIPAR.DAT's meridional parts (8 minutes a step,
+   72 N the 540th), 1400 down to 1 (0x4F70C's sharing, its quotient truncated). Ours now reads both: **off Lorient DUK 181**,
+   the original's figure on all three starts (Kiel 75, Brest 194). Our fitted projection lay 6 pixels west of the program's
+   (why the close chart's land cells "did not line up" in round 16); with MERIPAR.DAT the program's own is used everywhere.
+   Deeper than her bottom she lies on it, stopped (0x2482, 0x12D9C; DLG 60 "We have hit bottom", DLG 47 "We ran aground"
+   above 4.5 m), and she cannot sail on into water shallower than she draws (the program stops her every tick). Checked
+   headless (tests/aotd.js, aotd_play.js); the 181 is the DOSBox figure of round 16.
+2. **The patrol's starting course** (0x427A4, the boat's base constructor): her heading word +0x10 is rand() + 0x8000, and the
+   status line prints minus it over 182 (0x39970), so the course is a throw from 000 to 180; the original's 017, 176 and 052
+   all lie there. Ours throws the same (ours sailed for the patrol area; the course is now the captain's to set).
+3. **The 32x cap** (0x200 at 0x1CC2C): it is held by an **air-dropped homing torpedo** running. PLANE.DAT +0x2A is how many a
+   plane carries (planes 67 and 69 one or two and no charges, 68 two and eight charges; 0x8EE0 to +0x198); after its stick
+   0x40B03 drops one (0x40880, 0x1CD40 falling, in the water 0x1CDA0 makes a torpedo of kind 4, 0x1CC2C, which looks for a
+   target to lock, 0x1CB..). Ours now drops it and holds the clock to 32x while it runs; its speed, run and seeker are ours
+   (12 kn, 15 minutes, homing on a submerged boat within 1500 m; a hit bursts as a charge). Planes with homing torpedoes only
+   no longer get four charges of ours.
+4. **The summary's last line** (PS.EXE 0x8142, the patrol's outcome 0x64E4C): home (3) "Crew quality: ..."; the war over (4,
+   set at 0x6EFD when the part of the war passes 7) WAR OVER!; captured (2) CAPTURED!; lost (0), by aircraft (1) or a fatal
+   error (5) KILLED IN ACTION! (SHELL.TXT 135 to 137). Ours printed the paper's "has failed to report in" and, at the war's
+   end, the crew's line and the surrender's words; now as read. After the war's end (0xCA31) the shell plays the port and
+   the WAR OVER! paper only, no ceremony: ours too. Not seen in DOSBox (no career was played to its end or lost this round).
+   A support group was read in round 16 and still has not been met in DOSBox.
+5. **A historic mission's convoy course**: it is in the save after all. The convoy record holds its route (+0x2B5, up to eleven
+   places of latitude and longitude degrees and minutes, +0x30D how many, +0x2A7 the next) and its place (+0x30F); the
+   simulator steers it at the next place (0x5E50, 0x31258), turns on within 10 minutes of arc of it (0x30A5C) and past the
+   last takes +0x34, which is not the course (HIST00's 222 is the reverse of its route). HIST00 heads 038 for 61 38 N 29 49 W.
+   Ours sails every historic convoy so (tests/aotd_cd.js); not yet filmed in DOSBox.
+6. **The floppy's install disks**: the archive the owner sent (Aces-of-the-Deep_DOS_EN_Floppy.zip) is the installed copy
+   again; it has no RESOURCE.002 and no SIM/SAVE, so ours cannot yet read the HIST saves from the install disks (CHUNK.INF
+   says they lie in disk 3's RESOURCE.002, packed LZSSH). A reader waits for the disk itself; the CD's SIM/SAVE folder, or
+   a full install's, works now.
+
+## Round 17 (30 December): phones, fingers, saves, mods
+
+- **The screen (ours, the Screen option, Rabblings by default):** at sea the 3D view fills a tall or wide display, with the
+  twelve stations and twenty orders as buttons (the shared bronze icons; each station button has a slot for its own
+  picture); the periscope, sight, bridge and camera are the 3D view alone, the other stations show the original's screen in
+  the middle. Original keeps the 320 by 200 picture at its shape with the touch buttons clear of it. Checked at 390 by 844
+  and 844 by 390 by touch (tests/aotd_phone_page.py), not on a real phone.
+- **Pointer-only things:** a finger on a plotted ship reads her (and gives no course); the chart, the navigation map and the
+  instrument dials take taps; a controller has "Point on screen" (a cross moved by the stick or d-pad, A presses). The menus'
+  file lists take taps and the controller's frame.
+- **Saves:** careers are kept by lib/saves.js, out and in as .rabsave files (the Rabblings menu's Saves tab); GAMEnn.SAV is
+  written as before.
+- **Mods:** a mod that cannot be read or applied is said on the screen and in the menu's Mods tab; one that breaks the
+  tables' reading is left off.
+- **Small points:** the career menu's words lie exactly (words on a button start at x + floor((w-1)/2) - floor(width/2):
+  compared with tools/compare, aotd/compare.yaml).
+- **Left for a deeper reading of SUBSIM.EXE:** all five read in round 18 (above).
 
 ## Status (29 December, round 10)
 
@@ -572,7 +658,7 @@ down (1x to 512x) while aircraft or ships are on the chart, ours drops to 1x on 
 the original's boat was not brought into port (aground on the coast, the patrol ended with Ctrl+D), so the original's
 patrol summary after a whole patrol was not filmed this round (it was in round 12 with the stand-in simulator).
 
-- **Still open after round 15**: the units of "within 60" for an escort home (0x105C4); the aircraft lookout's repeat; the
+- **Still open after round 15** (all closed in round 16, below): the units of "within 60" for an escort home (0x105C4); the aircraft lookout's repeat; the
   compression cap near contacts; the patrol's starting hour; the carrier group (+0x2B) and +0x2A of a war patrol's convoys
   thrown but not played; the convoy's course while met kept as made (the program turns it at its route's places).
 
@@ -583,17 +669,79 @@ default and never moved by the slider (review). Seen and left: the original caps
 a contact is on the chart; ours drops to 1x on a new contact. The patrol's starting hour (the original's 11:45 against
 ours' throw) is not yet read.
 
+### Round 16 (29 December): round 15's open items closed
+
+Read from SUBSIM.EXE and PS.EXE, played, and seen in DOSBox: the KretzWeddig career of slot 3 on two war patrols from
+Lorient (23 July and 13 August 1942), each ended by asking for an escort at once, so that a real patrol came home to
+port and its summary was filmed; and the Kretz career of slot 4 (15 November 1939, Wilhelmshaven). Ours played the same
+career from the same saves. Pairs (original left, ours right, Plain markings; kept privately): r16_brief, r16_sea0,
+r16_clock, r16_chart0, r16_radiomenu, r16_esc_sent, r16_esc_reply, r16_port_pop, r16_summary, r16_career (the quay film's
+pairs of round 12 stand; this round's was taken at different moments of the film).
+
+1. **Request Escort's "within 60"** (0x105C4, 0x10528, 0x30A5C, 0x309D0, 0x4AAC4): 60 whole minutes of arc, measured
+   from the port's own place (not the place outside it) as the larger of the two differences plus half the smaller, the
+   longitude's minutes not shortened by the latitude; only ports in service in the part of the war (SUB_PORT's bytes +2
+   and +3). Off Lorient that is some 40 nm due west, so the boat three days out and "off the French coast" was out of
+   range, as the original said. Ours measured nautical miles from the place outside the port; now the program's way.
+   Seen: asked at the start of a patrol, both answer "Request received, escort on its way." and half an hour after the
+   request (whatever the answer's time: 5 and 29 minutes in the original's two patrols) the patrol ends in port.
+2. **The aircraft lookout's repeat**: settled as read. Every lookout pass that sees an aircraft calls 0x135EC for the boat
+   (not for the aircraft): the line is said when four minutes of the game's time have passed since the last pass that
+   saw one, and the four minutes start again on every pass, said or not. Round 15's three calls came minutes apart in
+   real time while the watcher pushed the clock back up to 512x after each call put it to 1x (the frames' own times), so
+   four minutes of the game passed between them. Ours was already so; no change.
+3. **The time compression's caps** (0x2ECD0, 0x2ED74, 0x2ED48, 0x2EDA8): each aircraft in the air caps the clock at
+   512x, 64x on its run at the boat; a convoy whose ships are made at 512x, 256x within the visibility (seen: "0256x,
+   0256x" for as long as a convoy was near, round 15's frames), 512x again past twice it; a depth charge in the water at
+   64x; with none, 4096x. A new contact no longer puts ours to 1x by itself: an aircraft's call does (seen), a ship's or
+   an escort's puts it to 8x (seen), smoke leaves it. The status line shows the compression made and the one asked for;
+   raising it past a cap leaves it at the cap, as the original's frame governor does. BdU's reports and answers leave the
+   clock as it is (seen: popups at 4096x and an answer at 64x); BdU's order to close a convoy and the patrol area reached
+   put it to 8x (0x1AD1C, 0x2B1C0). Round 13's "every message cuts it to 8x" was wrong and is taken out.
+4. **The patrol's starting hour** (0x2DCB8, 0x10AA8, 0x108B4): noon by the sun, 12:00 less the equation of time, the
+   program's own formula. Seen: 15 Nov 39 11:45 (round 15's "11:45"), 23 Jul 42 12:06, 13 Aug 42 12:04; ours now gives
+   11:45, 12:06 and 12:04 (pair r16_clock: the clock's hands lie on each other).
+5. **The support groups** (+0x2A, +0x2B; 0x1A24E, 0x1A2B0, 0x1A3BC): when a war patrol's convoy has its ships made and
+   either is set, a group is made 4.1 to 8.2 km off it: an escort carrier for +0x2B, one or two battleships for +0x2A,
+   one to four cruisers and as many escorts as those together (twice as many one time in two). Ours makes it with the
+   convoy, keeps it on station, launches the carrier's aircraft at a contact report (0x6AC4) and keeps the survivors for a
+   second meeting. A met convoy now sails on along its route and turns at its places, as the strategic convoy does
+   (ours kept the course it was made with). Checked headless; not filmed in DOSBox (no group was met this round).
+6. **The patrol summary after a real patrol** (filmed, pair r16_summary: 42 pixels apart, the mouse pointer): the date is the day the patrol ended (23 JUL 42 for a patrol begun and ended that day; ours showed the date
+   after the days in port) and the last line is "Crew quality: green" (round 12's three summaries say the same: green,
+   veteran, veteran); ours added the days in port, a medal's and a rank's lines, which the original's summary never shows
+   (the days in port are the next orders' first part). A patrol's days at sea are now the calendar days, so a patrol
+   ended the day it began adds none.
+7. **"Patrol 2 ended unfinished (null) after 10 days"** (aotd_play's played-out career): the test's captain, with
+   Vulnerable Boat off, lay at 80 m at 1/3 under a convoy's escorts near her home port; they held her by ASDIC within
+   100 to 500 m for days, so the test's 12,000 steps ran out before she reached port. Not a fault of the game's rules
+   as read (an escort gives up only after her give-up time with no fix, 0x17244); the test's captain now slips away at
+   2/3 after three hours hunted, and the patrols end "Home".
+
+Also found and fixed by the pairs: the F8 page's font shaded the wrong way up and a pixel high (the glyph's 1 is the dark,
+3 the light under it; r16_esc_sent now 660 pixels apart: the status line's course and depth under the keel, the clock's minute and the pointer); every tab bar one
+pixel high (rows 186 to 199); the mission's end words drawn as their own raised box over any crew popup (as seen),
+not a band with a face, and waiting for a key (the original's stayed up until Return; ours went on after 4 seconds);
+the big titles (Patrol Summary, SINGLE MISSION) a pixel or two low; the status line's font drawn bold (its light third value coloured too) and, over the chart, four pixels high (now rows 10 to 14 and 18 to 22, as the original's); the chart opens at its 20,000 m scale on a war patrol
+too (seen on three patrols); a war patrol starts stopped outside the port (seen: Speed 00 on all three; ours sailed at 2/3 at once), her heading towards the patrol area still ours; the Navigator's "patrol area reached" (DLG 55, event 0x35) added.
+
+**The playthrough** (original: the three patrols above, with the clock, the radio, the escort, the end box, the quay and
+the summary; ours: the same career on the same saves, and aotd_play's career played out headless) found, still open:
+the depth under the keel near a port (the original reads DUK 181 at all three starts; ours 999, no shallows near ports:
+0x113B4 builds it from the depth map round the boat, not yet read), and with it the land the original's close chart shows
+near a port as grey cells (pair r16_chart0: two cells some 40 km east of the boat off Lorient; the chart's own land cells
+lie farther east by our fit, so they are not the same grid: tried and taken out); the boat's starting course (the original's 017, 176,
+052; ours a throw, not read); the 0x200 cap (32x, seen once) is held by a thing made at 0x1CC2C that is not yet named, so
+ours does not hold it; a support group not yet seen in the original; the boat lost or the war over at a career's summary
+not yet seen (ours keeps its old lines there) (round 17: the career menu's words are exact).
+
 ### Proposed "cannot be matched" (for the owner to agree by name)
 
 1. **The CD's films**: INTRO.DFL (Dynamix's FLIC picture chunks 20 to 22) and the manual's 35 RBT films (Robot v3) are not read;
    ours shows no opening film and the Library's film boxes are empty. Matchable if the owner wants those decoders written.
    (The floppy's DDA films are all read and played since round 10: the menus' boxes, the newspapers, the medal and rank
    ceremonies.)
-2. **The training missions and the floppy's historic missions**: the simulator loads them from SAVE\TRNG??.SAV and
-   SAVE\HIST??.SAV (0x1FA3C); neither release installs a TRNG save, and the floppy's HIST00 to HIST09 are only inside its
-   install archive (RESOURCE.002, not unpacked by the installer onto the player's disk). Ours builds them from the articles' own
-   words (the CD's HIST saves are read).
-3. **Online and the same result on every machine**: the original is single-player DOS; ours runs in floating point.
+2. **Online and the same result on every machine**: the original is single-player DOS; ours runs in floating point.
 
 ## Round 9: read from the program
 

@@ -28,7 +28,15 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
      pin's place under the five, as the CD's own main menu puts its sixth there; on the CD's, whose six already fill the panel,
      the seven are set a little closer (the original's step of 26 pixels made 24) to fit. Its badge is laid on by the page
      (o.badge), which has the picture. The Options screen (OPTIONS), which no button of the original leads to, is left as it is */
-  const L=n=>{const Ly=S.layout(A,n);if(!Ly||!o.rabblings||!/^MAIN(_CD)?$/.test(Ly.name))return Ly;const k='l:'+Ly.name+'+rab';if(A.cache.has(k))return A.cache.get(k);
+  /* (ours, Rabblings side only: the Training option) the Single Mission menu takes a fifth button, TRAINING, to the Training
+     screen the original ships and never leads to (TRAINING.TEM, 2010): it goes where Return was, Return goes under it in the
+     picture's place. Classic leaves the menu as the original's */
+  const LS=Ly=>{if(!Ly||Ly.name!=='SINGLE'||!(o.training&&o.training()))return Ly;const k='l:SINGLE+train';if(A.cache.has(k))return A.cache.get(k);
+    const boxes=Ly.items.filter(x=>x.type===8).sort((a,b)=>a.y-b.y),btn=b=>Ly.items.find(x=>x.type===1&&x.y>=b.y&&x.y<b.y+b.h);if(boxes.length<2||!boxes.every(btn)){A.cache.set(k,Ly);return Ly;}
+    const last=boxes[boxes.length-1],step=boxes[1].y-boxes[0].y,ret=btn(last),pin=Ly.items.find(x=>x.type===4&&x.y>=last.y+last.h);
+    const items=Ly.items.filter(x=>x!==pin&&x!==ret).concat([Object.assign({},ret,{words:['TRAINING'],text:'TRAINING',action:2010,key:0,train:true}),Object.assign({},last,{y:last.y+step}),Object.assign({},ret,{y:ret.y+step})]);
+    const out=Object.assign({},Ly,{items});A.cache.set(k,out);return out;};
+  const L=n=>{const Ly=LS(S.layout(A,n));if(!Ly||!o.rabblings||!/^MAIN(_CD)?$/.test(Ly.name))return Ly;const k='l:'+Ly.name+'+rab';if(A.cache.has(k))return A.cache.get(k);
     const boxes=Ly.items.filter(x=>x.type===8).sort((a,b)=>a.y-b.y),btn=b=>Ly.items.find(x=>x.type===1&&x.y>=b.y&&x.y<b.y+b.h);if(boxes.length<2||!boxes.every(btn)){A.cache.set(k,Ly);return Ly;}
     const step=boxes[1].y-boxes[0].y,last=boxes[boxes.length-1],pin=Ly.items.find(x=>x.type===4&&x.y>=last.y+last.h),BOT=197;
     let items=Ly.items.filter(x=>x!==pin),st=step;if(last.y+step+last.h>BOT){st=Math.floor((BOT-boxes[0].y-last.h)/boxes.length);
@@ -55,7 +63,8 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
   R.go=(name,state)=>{R.stack.push({screen:R.screen,state:R.state});enter(name,state);};
   R.back=()=>{const p=R.stack.pop();if(p){R.screen=p.screen;R.state=p.state;R.hover=-1;R.down=-1;const h=ON[p.screen];if(h&&h.back)h.back(R.state);}else enter(HOME);};
   R.home=n=>{R.stack.length=0;enter(!n||n==='MAIN'?HOME:n);};
-  const careers=()=>keep.get('careers')||[];
+  /* the careers: the shared saves where the page gives them (o.careers: aotd/aotdsaves.js), else the page's own store */
+  const CS=o.careers||null,careers=()=>CS?CS.list():keep.get('careers')||[];
   /* the ten places for careers, as the shell lists them (PS.EXE 0x75AD: "%d - %s", an empty one "[%s]") */
   /* the player's own saved careers (GAME00.SAV to GAME09.SAV in his copy) fill the places ours leave empty; loaded, one becomes ours */
   const theirSave=i=>{const f=A.file&&A.file('game'+String(i).padStart(2,'0')+'.sav');if(!f)return null;try{return (root.RabAotd||require('./aotdfiles.js')).careerSave(f);}catch(e){return null;}};
@@ -67,7 +76,10 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
       sunk:sv.sunk.map(q=>({kind:q.kind===10?'escort':q.kind===11?'warship':'merchant',clsN:q.cls,tons:q.tons,day:q.day})),saveBytes:Array.from(A.file('game'+String(i).padStart(2,'0')+'.sav')),first:!sv.portDays,portDays:sv.portDays,boatPatrols:sv.boatPatrols,fromSave:'game'+String(i).padStart(2,'0')+'.sav'});};
   R.theirSave=theirSave;R.fromSave=fromSave;
   const slots=()=>{const l=careers(),n=Math.max(10,l.length),o=[];for(let i=0;i<n;i++){const c=l[i],sv=c?null:theirSave(i);o.push((i+1)+' - '+(c?c.name+' - '+rankName(c.rank)+' U-'+c.number:sv?sv.title:'['+T(123)+']'));}return o;};
-  const saveCareers=l=>keep.set('careers',l);
+  const saveCareers=l=>{if(!CS){keep.set('careers',l);return;}const e=CS.set(l);if(e&&o.told)o.told([e]);};
+  /* a career brought in from the shared saves (the Saves tab) */
+  R.loadCareer=(c,i)=>{R.career=c;R.careerSlot=i;R.saved=JSON.stringify(c);R.dialog=null;R.home('CAREER');};
+  R.refresh=()=>{if(R.screen==='CARDIALO'||R.screen==='SAVECAR')enter(R.screen,R.state);};
   const portCls=c=>[0,0,1,1,1,2,2][c.type]||0,portOf=c=>c.port===undefined||c.port<0?c.base:c.port,portRegion=c=>{const k=portOf(c);return k===undefined||k<0?1:k<2?0:k<4?1:2;};
   /* the quay (0xD9ED): by the port the boat lies at (SIMOUT +0xE: 0, 1 Norway; 2, 3 Germany; else France), not her flotilla's base: the
      shell sets it to the base only when a career begins (0x7D74) and leaves it to the simulator after (round 13), so a boat whose flotilla
@@ -97,12 +109,17 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
           let save=null;const sv=A.file('hist'+String(k).padStart(2,'0')+'.sav');if(sv)try{save=(root.RabAotd||require('./aotdfiles.js')).histSave(sv);}catch(e){save=null;}
           if(save){period=Math.min(7,save.period);if(save.date)h.date=save.date;}
           R.mission={kind:'historic',save,choices:{mission:k,title:art.title,sub:save&&save.boat?save.boat.type:h.sub,period,bearing:h.bearing,course:h.course,date:h.date}};R.go('ORDERS');return true;}}},
-    TRAINING:{},
+    /* (ours) the Training screen as the original lays it out: TRAIN.ST#'s titles in the roster, TRAINTXT.ST#'s words under it;
+       the missions themselves are ours (rulesets/aotd/training.yaml) */
+    TRAINING:{enter(st){const t=A.words('train')||[],x=A.words('traintxt')||[];st.arts=t.map((title,i)=>({title,text:x[i]||''}));st.lists.list={rows:t.slice(),top:0,sel:0};show(st);},
+      list(st){show(st);},button(st,it){const Ls=st.lists.list;if(it.name==='Up'){Ls.sel=Math.max(0,Ls.sel-1);fit(Ls,5);show(st);return true;}if(it.name==='Down'){Ls.sel=Math.min(st.arts.length-1,Ls.sel+1);fit(Ls,5);show(st);return true;}
+        if(it.action===2600){const k=Ls.sel,a=st.arts[k]||{};R.mission={kind:'training',choices:{lesson:k,title:a.title,brief:a.text}};R.go('ORDERS');return true;}}},
     ORDERS:{enter(st){const M=R.mission||{kind:'convoy',choices:{}},ch=M.choices||{};const day=C.dayOf(...((RU.career&&RU.career.periods||[])[ch.period|0]||{start:[1940,4,1]}).start)+Math.floor(Math.random()*60);
         M.day=day;const grid=(G&&G.grid.length?G.grid[Math.floor(Math.random()*G.grid.length)].name:'AL')+String(Math.floor(Math.random()*90+10));M.grid=grid;
         const D=C.date(day),what=M.kind==='warship'?T(89+(ch.target|0)):T(145);
         st.brief=M.kind==='historic'&&st.arts?'':fmt(T(6),MON[D.m-1],D.d,D.y%100,what,grid,M.kind==='warship'?T(147):T(146),T(56),rankName(1));
         if(M.kind==='historic'){const a=(R.stack.find(x=>x.screen==='HISTORIC')||{}).state;st.brief=a&&a.arts?(a.arts[ch.mission|0]||{}).text||'':'';}
+        if(M.kind==='training')st.brief=ch.brief||'';
         st.lines=wrap(A,'sw_sml4.fnt',st.brief,132);},
       button(st,it){if(it.text==='Accept'){o.start(Object.assign({},R.mission,{realism:realGet()}));return true;}}},
     /* ---- the career */
@@ -116,7 +133,7 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
     NEWCARE:{enter(st){st.texts['Player Name']=st.texts['Player Name']||'';st.caretItem='Player Name';st.emblem=0;},
       button(st,it,i,Ly){const btns=Ly.items.filter(x=>x.type===1&&!x.text);if(it===btns[0]){st.emblem=(st.emblem+22)%23;return true;}if(it===btns[1]){st.emblem=(st.emblem+1)%23;return true;}
         if(it.text==='Select'){const name=(st.texts['Player Name']||'').trim()||'Kaleun';R.career=C.create(RU.career||{},{name,period:st.picks.Period|0,emblem:st.emblem,seed:(Date.now()&0x7fffffff)});R.careerSlot=undefined;R.saved=null;
-          const l=careers();let slot=l.findIndex(x=>!x);if(slot<0)slot=l.length;l[slot]=R.career;R.careerSlot=slot;saveCareers(l);R.home('STARTCA');return true;}}},
+          const l=careers();let slot=0;while(l[slot]||CS&&CS.taken(slot))slot++;l[slot]=R.career;R.careerSlot=slot;saveCareers(l);R.home('STARTCA');return true;}}},
     STARTCA:{enter(st){const c=R.career;st.lines=c?wrap(A,'sw_sml4.fnt',fmt(T(3),rankName(c.rank),c.name,c.number,typeName(c.type),flotName(c.flotilla),baseName(c.base)),118):[];},
       button(st,it){if(it.text==='Continue'){R.home('CAREER');return true;}if(it.text==='Cancel'){R.home('CARDIALO');return true;}}},
     CAREERC:{enter(st){st.lines=wrap(A,'sw_sml4.fnt',R.newOrders||'',118);},button(st,it){R.home('CAREER');return true;}},
@@ -192,7 +209,7 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
   R.result=rep=>{rep=rep||{};const f=C.factor(REAL,realGet());
     if(R.mission&&R.mission.kind!=='patrol'||!R.career){const sc=C.score(RU.career||{},rep.sinkings||[]),M=R.mission||{};let s=Math.trunc(sc.score*f/100);   /* the realism factor, then (PS.EXE 0x6C2E) the mission's difficulty; half for a boat lost, a quarter off one ended early */
       if(M.kind==='convoy'||M.kind==='warship'){s=Math.trunc(s*difficulty(M.choices||{},M.kind==='convoy')/100);if(rep.lost)s>>=1;else if(rep.early)s-=s>>2;}
-      const top=keep.get('topMissions')||[];top.push({name:R.career?R.career.name:'Kaleun',tons:sc.tons,sunk:(rep.sinkings||[]).length,score:s});keep.set('topMissions',top.sort((a,b)=>b.score-a.score).slice(0,10));
+      if(M.kind!=='training'){const top=keep.get('topMissions')||[];top.push({name:R.career?R.career.name:'Kaleun',tons:sc.tons,sunk:(rep.sinkings||[]).length,score:s});keep.set('topMissions',top.sort((a,b)=>b.score-a.score).slice(0,10));}   /* a training mission (ours) goes in no hall of fame */
       /* the shell's own summary (PS.EXE 0x46051: "%d %s %d\nU-%d, %s U-boat\n\n%s: %d\n%s: %ld\n%s: %ld\n%s"), KILLED IN ACTION! for a boat lost (as seen in DOSBox) */
       const Dd=C.date((M.day||14805)+Math.max(0,(rep.days||1)-1)),hd=Dd.d+' '+MON[Dd.m-1]+' '+String(Dd.y).slice(2)+'\nU-'+(M.number||64)+', '+typeName(M.choices&&M.choices.sub!==undefined?M.choices.sub:3)+' U-boat\n\n';
       R.summary=hd+T(140)+': '+(rep.sinkings||[]).length+'\n'+T(141)+': '+sc.tons+'\n'+T(142)+': '+s+(rep.lost?'\n'+T(rep.captured?136:137):'')+(C.singleMedal(RU.career||{},s,rep.lost&&!(M.kind==='convoy'||M.kind==='warship'))>0?'\n'+medalName(C.singleMedal(RU.career||{},s,rep.lost&&!(M.kind==='convoy'||M.kind==='warship'))):'');
@@ -200,22 +217,27 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
          end, then the quay and the summary; 0xCA1A takes every mission's report alike), unless the boat was lost or the mission cut short */
       if(o.films&&o.films.port&&!rep.lost&&!rep.early){const ty=M.choices&&M.choices.sub!==undefined?M.choices.sub|0:3;o.films.port(true,portCls({type:ty}),portRegion({port:simoutPort(2)}),0,(rep.sinkings||[]).reduce((n,q)=>{n[q.kind==='warship'?'warships':q.kind==='escort'?'escorts':'merchants']++;return n;},{warships:0,escorts:0,merchants:0}));}
       R.after='SINGLE';R.home('DEBRIEF');return;}
-    const c=R.career;if(rep.port!==undefined&&rep.port>=0)c.port=rep.port;else if(c.port===undefined)c.port=c.base;const r=C.endPatrol(RU.career||{},c,{sinkings:rep.sinkings,days:rep.days,lost:rep.lost,early:rep.early,factor:f,damage:rep.damage});R.lastReport=r;
+    const c=R.career;if(rep.port!==undefined&&rep.port>=0)c.port=rep.port;else if(c.port===undefined)c.port=c.base;const r=C.endPatrol(RU.career||{},c,{sinkings:rep.sinkings,days:rep.ended!==undefined?rep.ended:rep.days,lost:rep.lost,early:rep.early,factor:f,damage:rep.damage});R.lastReport=r;
     const sc=C.score(RU.career||{},rep.sinkings||[]);
     /* the shell's own (PS.EXE 0x46005): the date, the commander, his boat; the patrol's ships, tonnage and score; the career's tonnage and score */
-    const Dc=C.date(c.day),psc=((r.lines||[]).find(l=>l[0]==='score')||[0,0,0])[2];
+    const ended=((r.lines||[]).find(l=>l[0]==='ended')||[0,c.day])[1],Dc=C.date(ended),psc=((r.lines||[]).find(l=>l[0]==='score')||[0,0,0])[2];
     let s=Dc.d+' '+MON[Dc.m-1]+' '+String(Dc.y).slice(2)+'\n'+rankName(c.rank)+' '+c.name+'\nU-'+c.number+', '+typeName(c.type)+' U-boat\n\n'+T(140)+': '+(rep.sinkings||[]).length+'\n'+T(141)+': '+sc.tons+'\n'+T(142)+': '+psc+'\n\n'+T(143)+': '+c.tons+'\n'+T(144)+': '+c.score+'\n';
-    if(r.over==='lost with the boat')s+='\n'+c.name+T(108);else{if(r.medal>0)s+='\n'+c.name+T(111)+' '+medalName(r.medal)+'.';if(r.rank>0)s+='\n'+c.name+T(112)+' '+rankName(r.rank)+'.';
-      s+='\n'+fmt(T(r.boat>=0?8:7),r.port);if(r.over)s+='\n'+T(113);}
+    /* the format's last line (seen in DOSBox, rounds 12 and 16: after a whole patrol, after a medal, after a promotion): the crew's
+       quality, nothing else; the date is the day the patrol ended (seen: 23 JUL 42 for a patrol begun and ended that day), the
+       days in port are told by the next orders */
+    /* the last line by the patrol's outcome (PS.EXE 0x8142, read in round 18): home (3) the crew's quality; the war over (4, set at
+       0x6EFD when the part of the war passes 7) WAR OVER!; captured (2) CAPTURED!; lost (0), by aircraft (1) or a fatal error (5)
+       KILLED IN ACTION! (SHELL.TXT 135 to 137) */
+    if(r.over==='lost with the boat')s+=T(rep.captured?136:137);else if(r.over)s+=T(135);else s+=T(104)+': '+T(105+Math.max(0,Math.min(2,c.crew|0)));
     R.summary=s;store();
     /* the newspaper and the ceremonies, as the shell plays them after a patrol (PS.EXE 0xCA1A): lost (by aircraft, captured) the paper;
        a medal the paper (Victorious) and the medal's ceremony; else a promotion the paper (Promoted) and the rank's */
     if(o.films){const FL=o.films,nm=rankName(c.rank)+' '+c.name;
       if(r.over!=='lost with the boat'&&!rep.early)FL.port(true,portCls(c),portRegion(c),c.emblem|0,(rep.sinkings||[]).reduce((n,q)=>{n[q.kind==='warship'?'warships':q.kind==='escort'?'escorts':'merchants']++;return n;},{warships:0,escorts:0,merchants:0}));   /* home: the port first (0xCA68: unless the patrol was cut short) */
       if(r.over==='lost with the boat'){const ev=rep.captured?1:rep.byAir?2:0;FL.paper(ev,T([115,116,115][ev]),nm+T(108+ev));}
+      else if(r.over&&/war/i.test(r.over)){FL.paper(5,T(119),T(113));}   /* the war over (outcome 4, 0xCA31): the port and this paper only, no ceremony */
       else if(r.medal>0){FL.paper(3,T(117),nm+T(111));FL.medal(r.medal,medalName(r.medal));}
-      else if(r.rank>0){FL.paper(4,T(118),nm+T(112)+' '+rankName(r.rank)+'.');FL.rank(rankName(r.rank),r.rank);}
-      else if(r.over&&/war/i.test(r.over)){FL.paper(5,T(119),T(113));}}
+      else if(r.rank>0){FL.paper(4,T(118),nm+T(112)+' '+rankName(r.rank)+'.');FL.rank(rankName(r.rank),r.rank);}}
     R.newOrders=r.boat>=0?fmt(T(4),c.number,typeName(c.type)):'';if(r.lines.find(l=>l[0]==='flotilla'&&l[1]!==l[2]))R.newOrders+=(R.newOrders?'  ':'')+fmt(T(121),flotName(c.flotilla),baseName(c.base));
     R.after=c.over?'MAIN':R.newOrders?'CAREERC':'CAREER';R.home('DEBRIEF');};
   /* ---- input */
@@ -271,7 +293,7 @@ function create(o){const A=o.A,G=o.game,RU=o.rules||{},keep=o.keep||{get:()=>nul
     if(it.action===7000){if(o.library)o.library();return;}   /* ON-LINE MANUAL: our Library */
     if(/^(Cancel|Done|RETURN TO MAIN|Return)$/i.test(it.text||'')){R.back();return;}
     const to=NAMES[it.action];if(to&&L(to)){if(to==='MAIN')R.home('MAIN');else R.go(to);}}
-  R.key=(code,ch)=>{if(o.films&&o.films.active){if(code===27||code===13||code===32)o.films.skip();return;}if(R.dialog){const Ls=R.dialog.list;if(Ls&&(code===38||code===40)){Ls.sel=Math.max(0,Math.min(Ls.rows.length-1,Ls.sel+(code===38?-1:1)));if(Ls.sel<Ls.top)Ls.top=Ls.sel;if(Ls.sel>=Ls.top+6)Ls.top=Ls.sel-5;return;}if(Ls&&code===13)R.dialogSel=Ls.sel;if(code===13)answer(true);else if(code===27)answer(R.dialog.tem==='ONEBUTTO');return;}const Ly=L(R.screen);if(!Ly)return;if(R.bare){R.bare=false;return;}const st=R.state;
+  R.key=(code,ch)=>{const num={Enter:13,Escape:27,' ':32,Space:32,ArrowUp:38,ArrowDown:40}[code]||code;if(o.films&&o.films.active){if(num===27||num===13||num===32)o.films.skip();return;}if(R.dialog){const Ls=R.dialog.list;if(Ls&&(num===38||num===40)){Ls.sel=Math.max(0,Math.min(Ls.rows.length-1,Ls.sel+(num===38?-1:1)));if(Ls.sel<Ls.top)Ls.top=Ls.sel;if(Ls.sel>=Ls.top+6)Ls.top=Ls.sel-5;return;}if(Ls&&num===13)R.dialogSel=Ls.sel;if(num===13)answer(true);else if(num===27)answer(R.dialog.tem==='ONEBUTTO');return;}const Ly=L(R.screen);if(!Ly)return;if(R.bare){R.bare=false;return;}const st=R.state;
     if(st.caretItem&&(ch&&ch.length===1&&/[ -~]/.test(ch)||code==='Backspace')){const k=st.caretItem,v=st.texts[k]||'';st.texts[k]=code==='Backspace'?v.slice(0,-1):(v+ch).slice(0,20);return;}
     const want=code==='Enter'?13:code==='Escape'?27:0;
     if(want){const b=Ly.items.find(x=>x.type===1&&x.key===want);if(b){press(b,Ly.items.indexOf(b),Ly);return;}

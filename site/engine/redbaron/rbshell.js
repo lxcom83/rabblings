@@ -41,7 +41,7 @@ const keep={get(k,d){try{const v=localStorage.getItem('rb3d.'+k);return v===null
 
 /* ---------- on the page ---------- */
 let ctx=null,music=null,O=null;
-function audio(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(ctx&&ctx.state==='suspended')ctx.resume().catch(()=>{});return ctx;}
+function audio(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}if(ctx&&ctx.state==='suspended'&&!held)ctx.resume().catch(()=>{});return ctx;}
 function buffer(snd){const C=audio();if(!C||!snd)return null;const b=C.createBuffer(snd.channels.length,snd.channels[0].length,snd.rate);snd.channels.forEach((c,i)=>b.copyToChannel?b.copyToChannel(c,i):b.getChannelData(i).set(c));return b;}
 function playBuf(buf,{loop=false,gain=.8,onend}={}){const C=audio();if(!C||!buf)return null;const s=C.createBufferSource(),g=C.createGain();s.buffer=buf;s.loop=loop;g.gain.value=gain;s.connect(g);g.connect(C.destination);if(onend)s.onended=onend;s.start();
   return {stop(fade=.4){try{const t=C.currentTime;g.gain.setTargetAtTime(0,t,fade/3);s.onended=null;s.stop(t+fade);}catch(e){}},t0:C.currentTime};}
@@ -51,7 +51,8 @@ function el(t,css,attrs){const e=document.createElement(t);if(css)e.style.cssTex
 function style(){if(document.getElementById('rbshell-style'))return;const s=el('style',null,{id:'rbshell-style'});s.textContent=
  '#rbshell{position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;user-select:none}#rbshell[hidden]{display:none}'+
  '#rbshell .box{position:relative}#rbshell canvas.sc{position:absolute;inset:0;width:100%;height:100%}'+
- '#rbshell .plate{position:absolute;padding:0;border:0;background:none;cursor:pointer;width:24.375%;height:7.917%;filter:drop-shadow(2px 3px 2px rgba(0,0,0,.65))}#rbshell .plate img{width:100%;height:100%;display:block}#rbshell .plate .down{display:none}#rbshell .plate:hover .down,#rbshell .plate:focus-visible .down{display:block}#rbshell .plate:hover .up,#rbshell .plate:focus-visible .up{display:none}#rbshell .plate:active{transform:translateY(1px)}'+
+ '#rbshell .plate{position:absolute;padding:0;border:0;background:none;cursor:pointer;width:24.375%;height:7.917%}body.rbrooms #rbshell .plate{filter:drop-shadow(2px 3px 2px rgba(0,0,0,.65))}   /* (game) the plates\' shadows are in the game\'s own pictures; ours only on our backdrops */'+
+ '#rbshell .plate img{width:100%;height:100%;display:block}#rbshell .plate .down{display:none}#rbshell .plate:hover .down,#rbshell .plate:focus-visible .down{display:block}#rbshell .plate:hover .up,#rbshell .plate:focus-visible .up{display:none}#rbshell .plate:active{transform:translateY(1px)}'+
  '#rbshell .col{position:absolute;inset:0;pointer-events:none}#rbshell .col .plate{pointer-events:auto}#rbshell.tall .col,#rbshell.side .col{position:static;display:flex;flex-direction:column;gap:10px;align-items:center}#rbshell.tall .col .plate,#rbshell.side .col .plate{position:static;height:var(--ph,44px)!important;width:calc(var(--ph,44px)*156/38)!important}#rbshell.side .col{gap:4px;padding:0 6px}#rbshell .col[hidden]{display:none!important}#rbshell.side{flex-direction:row}'+
  '#rbshell .skip{position:fixed;right:14px;bottom:14px;z-index:51;background:#151a20cc;color:#ddd;border:1px solid #d8b25a;border-radius:6px;padding:8px 16px;font:15px system-ui,sans-serif;cursor:pointer}'+
  '#rbshell .opts{position:fixed;z-index:52;max-width:94vw;box-sizing:border-box;left:50%;top:50%;transform:translate(-50%,-50%);background:#2a1d12ee;border:3px ridge #c8954e;border-radius:6px;padding:14px 18px;color:#f3e2b8;font:bold 17px "Times New Roman",Times,serif;min-width:52%}'+
@@ -185,6 +186,7 @@ async function start(o){const by=o.by;O=o;if(!wanted(by)){uncover();return null;
   const rooms=root.RabRBRooms?root.RabRBRooms.create({S,layer,sc,g,vol,draw,keep,read,hideMain,showMain,menu,music:()=>{stopMusic();if(musicOn())playMusic();},flyNow:()=>flyNow('menu'),
     column:()=>rcol,fitColumn:()=>fit(),playing:()=>!!playing,names:()=>o.names?o.names():[],has:n=>!!by.get(n),
     rb:()=>o.rb||root.rb,career:()=>{const r=o.rb||root.rb;return r&&r.career;},options:into=>openOpts(into),
+    voice:async(n,vol=1)=>{try{if(localStorage.getItem('rb3d.sound')==='off'||!by.get(n))return null;const b=await wav(n);return b?playBuf(b,{gain:.9*vol}):null;}catch(e){return null;}},
     fly(spec,from){const r=o.rb||root.rb;leaveFor(from);if(r&&r.single)r.single(spec);},leaveFor}):null;
 
   /* ---- after a mission: the game's own film for how it went, over the paused sky ---- */
@@ -217,6 +219,8 @@ async function start(o){const by=o.by;O=o;if(!wanted(by)){uncover();return null;
   await room();
   return {menu,film,opening,leave,leaveFor,afterFlight,rooms,get room(){return rooms&&rooms.current;},get playing(){return !!playing;},get shown(){return !S.hidden;},plates:plates.length,buttons:BUTTONS};}
 
-const api={pictures,FILMS,BUTTONS,start,cover};
+/* the Rabblings menu holds the rooms' music still with the rest of the game (rbmenu.js) */
+let held=false;function hold(v){held=!!v;if(ctx)try{const p=held?ctx.suspend():ctx.resume();if(p&&p.catch)p.catch(()=>{});}catch(e){}}
+const api={pictures,FILMS,BUTTONS,start,cover,hold};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RabRBShell=api;
 })(typeof window!=='undefined'?window:globalThis);

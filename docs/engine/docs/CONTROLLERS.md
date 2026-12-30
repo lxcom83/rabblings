@@ -57,6 +57,19 @@ Thrustmaster devices get a hover note in the Stick panel: Thrustmaster says some
 PC with its PC driver installed. Rumble (the stick or pad shakes for guns and hits) is in the Stick panel where the browser
 gives the device an actuator; off by default, silent elsewhere.
 
+## Input test
+
+A live window over any game (or the engine page's Input test, `input/test.html`, with no game) shows every device the
+browser gives (its name, number and layout, every axis with a bar and its number, every button, the hat), the keys held,
+what the Stick setup gives (roll, pitch, rudder, throttle, each with the device and axis it came from) and what the game
+gets (in Red Baron: also Torque, the rudder keys and the autopilot, the other things that turn the plane). Off on a device
+stops the engine reading it, in every game. Copy puts a text snapshot on the clipboard. Turned on from the Rabblings menu's
+Controls tab (Input test), the Stick panel's Input test button, or `?debug=input` in the address (`ui/inputdebug.js`).
+
+Kept: a layout chosen for a device, and the levers found on a "gamepad" that is really a stick, stay in this browser's
+settings for that device's name (not its number, which can change), across a new mission, Again, a reload and every
+flight game; the same stick under another browser's name is found by its maker's and model's numbers.
+
 ## The buttons, by layout (button numbers as the Stick panel shows them, from 1)
 
 | Action | Xbox / PlayStation gamepad | T.Flight Hotas, Neo, T.16000M, TCA, Extreme 3D, any stick and throttle | X52 | Joystick (no throttle lever) |
@@ -99,10 +112,24 @@ slewable view (cockpit), the hat's eight ways are the eight fixed views round th
 | Pause (P) | (d-pad is the views: Menu pauses) | button 6 |
 | End Flight menu (Escape) | Menu | button 10 |
 | Rabblings menu (F10) | View | button 9 |
-| In the End Flight and Rabblings menus | d-pad or left stick moves, A picks, B back | hat or stick moves, trigger picks, button 2 back |
+| In menus and rooms | see below | see below |
 
-Not by controller: the rooms of the career (the hangar, the books, the boards) are worked by mouse, touch or keys; the
-autopilot, time compression, the map and the other keys of `rbkeys.js` are on the keyboard and the touch Keys pad.
+**The rooms, books and boards, the debrief and every menu** are worked by either kind of device (`input/pad.js`, menu
+mode). The focus frame is built from the room's own buttons, so a room added later is covered.
+
+| Action | Gamepad | Flight stick |
+|---|---|---|
+| Move the frame | d-pad or left stick | hat or stick |
+| Choose | A | trigger |
+| Back out | B | button 2 |
+| Turn a page (books, briefing) | LB / RB, or left / right | left / right |
+| Move a slider | left / right (or up / down) on it | the same |
+| Type a name | A on the box brings up letters on the screen | the same |
+| Point on the planner's map | A on the map brings up a cross: move it, A marks, B leaves | the same |
+
+Not by controller: the first screen's file chooser (the browser wants a click or a tap), and in the air the autopilot,
+time compression, the map and the other keys of `rbkeys.js` (keyboard or the touch Keys pad). Tried with made-up devices
+only (`tests/rbpad_page.py`), not with a real pad or stick.
 
 ### Aces Over Europe (`aces/`), Theatres of War: Air (`skies/`), Earth Defence (`edefence/`)
 
@@ -127,7 +154,41 @@ Flying through `flight/controls.js` and `ui/sticks.js`.
 Look and Target have no use in these games yet. Not by controller: the start screens (plane and mission choice), the
 Earth Defence globe and its panels.
 
-### Aces of the Deep (`aotd/`), Deep (`deep/`), Return to Arcadia 2 (`roa2/`)
+### Aces of the Deep (`aotd/`)
+
+`aotd/aotdpad.js` over `input/pad.js` (remapped in the Controls tab, "Keys and buttons") and `ui/sticks.js`. Checked with
+made-up devices (`tests/aotd_pad.js`, `tests/aotd_pad_page.py`), not yet with a real controller.
+"Point on screen" (in the Orders panel, or remapped to a button) puts a cross on the chart: the stick or d-pad moves it, A
+presses, B puts it away.
+
+| Control | At sea | In the menus |
+|---|---|---|
+| Left stick left, right | rudder, a quarter a step (held: repeats) | move the frame |
+| Left stick up, down | time faster, slower | move the frame |
+| D-pad up, down | 10 m shallower (at periscope depth: surface), deeper | move the frame |
+| D-pad left, right | select tube, deck gun (D) | move the frame |
+| Right stick left, right | turn the view (held: goes on) | |
+| Right stick up, down | raise, lower the periscope | |
+| A / Cross | lock the target; puts a crew report away; YES or NO | press |
+| B / Circle | close a popup, else the control room | back (never leaves the game) |
+| X / Square | fire (the selected tube, else the next) | |
+| Y / Triangle | periscope depth and scope up | |
+| LB, RB | station before, next (control, periscope, UZO, bridge, chart, torpedoes, damage, log, notes) | |
+| LT, RT | telegraph down, up | |
+| Left stick press, right stick press | crash dive, zoom | |
+| View / Share | Orders: every order and station, the radio's messages, pause, end mission | |
+| Menu / Options | the Rabblings menu (F10) | the Rabblings menu |
+
+Orders (also a button on touch screens) holds the sea while it is open. A commander's name is typed from letters on screen
+(A on the name box, or a tap). A flight stick: roll is the rudder, the throttle lever the telegraph (it acts when moved to
+another sixth of its travel), the trigger fires (menus: presses), its button 2 goes back, the hat is the d-pad; View, Target,
+Zoom, Pause, Weapon 2 (deck gun), Next weapon (select tube) and Menu (Orders) as its layout gives them.
+
+Not by controller: pointing on the charts (a course by a press on the chart, a ship pointed at, the navigation map's PLOT
+and panel), the instruments' dials (an exact course or depth), and the loading screen's file choice (browsers need a click,
+tap or key to open it).
+
+### Deep (`deep/`), Return to Arcadia 2 (`roa2/`)
 
 No controller support yet: keyboard, mouse and touch only.
 

@@ -34,12 +34,12 @@ const KEYS=[
   ['map','KP0','Map','The kneeboard map on or off','view'],['pageb','Home','Map -','The kneeboard map\'s page before (nearer)','view'],['pagef','End','Map +','The kneeboard map\'s next page (further)','view'],
   ['tgtenemy','E','Enemy','Target the nearest enemy plane; again for the next','target'],['tgtfriend','F','Friend','Target the nearest friendly plane; again for the next','target'],
   ['tgtform','M','Formation','Target the nearest plane of your formation; again for the next','target'],['tgtany','N','Nearest','Target the nearest plane of any side, further off; again for the next','target'],
-  ['tgtengage','D','Engage','The enemy plane you should engage','target'],['tgtthreat','T','Threat','The enemy plane that is the greatest threat to you','target'],
-  ['tgtland','L','Landmark','Target the nearest landmark; again for the next','target'],['tgtground','O','Ground','Target the ground object in your cone of fire','target'],
+  ['tgtengage','D','Engage','The enemy plane you should engage','target'],['tgtthreat','T','Threat','The enemy most dangerous to you now','target'],
+  ['tgtland','L','Landmark','Target the nearest landmark; again for the next','target'],['tgtground','O','Ground','Pick the ground target ahead of your guns','target'],
   ['engine','Tab','Engine','The engine on or off','plane'],['thrup','+','Throttle +','Throttle up a notch','plane'],['thrdown','-','Throttle -','Throttle down a notch','plane'],
   ['rudl',',','Rudder L','Left rudder: it stays where you leave it','plane'],['rudc','.','Rudder 0','Centre the rudder','plane'],['rudr','/','Rudder R','Right rudder: it stays where you leave it','plane'],
   ['bombs','B','Bombs','Drop bombs (if your plane carries them)','plane'],['rockets','R','Rockets','Fire rockets (if your plane carries them)','plane'],['unjam','U','Unjam','Clear a jammed gun','plane'],
-  ['apfull','Ctrl+A','Full auto','Full autopilot: the game flies and fights for you','auto'],['aplevel','Shift+A','Level','Level autopilot: straight and level at about 70% throttle','auto'],
+  ['apfull','Ctrl+A','Full auto','Full autopilot: the game flies and fights for you','auto'],['aplevel','Shift+A','Level','Level autopilot: holds her level and straight, throttle near 70%','auto'],
   ['apnav','Alt+A','Navigate','Navigation autopilot: on to each waypoint of your flight plan','auto'],['apoff','A','Auto off','Any autopilot off','auto'],
   ['tcdown','[','Time /2','Time compression halved','auto'],['tcup',']','Time x2','Time compression doubled, to 16 times','auto'],['tcoff','\\','Time x1','Time compression off','auto'],
   ['transp','Alt+T','See-through','Your plane see-through, to see the field when landing','other'],['fps','Alt+F','Frame rate','The frame rate counter on or off','other'],
@@ -105,7 +105,14 @@ function button(into,id,text,tip,fn,def){const b=el('button',{type:'button',text
 /* End Flight: End Mission, Abort Mission, Restart Mission, Return To Sim (the game's own four); after a crash the same less Return To Sim.
    Under them, in Classic and in Rabblings alike, one button of ours in the game's own style: Rabblings, with the letter badge,
    which opens the one Rabblings menu (redbaron/rbmenu.js, ui/menu.js; Master Rules, "The Rabblings badge and menu", 29 December 2026) */
-function endMenu(why){const over=!!why,b=box('endflight',{msg:why||''});
+/* (game) why the flight may end, in the program's own words (its End Flight boxes): landed, killed, or the plane too badly
+   hurt to fly; ours where the program is not among the files */
+function endWhy(k){const W=E&&E.endWords&&E.endWords();return W&&W[k]&&W[k].length?W[k].join(' '):null;}
+function why0(){const me=E.me(),F=E.fight(),e0=F&&F.planes[0];if(!me||!e0)return '';
+  if(me.onGround&&!me.crashed&&(me.speed||0)<3&&(E.mission()&&E.mission().time>30))return endWhy('landed')||'Down on the field. End the mission?';
+  if(e0.hp0&&e0.hp<e0.hp0*.5)return endWhy('damaged')||'Your machine is badly shot about. End the mission?';   /* (ours) from half its strength gone */
+  return '';}
+function endMenu(why){const over=!!why;if(why==null)why=why0()||null;const b=box('endflight',{msg:why||''});
   button(b,'fm-end','End Mission','End the mission now: it counts as flown',()=>{closeBox();E.endMission();});
   button(b,'fm-abort','Abort Mission','Cancel the mission: nothing of it is kept',()=>{closeBox();E.abort();});
   button(b,'fm-restart','Restart Mission','Start the mission again from the beginning',()=>{closeBox();E.restart();});
@@ -190,6 +197,10 @@ function steer(me,dir,alt,thr){const T=E.THREE,q=me.quat,inv=q.clone().invert(),
   const yawErr=Math.atan2(l.x,-l.z),want=clamp(yawErr*1.4,-1.05,1.05),bank=-Math.atan2(r.y,u.y),vs=f.y*(me.speed||0),vsWant=clamp((alt-me.pos.y)*.06,-7,7);
   const roll=clamp((want-bank)*1.8,-1,1),pitch=clamp((vsWant-vs)*.07+Math.abs(want)*.22,-.8,.9);return {pitch,roll,yaw:0,throttle:thr};}
 function autopilot(me){const T=E.THREE,M=E.mission(),F=E.fight();if(!me)return null;const f=new T.Vector3(0,0,-1).applyQuaternion(me.quat);
+  /* (ours) on the field it waits for the machines ahead of him in his flight to be off the ground before it rolls */
+  if(me.onGround&&M&&M.flights){const r=M.flights.find(x=>x.mine),mine=F&&F.planes[0];if(r&&mine){const my=r.planes.indexOf(mine);if(r.planes.some((e,i)=>i<my&&e!==mine&&!e.dead&&e.p&&e.p.onGround!==false&&(e.p.pos.distanceTo(me.pos)<400)))return {pitch:0,roll:0,yaw:0,throttle:0};}}
+  /* (ours) a take-off: the tail kept down and the wings level at full throttle until the speed is safely over the stall, then away */
+  {const gh=E.world().t.heightAt(me.pos.x,me.pos.z),above=me.pos.y-gh,vs=me.vstall||me.vs||25;if(above<60&&(me.speed||0)<vs*1.6){const bank=-Math.atan2(new T.Vector3(1,0,0).applyQuaternion(me.quat).y,new T.Vector3(0,1,0).applyQuaternion(me.quat).y);return {pitch:me.onGround?0:.15,roll:clamp(-bank*1.5,-1,1),yaw:0,throttle:1};}}
   if(S.ap==='full'&&F){const foes=planesBy('tgtengage');const q=foes[0];if(q&&q.p.pos.distanceTo(me.pos)<2500){const lead=q.p.pos.clone().addScaledVector(new T.Vector3(0,0,-1).applyQuaternion(q.p.quat),(q.p.speed||40)*q.p.pos.distanceTo(me.pos)/820);
       const d=lead.clone().sub(me.pos),dist=d.length();d.normalize();const i=steer(me,d,lead.y,1);i.fire=dist<380&&f.dot(d)>Math.cos(.05);return i;}}
   if((S.ap==='nav'||S.ap==='full')&&M&&M.wps&&M.wps.length){if(S.navAt<(M.myLeg|0))S.navAt=M.myLeg|0;let w=M.wps[Math.min(S.navAt,M.wps.length-1)];
@@ -272,8 +283,11 @@ function frame(dt){if(!ui||!E)return;const flying=E.flying()&&!E.free();if(flyin
   /* a crash, or shot down: the end flight menu without Return To Sim, as the game shows it */
   const down=me&&(me.crashed||(F&&F.planes[0]&&F.planes[0].dead));const M=E.mission();
   if(down&&!S.crashSeen){S.crashSeen=true;S.crashAt=now;S.ap=null;S.tc=1;}
-  if(S.crashSeen&&!S.menu&&now-S.crashAt>2200&&!(M&&M.over)&&!(E.rabOpen&&E.rabOpen())){endMenu(F&&F.planes[0]&&F.planes[0].bailed?'You bailed out.':me&&me.crashed&&!(F&&F.planes[0]&&F.planes[0].lastBy)?'You have crashed.':'You have died in combat.');}
-  if(M&&M.over&&S.menu&&S.menu.kind==='endflight'&&S.crashSeen)closeBox();
+  /* from the game's rooms the mission's end goes the game's way, by this menu to the debrief's map and board; elsewhere our debrief box has it */
+  const ours=M&&M.over&&!(E.rooms&&E.rooms());
+  if(M&&M.over&&!ours&&!S.crashSeen&&S.overSaid!==M){S.overSaid=M;message('Mission over: End Mission in the menu (Escape) for the debrief.',8);}
+  if(S.crashSeen&&!S.menu&&now-S.crashAt>2200&&!ours&&!(E.rabOpen&&E.rabOpen())){endMenu(F&&F.planes[0]&&F.planes[0].bailed?'You bailed out.':me&&me.crashed&&!(F&&F.planes[0]&&F.planes[0].lastBy)?'You have crashed.':endWhy('died')||'Killed in action. End the mission?');}
+  if(ours&&S.menu&&S.menu.kind==='endflight'&&S.crashSeen)closeBox();
   if(me&&F&&F.planes[0]){const e0=F.planes[0];const j=!!e0.jammed;if(j&&!S.wasJam)message(say('jammed'));S.wasJam=j;}
   ui.wing.hidden=!S.wing;if(S.wing&&me)drawWing(me);
   ui.map.hidden=!S.map;if(S.map)drawMap();

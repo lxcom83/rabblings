@@ -123,6 +123,17 @@ twice, markings lifted a hair over their plates.
 - **Projection**: Mercator. x = 1581.9 + 15.885 x longitude; y = 1392.2 - 13.149 x the Mercator latitude in degrees.
   Fitted to fourteen capes read off the chart, a few pixels out at most. The pixels are the screen's, 1.2 times as tall
   as wide. The game's own tables agree: the nine U-boat bases land on the coast, and the 101 grid squares tile the sea.
+  **The simulator's own** (round 18, 0x34064, used once `MERIPAR.DAT` is read: `RabAotd.useMeripar`, `chartCell`): a place
+  is held as whole minutes times 2048, the longitude from 100 W (0x310F4); x = that x 2239 / 0x1085FFF; the latitude's
+  8-minute step indexes `MERIPAR.DAT`'s meridional parts (after 50 u16 of head, 556 i16: 0, 32, 64 ... the 540th, 72 N,
+  25339), shared out linearly between two, then y from 1400 at 0 down to 1 at the 540th (0x4F70C: b0 + ((v - a0)(b1 - b0)
+  + (|a1 - a0| - 1, signed as b1 - b0)) / (a1 - a0), the quotient truncated). The fit above lies about 6 pixels west of it.
+- **The sea's depth round the boat** (round 18, 0x112D0, 0x113B4, `RabAotd.seaDepth`, `underKeel`): 35 by 23 squares of
+  `DEPTHMAP.DAT` copied about the boat's square; the 23 by 23 nearest weighed 23 - |dx| - |dy|. On land -1; on deep water
+  60000 - 16 x the weight of the squares not deep, 20000 at least; on the shelf, by the weight s of the land squares,
+  22600 - 9 s (2000 at least; over 20000, 20000 - s), from 2289 4500 - s, from 4500 0; centimetres. The boat's bottom
+  (+0x372) is this less 500; the depth under the keel the status line prints (0x3B024) is (her depth + bottom) / 100, 999
+  past 400. Off Lorient's way out: 18649, DUK 181.
 - **Depth** (`DEPTHMAP.DAT`): u16 width (2240), u16 height (1400), a u16 offset for each row, u16 the length of what
   follows, then the rows as runs. A byte below 0xC0 is two bits of depth and six of length; from 0xC0, two bits of depth
   and twelve of length with the next byte. 0 land, 1 the shelf, 2 deep water. It lies on the chart pixel for pixel: it
@@ -239,7 +250,7 @@ Offsets in bytes within a row; u16 unless said. Checked against the vehicle prev
   18 draught, 20 speed, 36 depth-charge throwers, 40 depth charges, 42 hedgehog loads, 44 and 46 (reading: ranges).
 - `WARSHIP.DAT` (39): 0 class (light cruiser, heavy cruiser, battleship, carrier, patrol boat, escort carrier), 6 shape,
   12 length, 14 beam, 16 tons, 20 speed.
-- `PLANE.DAT` (48): 0 number, 12 shape, 14 km/h, 18 ceiling m, 22 range km, 36 cannon, 38 rockets, 40 depth charges.
+- `PLANE.DAT` (48): 0 number, 12 shape, 14 km/h, 18 ceiling m, 22 range km, 36 cannon, 38 rockets, 40 depth charges, 42 air-dropped homing torpedoes (round 18: planes 67, 68, 69; 0x8EE0 to the plane's +0x198, dropped after the stick at 0x40B03; while one runs the clock is held to 32x, 0x1CC2C).
 - `PATROLS.DAT` (32): four corners of degrees and minutes; `VIIPATRL.DAT`, `IXPATROL.DAT` (16): eight weights a row,
   one for each part of the war (reading: shares of 1024).
 - `ROUTE.DAT` (38): u16 number, u16, u16 points, points of degrees and minutes; `CONGEN.DAT` (18): i16 from port, to
@@ -563,7 +574,7 @@ warship (2 not seen).
   to 3; merchants (+0x24) 0x2EF0C(15, 5), (35, 20), (60, 40); escorts (+0x25) none, 2, 4 to 5, 7 to 9 (0x71DFC); +0x26 an
   escort carrier when [0x764EC + 4p] x the Combat Level's share ([0x794B0 + 2 x level]: 717, 819, 921, 1024) >> 10 >=
   a throw & 1023 (0x19BD8 picks her), +0x27 a battleship (WARSHIP class 2 in service, 0x19C74) when a throw & 1023 <=
-  [0x7652C + 4p], +0x2B the carrier group by [0x7650C + 4p] likewise, +0x2A by [0x7654C + 4p] (its use not read); the
+  [0x7652C + 4p], +0x2B the carrier group by [0x7650C + 4p] likewise, +0x2A by [0x7654C + 4p] (the support group's battleships, round 16); the
   escorts grow by 4 x +0x27 + 2 x +0x26. Merchants: a throw % 11, a 9 or 10 thrown again seven times in eight
   (0x19F8A); their places from the slot table at 0x734F4 (66 pairs of column and row).
 - **Smoke and meeting** (0x60CC, 0x36CA0, 0xBC6C, 0x193A8, 0x193F8): n ships (made: those afloat, +0x237; else +0x24 +
@@ -604,6 +615,49 @@ warship (2 not seen).
   SHELL line 9; +0x42 (the boat's patrols, reset by a new boat) 0: line 8 with the days; [0x6540B] (the last patrol's
   damage) not 0: line 7; else line 11; then line 10 (with an empty second part, 0x6271), the square (+0x24) and the
   remark [0x657FC + 4 x (54 + 4p + throw % 4)]. Days in port at a patrol's end (0x6E37): 14 + throw % 14 + damage / 2.
+
+## The clock, the ports' reach, support groups, the end of a patrol (round 16)
+
+- **Places and distances**: a place is minutes x 2048 (x: longitude minutes + 0xBB8000, i.e. 50 degrees, y: latitude
+  minutes; 0x310F4 from SUB_PORT's degrees and minutes, 0x30FE4 back). 0x309D0 measures with the raw differences (the
+  longitude's minutes are not shortened by the latitude) as the larger plus half the smaller (0x4AAC4), and 0x30A5C
+  rounds that to whole minutes ((d + 0x400) >> 11). Beyond 0x12C000 (600 minutes) it takes the great circle instead.
+- **The nearest port** (0x10528): SUB_PORT's nine rows at [0x79580] + 0xADA, 0x28 bytes each; a port counts when the part
+  of the war [0xA5CE2] lies within its bytes +2 to +3 (Kiel and Wilhelmshaven 0 to 7, Bergen and Trondheim 2 to 7, the
+  French ports 1 to 6); its own place (+4, not the place outside it). 0x105C4: under 60 of the minutes above, the port's
+  index is kept at [0xA5D5A] for the escort's arrival (event 0x27, 0x2DF5A). Off Lorient that is about 40 nm due west and
+  60 due south.
+- **Time compression** (the structure at 0x99298): +0x404 the compression asked for, +0x406 its step (0 to 12 in the table
+  of 1 to 4096 at 0x76754, 0x2EC8C), +0x408 the frame rate, [0x996A8] the clock's ticks a frame (546 a second), held under
+  the least of up to 256 caps (+4 on, 0x2EDA8). Caps are added (0x2ECD0), changed (0x2ED74) and taken off (0x2ED48) by
+  each thing in the water; the compression made is a sixteenth of a cap (seen: 0x1000 shows 0256x, 0x200 0032x):
+  an aircraft 0x2004 when made (0x91DB), 0x404 on its run (0x869E), 0x2004 again (0x881F); a convoy with its ships made
+  0x2002 (0x193E0), 0x1000 within the visibility [0x79578] (set from 0x990E3 at 0x2DCF5), 0x2001 past twice it
+  (0x2C627); a depth charge 0x400 (0x1D001); an object made at 0x1CC2C 0x200 (not named); the boat's own 0x400 or none
+  (0xCC94, 0xC5AD). The status line (0x3B09B) prints the compression made (ticks a frame x frame rate x 60 / 32768) and
+  the one asked for. Steps set (0x2EC8C): an aircraft called 0 (1x), a ship or escort called 3 (8x, 0x1398D, 0x137D5),
+  BdU's order to close a convoy 3 (0x1AD1C), the patrol area reached 3 (0x2B1C0), crew reports 0 or 3 (0x11D73 to 0x12F8F).
+  BdU's reports and answers set none (seen).
+- **The patrol's starting hour** (0x2DCB8): the war patrol's clock is the sun's at her place: noon less the equation of
+  time, 0x10AA8: d days from 21 March (the date at 0x72950), B = (2d << 15) / 365 as a turn of 65536, 2 x (0x2770A sin 2B
+  - 0x1E8F6 sin (B + 0x3777)) in 1/32768 minutes (seen: 15 Nov 39 11:45, 23 Jul 42 12:06, 13 Aug 42 12:04).
+- **Event 0x35** (0x2DBF5, then every 15 minutes, 0x2B17C): 0x10614 compares the first four of the boat's square with the
+  orders' square (0xA5D00); when they match, the Navigator's DLG 55 and the clock to 8x, once.
+- **A convoy's support group** (0x1A24E, 0x1A2B0, 0x1A3BC, 0x62DC): when the convoy's ships are made and +0x2B or +0x2A
+  is set, a group is made 0x64000 + (throw % 2048) x 200 cm off in a thrown direction (0x1A32C, again if on land), as a
+  convoy record of its own: +0x26 an escort carrier for +0x2B, +0x27 one or two battleships ((throw & 1) + 1) for +0x2A,
+  +0x28 (throw & 3) + 1 cruisers, +0x25 escorts as many as those three together, twice as many one time in two; its
+  pointer at the convoy's +0x293 (0x7524 makes its ships). 0x6AC4: a contact report launches the convoy's own carrier's
+  aircraft (+0x26), else the group's (+0x2B).
+- **The end of a war patrol** (seen): an escort arrives half an hour after Request Escort (whatever the answer's time);
+  ODD 6 "You have returned..." in a raised box (x 40 to 279, y 130 to 159, two light rows over two dark, sides 105 and
+  121, the words at 50,140) over any crew popup that is up, until a key; then the quay and the summary.
+- **The patrol summary** (PS.EXE 0x46005, "%d %s %d\n%s %s\nU-%d, %s U-boat\n\n%s: %d\n%s: %ld\n%s: %ld\n\n%s: %ld\n%s:
+  %ld\n%s"): the date is the day the patrol ended, the last line "%s: %s" with SHELL MISC 102 (Crew quality) and 103 to
+  105 (green, veteran, elite); no medal, rank or days-in-port line (seen in rounds 12 and 16).
+- **The radio page's font** (F8, SW_SML4): the glyph's 1 is the dark (60, 60, 85), 2 the middle (97, 97, 121), 3 the light
+  (154, 154, 178), every line a pixel lower than ours had it. The tab bars lie on rows 186 to 199.
+- **The big titles** (look 3200, SW_MEDM): each word's top 6 below its place whatever the place's height (22, 24, 25).
 
 ## The CD's On-Line Manual (`OLM/`, `aotd/aotdolm.js`)
 
@@ -657,10 +711,28 @@ objects as they lie in memory between u32 marks, 0xF5 to 0xFF). Read here:
   +0 x, +4 z (i32 cm; z is to the north), +8 its depth (cm, negative under the surface), +0x184 (a warship's +0x1A8) a
   pointer to its row in the tables (ESCORT.DAT at the tables' +0x215, 48 bytes a row; MERCHANT.DAT +0x426, 34; WARSHIP.DAT
   +0x59D, 39; the tables' own address, which differs between the saves, is the one that puts every pointer on a row), a
-  merchant's +0x58 10 for a tanker, else 8; the boat's type (SUB.DAT's row) at +0x195.
+  merchant's +0x58 10 for a tanker, else 8; the boat's type (SUB.DAT's row) at +0x195, her heading u16 at +0x10 (65536 a turn, anticlockwise from north) and
+  speed i16 at +0x11C (1/100 kn) (HIST00: 254 degrees compass, 12 kn; the original's chart read 255). The merchants' and
+  escorts' +0x10 are all 0.
 - The convoy (0xF5, then 0x334 bytes): +0x25 its escorts' count, +0x30 its speed in 1/100 kn, +0x323 its support group.
 - Some saves hold the boat at 0, 0 or the convoy's ships about the convoy's own centre: then where the convoy lies from the
-  boat is taken from the article. No convoy course was found in them.
+  boat is taken from the article.
+- The convoy's route (round 18): +0x30F its place (i32 longitude, i32 latitude, as the boat's: minutes x 2048, longitude from
+  100 W), +0x2B5 up to eleven places of four i16 (latitude degrees, minutes; longitude degrees, minutes; minutes signed as
+  the degrees), +0x30D how many, +0x2A7 the next (0 in all sixteen), +0x34 the course past the last (u16, anticlockwise;
+  not the course now: HIST00's 222 is the reverse of its route), +0x32 the course now (0 in the saves). The simulator steers
+  it at the next place (0x5E50, bearing 0x31258) and turns on within 10 minutes of arc (0x30A5C). HIST00: at 59 56 N
+  32 28 W, for 61 38 N 29 49 W, 61 48 N 21 20 W ...
+- The floppy's install disk 3 is not in the owner's archive (round 18): reading RESOURCE.002 waits for it.
+- The floppy's HIST00 to HIST09 are on its install disk 3 (RESOURCE.002, CHUNK.INF's list); its 4.27 simulator plays the
+  CD's files of the same names (seen in DOSBox).
+
+## Training (round 18)
+
+`SHELL/SW/TRAINING.TEM` (screen 2010, laid out as the Historic screen: Roster from `TRAIN.ST#`, IdxLabel from `TRAINTXT.ST#`,
+Select 2600, Realism Panel 2500, Cancel 2000, an anim_box) and `TRAINING.CRN`; no button of either release leads there.
+SUBSIM.EXE builds `SAVE\TRNGnn.SAV` for mission type 1 (0x1FA3C) and has no set-up of its own for it; no such file exists on
+the floppy, the CD or in CHUNK.INF's install list. Ours: `rulesets/aotd/training.yaml`.
 
 ## Music
 
@@ -710,13 +782,19 @@ key-scale rate, connection) and two wave bytes. Read by `aotd/aotdsound.js` for 
 
 ## Not read yet
 
-The chart's own colours; face types 1, 16 against 17; which end of a ramp is full light; the tables' remaining fields (LOADOUT.DAT, ACCEL, BEARING, RADAR, DETECT, EYBALL, MERIPAR, TONNAGE, U_TANKER); the simulator's own
-the rest of SIM/SUBSIM.EXE's rules (above); `ACONVOYS.DAT` (neither program names it: perhaps unused) and the historical missions' set-up (the menus only show HISTORIC.LST's articles; the simulator's set-up for each was not found); `SIMIN.DAT` and `SIMOUT.DAT` beyond the sinkings' records; the career and
+The chart's own colours; face types 1, 16 against 17; which end of a ramp is full light; the tables' remaining fields (LOADOUT.DAT, ACCEL, BEARING, RADAR, DETECT, EYBALL, TONNAGE, U_TANKER); the simulator's own
+the rest of SIM/SUBSIM.EXE's rules (above); `ACONVOYS.DAT` (neither program names it: perhaps unused); `SIMIN.DAT` and `SIMOUT.DAT` beyond the sinkings' records; the career and
 the port animations' sprites (0xCF9A); `BMD` effect
 scripts; the SW_PROP font; the looks' own numbers (matched by eye instead); `COMMON.ALI` and the `.SHD` tables' use; the binoculars' edge; the base
 colour of the SCN pictures other than the chart (the conning tower, the crosshairs).
 
 ## After a patrol: the simulator's report and the shell's films (round 12)
+
+The summary's last line (round 18, PS.EXE 0x8142, by the outcome at 0x64E4C): 3 home "Crew quality: <green|veteran|elite>"
+(a career only); 4 the war over (set at 0x6EFD when the part of the war passes 7) SHELL.TXT 135 WAR OVER!; 2 captured 136
+CAPTURED!; 0 lost, 1 by aircraft, 5 a fatal error 137 KILLED IN ACTION!. The films by the same outcome (0xCA1A, jump table
+0x469DC + 0x483A): 0 paper 0, 1 paper 2, 2 paper 1, 3 home (port, then a medal's or a rank's paper and ceremony), 4 the port
+and paper 5 (no ceremony), 5 paper 6.
 
 - **AOD.EXE** runs the programs by their exit codes (jump table after its names): 0 to DOS, 1 the opening film, 2 the shell afresh,
   6 the shell after the simulator (seen in DOSBox with a stand-in simulator).
