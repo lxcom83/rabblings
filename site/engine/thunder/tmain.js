@@ -9,7 +9,7 @@ const $=id=>document.getElementById(id),T=THUNDER;
 /* settings: one key for the game (ui/options.js); the older thunder-options, thunder-sound and thunder-light are folded in once */
 const SET=RabOptions.store('thunder',{options:'thunder-options',sound:'thunder-sound',light:'thunder-light'});
 let RULESET_VERSION=2;   /* replaced by the version written in the ruleset files once they are read */
-let OT={byId:new Map(),byName:new Map()},monPics=new Map(),monTypes=new Map(),monGroup=null,spawned=0,src=null,sndSrc=null,dat=null,pal=null,glb=[],M=null,mapNo=1,world=null,trig=[],texts=new Map(),vars={},busy=false,worldDirty=false,gen=0,cubes=[],cubeGroup=null,usedCube=null,doors={};   /* door state by square (y*256+x): 0 shut, 3 open; locks separate */
+let baseMons=[],OT={byId:new Map(),byName:new Map()},monPics=new Map(),monTypes=new Map(),monGroup=null,spawned=0,src=null,sndSrc=null,dat=null,pal=null,glb=[],M=null,mapNo=1,world=null,trig=[],texts=new Map(),vars={},busy=false,worldDirty=false,gen=0,cubes=[],cubeGroup=null,usedCube=null,doors={};   /* door state by square (y*256+x): 0 shut, 3 open; locks separate */
 /* gen counts map loads: a script started on one map stops if the map changes while it waits */
 /* ---------- files: a CD image or loose files ---------- */
 let MODS=[],MODREPORT=[],SAVES=null;
@@ -26,7 +26,7 @@ async function take(got){$('loadmsg').textContent='Reading your files...';const 
   SAVES=RabSaves.open({game:'thunderscape',id:RabSaves.fingerprint(d.subarray(0,65536)),version:1,ruleset:{version:RULESET_VERSION},mods:MODS});
   for(let k=0;k<4;k++)SAVES.legacy('thunder-save-'+k,String(k),null,v=>v);
   for(const t of texCache.values())if(t)t.dispose();texCache.clear();vars={};
-  pal=T.readPalette(dat.get('genpal'));const gb=await src('THUNDER.GLB')||new Uint8Array(0);glb=T.readGlobals(gb);OT=T.readObjectTypes(gb);monPics=T.readMonsterPictures(gb);monTypes=new Map();
+  pal=T.readPalette(dat.get('genpal'));const gb=await src('THUNDER.GLB')||new Uint8Array(0);glb=T.readGlobals(gb);OT=T.readObjectTypes(gb);monPics=T.readMonsterPictures(gb);monTypes=new Map();baseMons=T.readBaseMonsters(gb);
   tracks=new Map(list.filter(f=>/^Track\d+\.ogg$/i.test(f.name)).map(f=>[+f.name.match(/\d+/)[0],f]));
   shapes=new Map(list.filter(f=>/\.SHP$/i.test(f.name)).map(f=>[f.name.toUpperCase().replace(/\.SHP$/,''),f]));
   $('load').style.display='none';await rules();
@@ -41,7 +41,7 @@ RabLoad.create({box:$('loadbox'),game:'thunderscape',rules:['thunderscape'],how:
  ruleset:{version:RULESET_VERSION,files:['characters.yaml','spells.yaml','items.yaml','combat.yaml','party.yaml','levels.yaml','music.yaml','stores.yaml']},onStart:take});
 /* ---------- the original's screens around the adventure: films, the main menu, Create Party (front.js, gen.js) ---------- */
 const LAB=/[?&]lab=1/.test(location.search);let shapes=new Map(),tracks=new Map(),RULES=null;
-async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231zj')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
+async function rules(){if(RULES)return RULES;const R={},files={};for(const f of ['characters','spells','items','combat','party','levels','music','stores']){let t;try{t=await (await fetch('../rulesets/thunderscape/'+f+'.yaml?v=20261231zm')).text();files[f+'.yaml']=RabYaml.parse(t);}catch(e){throw new Error('The game\'s rules ('+f+'.yaml) could not be read: '+e.message);}}
  {const v=Math.max(...Object.values(files).map(d=>d&&+d.version||0));if(v)RULESET_VERSION=v;}   /* the game's own version, before any mod is laid over it */
  if(MODS.length){const A=RabMods.apply(files,MODS);Object.assign(files,A.rules);MODREPORT.push(...A.report);if(MODREPORT.length)toast(MODREPORT[0]);}
  for(const f of Object.keys(files)){const d=files[f],k=f.replace(/\.yaml$/,'');if(k==='characters')R.characters=d;else if(k==='combat')R.combat=d;else Object.assign(R,d);}CB=new TSCombat.Combat(R);Object.defineProperty(CB,'difficulty',{get:()=>Math.max(0,Math.min(100,OPT.difficulty==null?50:OPT.difficulty|0))});return RULES=R;}
@@ -427,7 +427,7 @@ function setFoeFrame(f,name,flip){if(f.frame===name&&f.flip===flip)return;const 
 function placeFoe(f){f.sp.position.set(f.x,Y(f.z)+(f.h||1)/2,f.y);const l=f.sp.material.userData.lt;if(l){const v=thingLight(f.x,f.y);l.value.set(v[0],v[1]);}}
 function foeView(f){/* which of the 8 views the camera sees */const a=Math.atan2(P.x-f.x,P.y-f.y),rel=((a-f.heading)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI;
  const s=((Math.round(rel/(Math.PI/4))%8)+8)%8;return s<=4?{v:s,flip:false}:{v:8-s,flip:true};}
-function spawnMonster(type,x,y,z){const ty=monTypes.get(type);if(!ty)return null;const f=makeFoe(Object.assign({kind:type},ty),x+.5+(Math.random()-.5)*.4,y+.5+(Math.random()-.5)*.4,z);return f?ty.name:null;}
+function spawnMonster(type,x,y,z){const bm=baseMons[type],ty=bm?{name:bm.name,gfx:bm.gfx,snd:bm.snd,sight:bm.sight,hp:bm.hp,exp:bm.exp,fight:bm.fight}:monTypes.get(type);   /* the GLB's base creature n (0x45e0d); the maps' own as a fall-back */if(!ty)return null;const f=makeFoe(Object.assign({kind:type},ty),x+.5+(Math.random()-.5)*.4,y+.5+(Math.random()-.5)*.4,z);return f?ty.name:null;}
 function buildFoes(){foes=[];for(const t of mapThings())if(t.tag==='MON'&&t.name){const ty=monTypes.get(t.kind)||t;makeFoe(Object.assign({},t,{hp:t.hp||ty.hp,exp:t.exp||ty.exp}),t.x,t.y,t.z);}}
 /* the program measures how far off a creature is by the larger of the two square distances (its place less the party's, in
    whole squares) and checks it against the creature's own range, +0x46 of its map record (0x44a82, 0x2ebc6): 10 squares for most,
@@ -475,6 +475,9 @@ function stepFoes(dt){for(const f of foes){if(f.state==='dead')continue;f.t+=dt;
   if(f.state==='chase'&&fight===null&&!busy){f.heading=Math.atan2(P.x-f.x,P.y-f.y);const hid=d<=MELEE&&d>.55&&!seenByParty(f);if(d>MELEE||(hid&&d>.55)){const sp=1.4*dt,ux=(P.x-f.x)/d,uy=(P.y-f.y)/d;if(!foeStep(f,ux*sp,uy*sp)){foeStep(f,ux*sp,0)||foeStep(f,0,uy*sp);}}
    if(d<=MELEE&&!hid)startFight();}   /* close but out of sight: it keeps coming until the party can see it */
   if(f.state==='chase'&&d>14)f.state='idle';
+  /* while the party picks its orders, creatures in the fight swing at the air now and then (attack frames only, no blow): seen
+     in DOSBox, 31 Dec; the gap between swings is ours (a few seconds) */
+  if(fight&&fight.classic&&!fight.busy&&fight.who>=0&&fight.who<party.length&&f.state==='chase'&&d<=MELEE+.5&&!(f.attack>0)){f.idleT=(f.idleT==null?1+Math.random()*2:f.idleT)-dt;if(f.idleT<=0){f.attack=.6;f.idleT=2.5+Math.random()*2.5;}}
   /* frame */
   if(f.attack>0){f.attack-=dt;const n=f.fr.atk;if(n){const k=Math.min(n-1,Math.floor((.6-f.attack)/.6*n));setFoeFrame(f,f.base+'atk'+String(Math.max(0,k)).padStart(2,'0'),false);}}
   else if(f.fr.wlk>=5){const per=Math.floor(f.fr.wlk/5),{v,flip}=foeView(f),moving=f.state==='chase'&&d>MELEE&&fight===null;const step=moving?Math.floor(f.t*8)%per:0;
@@ -909,7 +912,7 @@ RabPad.setup({game:'thunderscape',title:'Thunderscape',menus:['#cbt','#msg','#ch
  {id:'light',label:'Change the light',key:'KeyB',pad:['b3']},{id:'log',label:'Trigger log',key:'KeyL',pad:['b11']},{id:'sound',label:'Sound on or off',key:'KeyN'}],
  look:(dx,dy)=>{if(busy)return true;P.yaw-=dx;if(FREELOOK)P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-dy));return true;}});
 $('padbtn').onclick=()=>{RabPad.openSetup();$('padbtn').blur();};
-const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/thunderscape/looks.yaml?v=20261231zj',store:RabGameLooks.kept(()=>HOW),unit:.45,ownLight:on=>{const keep=SET.get('light','game');setLight(on?keep:'bright');SET.set('light',keep);},place:()=>M&&/^GRAY/.test(T.MAPS[mapNo-1]||'')?'outdoor':'dungeon',
+const LOOKS=window.RabGameLooks?RabGameLooks.start({V,rules:'../rulesets/thunderscape/looks.yaml?v=20261231zm',store:RabGameLooks.kept(()=>HOW),unit:.45,ownLight:on=>{const keep=SET.get('light','game');setLight(on?keep:'bright');SET.set('light',keep);},place:()=>M&&/^GRAY/.test(T.MAPS[mapNo-1]||'')?'outdoor':'dungeon',
   lamps:()=>{const L=[];if(!M||!M.chunks)return L;if(LOOKS_OF.M!==M){LOOKS_OF.M=M;LOOKS_OF.list=mapThings().filter(t=>t.pic&&!t.door);}LOOKS_OF.list.forEach((t,i)=>{if(Math.hypot(t.x-P.x,t.y-P.y)<22)L.push({key:mapNo+'.'+i,kind:t.pic,x:t.x,y:Y(t.z),z:t.y});});return L;}}):null;
 $('lightbtn').onclick=()=>{cycleLight();$('lightbtn').blur();};setLight(lightMode);
 let drag=null;renderer.domElement.addEventListener('touchstart',e=>{const t=e.changedTouches[0];drag=[t.clientX,t.clientY,t.identifier];},{passive:true});
@@ -989,7 +992,7 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
  const ask=async()=>{answer=await say(pending);pending=null;log('  answer '+answer);const k=jump(answer);return k;};
  while(pc<ev.length){if(gen!==g)return;if(++bud.n>800||bud.stop){if(!bud.stop)log('  script stopped: it ran too long');bud.stop=true;return;}if(bud.n%40===0){await new Promise(r=>setTimeout(r,0));if(gen!==g)return;}const e=ev[pc],a=e.a;pc++;
   switch(e.type){
-   case 33:{const txt=texts.get(a[0]);if(!txt){log('  text #'+a[0]+' missing');break;}if(/~\(/.test(txt)){pending=txt;log('  question #'+a[0]);}else{await say(txt);log('  says #'+a[0]);}break;}
+   case 33:{const txt=texts.get(a[0]-1);   /* scripts number their texts from 1 (Meet Theros' 1 and 2 are the dock greeting and his question; every map checked, 31 Dec) */if(!txt){log('  text #'+a[0]+' missing');break;}if(/~\(/.test(txt)){pending=txt;log('  question #'+a[0]);}else{await say(txt);log('  says #'+a[0]);}break;}
    case 34:{const ax=a[3]>2?2:a[3],v=a[1]<32768?a[1]:a[1]-65536;let n=0;   /* 34 id value speed axis: axis 0 slides along x, 1 along y, 2 moves up or down */
     const first=cubes.find(k=>k.id===a[0]),d=first?(ax===0?v/64-first.x0:ax===1?v/64-first.y0:v-first.z):0;
     for(const k of cubes)if(k.id===a[0]){if(ax===0)k.xTo=k.x0+d;else if(ax===1)k.yTo=k.y0+d;else k.zTo=k.z+d;k.speed=Math.min(600,Math.max(40,(a[2]||1)*10));n++;}
@@ -1033,7 +1036,7 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
     if(sk&&m){m.skills[sk.id]=(m.skills[sk.id]|0)+a[2];m.weapon=CB.skill(m,CB.weaponSkill(m));toast(m.name.split(' ')[0]+' learns '+sk.name+' (+'+a[2]+').');}log('  book: '+(sk?sk.name:a[1])+' +'+a[2]);break;}
    case 92:{/* 92 x,y: the object standing on that square is taken away (MAIN.EXE 0x4749c; Theros after joining or being refused) */const k=mapNo+':'+a[0]+','+a[1];gone.add(k);
     if(world)for(const o of [...world.children])if(o.userData&&o.userData.thing&&(o.userData.thing.person||o.userData.thing.tag==='OBJ')&&Math.floor(o.userData.thing.x)===a[0]&&Math.floor(o.userData.thing.y)===a[1]){world.remove(o);log('  '+(o.userData.thing.pic||'object')+' leaves');break;}break;}   /* the program takes away the first object on that square (0x4749c) */
-   case 81:{const L=labelOf(a[0]);if(L&&depth<6){log('  runs shared script "'+L.t.name+'"');await runEvents(L.t,L.i+1,depth+1,bud);}else log('  shared script '+a[0]+' not found');break;}
+   case 81:{const n=varArg(a[0]),L=labelOf(n);   /* a negative number: the label held in that flag (BOWELS2's boiler 'description' walls jump to label = flag 207, the boiler's state) */if(L&&depth<6){log('  runs shared script "'+L.t.name+'"');await runEvents(L.t,L.i+1,depth+1,bud);}else log('  shared script '+n+' not found');return;}   /* 81 n is a jump, not a call: the script with label n runs from there and this one stops (MAIN.EXE 0x3705a clears its resume point; Bert's bridge talk ran on into the other answers, 31 Dec) */
    case 50:{const v=a[2]===1?(vars[a[1]]||0):a[1];if(a[0]>0&&a[0]<251){vars[a[0]]=v;log('  set '+a[0]+' = '+v);}break;}   /* 50 flag value [1 = take the value of flag "value"] */
    case 73:case 74:{const n=a[0];if(n>0&&n<251){vars[n]=((vars[n]||0)+(e.type===73?1:-1))<<16>>16;log('  flag '+n+(e.type===73?' + 1':' - 1')+' = '+vars[n]);}break;}
    case 25:{const x=a[0]+.5,y=a[1]+.5,map=a[3],ang=a[4];log('  move to '+a[0]+','+a[1]+(map?' on map '+map:''));
@@ -1052,11 +1055,16 @@ async function runEvents(t,from,depth,bud){bud=bud||{n:0};const ev=t.events,g=ge
    case 93:{/* 93 copy an object: the first object of kind a0 is copied to square a1,a2 at height a3, a4/a5 sixty-fourths into the
       square (a negative number is read from that flag); the original keeps at most 41 objects (MAIN.EXE 0x4763d). (ours) the copy
       is not kept when the map is left. */
-    const v=k=>{const n=a[k]|0;return n<0||n>=32768?TSTriggers.flag(n,worldView()):n;},kind=v(0);const src=world&&world.children.find(o=>o.isSprite&&o.userData.thing&&(o.userData.thing.gi===kind||o.userData.thing.marker!==undefined&&OT.byName.get(o.userData.thing.marker.toLowerCase())===kind));   /* a person standing at a named marker counts as that kind (Theros is kind 52) */
+    const v=k=>{const n=a[k]|0;return n<0||n>=32768?TSTriggers.flag(n,worldView()):n;},kind=v(0);const spr=world?world.children.filter(o=>o.isSprite&&o.userData.thing&&o.userData.thing.tag==='OBJ'):[],src=spr.find(o=>o.userData.thing.kind===kind)||spr.find(o=>o.userData.thing.marker!==undefined&&OT.byName.get(o.userData.thing.marker.toLowerCase())===kind);   /* the object whose record kind is a0 (GRAYMT_1's kind 52 is npctroll, parked at 21,0 for Bert's scene; the picture number is not it: Theros' picture is 52, 31 Dec) */
     if(src){const ud=src.userData;src.userData={};const sp=src.clone();src.userData=ud;   /* a thing now links to its scripts, which link back: not copied by clone */
     sp.material=litMat(new THREE.SpriteMaterial({map:src.material.map,alphaTest:.5,fog:true}),thingLight(v(1),v(2)));const t=Object.assign({},src.userData.thing,{x:v(1)+v(4)/64,y:v(2)+v(5)/64,z:v(3),trigs:undefined});sp.userData={thing:t};
      sp.position.set(t.x,Y(t.z)+src.scale.y/2,t.y);world.add(sp);log('  copies '+(t.pic||'object')+' to '+t.x.toFixed(2)+','+t.y.toFixed(2));}
-    else log('  no object of kind '+v(0)+' to copy');break;}
+    else{/* none of that kind on the map: THUNDER.GLB's GOBJ record of that kind (review 31 Dec: RADIANT2's 93 56 is Ashak, GOBJ kind 56
+      'ashak01', whom text 12 has standing there after the mirror breaks; the map has no kind-56 object) */
+     const ty=OT.byKind&&OT.byKind.get(kind),tx=ty&&spriteTex(ty.pic);
+     if(tx&&world){const sp=V.sprite(tx,{material:litMat(new THREE.SpriteMaterial({map:tx,alphaTest:.5,fog:true}),thingLight(v(1),v(2)))});const w=tx.userData.w/128,h=tx.userData.h/128;sp.scale.set(w,h,1);
+      const t={tag:'OBJ',kind,gi:ty.id,pic:ty.pic,x:v(1)+v(4)/64,y:v(2)+v(5)/64,z:v(3)};sp.userData={thing:t};sp.position.set(t.x,Y(t.z)+h/2,t.y);world.add(sp);log('  copies '+ty.pic+' (base object) to '+t.x.toFixed(2)+','+t.y.toFixed(2));}
+     else log('  no object of kind '+v(0)+' to copy');}break;}
    case 6:{/* 6 hurt the party by nearness (MAIN.EXE 0x5e87c): a0 who (128 all six, 129 the active one, 0..6 that place), a2 reach,
       a3 added, a5,a6 the square; d = the larger of the party's square distances from it; when reach > d, (reach-d) six-sided dice
       plus a3 go to each one hurt (0x68a05, which plays sound 4). A negative a5/a6 is read from that flag. */
