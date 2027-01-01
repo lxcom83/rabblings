@@ -19,7 +19,7 @@ Packing: 1-127, that many bytes follow; 128-255, the next byte 256-n times; 0, a
 The Amiga program doubles each colour part (code at hunk 0 + 0x1c4a0), so the brightest is 14 of 15, not 15.
 
 `MAP.ICN` on the Amiga is the exception: not packed, laid out as on an Atari ST, and only tiles 80-249 (the DOS sheet's first 80 are not in it).
-Sheets: `BTTLTECH` the outdoors, `DESTRUCT` the same after a fight, `ANIMATE` moving tiles, `STARLEAG` the Star League base, `MAP` the star chart.
+Sheets: `BTTLTECH` the outdoors, `DESTRUCT` the same after a fight, `ANIMATE` the moving tiles (pictures 1-30: three for each of the tiles 87-91, the Arena's crowd, 105, 106, 107, 111 and 113, the fences; the next one each time the main loop goes round, in every town but the one after the attack), `STARLEAG` the Star League base, `MAP` the star chart.
 
 ## Maps (`MAP1.MTP` to `MAP15.MTP`; on the Amiga joined in one file, `MAPS`)
 541 bytes of heading, then the tiles, a byte each, in blocks of 8 x 8, block after block. Width and height are bytes 3 and 4. Map 15 is the star chart: no heading, 32 x 24.
@@ -60,3 +60,24 @@ A mod is `MODS/<name>/metadata.yaml` and any of these, laid over what the progra
 - `mechs.yaml`: `mechs:` a list; an `id` already there changes only what is written, a new one adds a 'Mech: name, tons, walk, jump, engine_heat_sinks, arms (hands or guns), look (walker or man), refits_as, armour and structure by place, slots by place: weapon names, or `{weapon: srm_4, shots: 25}`, or `heat_sink`.
 - `encounters.yaml`: who turns up: `practice`, `wild`, `arena_lent` (in the lent 'Mech), `arena_own` (in one's own; eleven names are thrown for with two dice, any other number is even odds), `lent`, `trainers`, `raiders`, `arena_guards`, `hangar`, `rescued`, `crowd`.
 - `world.yaml`: `towns:` a list of `id`, `across`, `down` (0-15 each).
+
+## The painted land (Rabblings)
+
+Switch "Land": Original or Painted. `btground.js` says what each dot of a tile is, `render/ground2d.js` paints it. Tiles 0-15 water and shore, 16-47 wood, 48-63 rock, 64-67 grass, 69-78 road; from 79 on the towns, where grass, flat floors and roads are painted and the rest is the original's own. The Star League's sheet (14) keeps its own pictures.
+
+## Three looks, one game
+
+Decided by the owner, 1 January 2027: Classic, 2D and 3D, with the same game underneath. The menu's Look sets three switches: `land` (Original, Painted), `solid` (houses, 'Mechs, trees and boulders Flat or 3D) and `view` (the camera Flat or Leaning). The rules (`btgame.js`, `btfight.js`, `btwork.js`) never read them: a 'Mech in a wood is as slow and as well hidden in every look.
+In 3D a 'Mech wades between standing trees that lean out of its way, where the original cuts the lower part of its figure off; in water it still sinks.
+
+## 3D 'Mechs (Rabblings)
+
+`btmechs.js` stands a model (`models/<name>.glb`) where the game would paint the figure; its table MODEL says which 'Mech has one (1 January 2027: the Locust, `mech-scout`, and the Commando, `mech-raider`, our own designs). The rest keep their figures. Models are made by `tools/rabblings_mech.py` in Blender; their parts: hips > torso > gun_l, gun_r, and hips > thigh_l > shin_l > foot_l (and _r), each turning about its X axis.
+
+## 3D buildings (Rabblings)
+
+`bttown.js` sorts the tiles for `render/town3d.js`, with a second table for the sheet of the town after the attack.
+
+## The small window's pictures in three looks (2 January 2027)
+
+`btfaces.js`: Classic shows the player's own films and shop pictures sharpened (chequered dots evened out, Scale2x twice, a light blur; the menu's Small films can put them back dot for dot). 2D and 3D show six new Rabblings portraits (`faces/*.jpg`) for films 2, 5, 12, 13 and the two shop pictures 18 and 21, in the original's place and time; the other films stay the player's own, sharpened.

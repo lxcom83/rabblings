@@ -47,3 +47,47 @@ GHunt's "Modular 2D/2.5D & Mixed-Media Support" was a list of discussion points.
 | Indexed colours on the graphics card | `F.palette`, one table shared by all sheets |
 | 2D collision (circles and boxes) | Left with the game. Entomorph's own walking maps and boxes have to be the original's to the dot, so a shared one had nothing to do here yet |
 | `packs/<game>/pack.json` | Not used. Settings are YAML in `rulesets/<game>/`, as the master rules say |
+
+## Painted ground (`render/ground2d.js`)
+
+For old games whose land is a map of small square tiles. The game says what each dot of its tiles is (grass, water, earth, wood, rock,
+road, paved, or "keep": a house or a sign), and the graphics card paints the same land, in the same shapes and places, with the shared
+Rabblings ground pictures in `art/land/`. The walking rules are not touched: only the picture changes. Trees and boulders are kept whole
+at the edge of a wood, and each has a tint of its own, so a large wood does not look like wallpaper. Kept dots are the original's own,
+four times as large with their steps rounded.
+
+```js
+const G = RabGround2D.create(F, {rect: [x, y, w, h], onReady: redraw});     // F: a RabField2D field
+G.sheet(tiles, colours, (tile, colour, x, y, dots) => RabGround2D.KIND.GRASS);   // once for each tile sheet
+G.show((tx, ty) => tileNumber, landX, landY);                                    // whenever the view moves
+```
+
+- Figures go on a layer of their own above it (`order: .5`, with a see-through colour).
+- Until the pictures have loaded, `G.ready` is false and the game shows its own land.
+- `tools/landart.py` makes the files in `art/land/` ready from 1024 x 1024 seamless paintings (made for Rabblings with Gemini, 1 January 2027).
+- First user: BattleTech (`battletech/btground.js` tells the kinds apart, for the Amiga and DOS sheets).
+
+## Raised towns (`render/town3d.js`)
+
+Old games drew houses at a slant: the roof moved up and left, the walls below and right of it. From which squares are roof and which are
+wall, `RabTown3D.plan` works out each house's shape: a roof is as high as the walls before it are deep, and deep walls become terraces. A
+house stands on just the squares it had, so the walking does not change. The game brings one table (`battletech/bttown.js`): for each tile
+its part (roof, wall, low), its pictures (names in ATLAS), and what stands on it (a piece of the kit).
+
+- `art/town/town.jpg`: the shared walls and roofs, put together by `tools/townart.py`; `art/town/town-kit.glb`: domes, dishes, cranes, doors,
+  fence posts, made in Blender by `tools/rabblings_town.py`.
+- `cut(x, y, r)` sees through what stands south of a place, so that nobody is lost behind a house. `glide` moves it with the land between steps.
+- `F.daylight(on)` (field2d.js) lights all 3D things on the field alike.
+
+## Standing woods (`render/wild3d.js`)
+
+Trees and boulders as 3D things, one for each that the painted ground draws, in the same place (`art/land/things.json`, written by
+`tools/landart.py`), so the painted and the standing look are the same land. `G.bare = true` leaves them off the painting. Trees lean away from
+what walks through (`frame(dt, feet)`) and come up again behind it. The models are `art/land/wild.glb` (`tools/rabblings_wild.py`, Blender).
+
+## Whole looks
+
+A game may give its options `looks` (`ui/menu.js`): one choice at the top of the menu in the slider's place, such as Classic, 2D and 3D. Each is a set
+of the switches below it, and only changes what is seen: the game's rules never ask which look is on.
+
+Fences in raised towns: a tile with `post` gets an insulator on each side that has a `wire` tile, and `wire` tiles carry two arcs of light, thrown anew several times a second (held still for players who ask for less motion).
