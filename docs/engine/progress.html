@@ -150,7 +150,7 @@
 <script src="../races.js"></script>
 <script src="../account.js"></script>
 <script src="../site.js"></script>
-<script src="mod/yaml.js?v=20261230p"></script>
+<script src="mod/yaml.js?v=20270102xe"></script>
 <script src="lib/progress.js?v=20270102m"></script>
 <script>
 /* The progress page. Every figure is read from the engine's own files as the page opens: lib/progress.js names the games
@@ -231,5 +231,5 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-open]');if
 load().catch(e=>say('The progress page could not read the games: '+e.message));
 })();
 </script>
-</body>
+<script src="../count.js?v=c07ce7c9" defer></script></body>
 </html>

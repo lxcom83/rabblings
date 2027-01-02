@@ -189,5 +189,5 @@ window.lab={async loadBytes(name,u8,mapIndex=0){wads=[WAD.readWad(u8,name)];star
  place(x,y,angle,pitch=0){player.x=x;player.y=y;player.z=floorAt(x,y);player.yaw=angle*Math.PI/180;player.pitch=pitch;player.sector=level.sectorAt(x,y);},use:tryUse,
  state:()=>({x:player.x,y:player.y,z:player.z,keys:[...keys],done,door:level.heights(1)})};
 </script>
-</body>
+<script src="../../../count.js?v=c07ce7c9" defer></script></body>
 </html>

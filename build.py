@@ -62,6 +62,19 @@ write('docs/img/journal/list.json', json.dumps(sorted(n for n in os.listdir('sit
 # Free Play map names for the website's account page (id -> name), read from the game's map list
 _free = open(GAME + 'freeplay.js').read() + open(GAME + 'freeplay-living.js').read()
 write('docs/freeplay-maps.json', json.dumps(dict(re.findall(r"\{id:'([^']+)'[^{}]*?name:'((?:[^'\\]|\\.)*)'", _free))))
+# The visitor counter on every page that does not carry it yet: the engine's pages and games come from their own repository without it
+_cv = hashlib.sha1(open('site/count.js', 'rb').read()).hexdigest()[:8]
+for _root, _, _names in os.walk('docs'):
+    for _n in _names:
+        if not _n.endswith('.html'):
+            continue
+        _p = os.path.join(_root, _n)
+        _s = open(_p, encoding='utf-8').read()
+        if len(_s) < 500 or '</body>' not in _s or re.search(r'src="[./]*count\.js', _s):
+            continue
+        _up = '../' * (os.path.relpath(_p, 'docs').count(os.sep))
+        _i = _s.rindex('</body>')
+        open(_p, 'w', encoding='utf-8').write(_s[:_i] + '<script src="%scount.js?v=%s" defer></script>' % (_up, _cv) + _s[_i:])
 stamp = hashlib.sha1(''.join(open(f).read() for f in ('docs/play/index.html', 'docs/builder/index.html', 'docs/index.html')).encode()).hexdigest()[:10]
 # Search engines: a sitemap of the public pages and a robots.txt pointing to it
 SITE = 'https://rabblings.com/'

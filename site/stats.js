@@ -1,7 +1,13 @@
 // Owner-only visitor totals, read through the site_stats() database function.
 (function(){
  var $=function(id){return document.getElementById(id);};
- var GAMES={'/mud/':'Thy Will Be Mud','/play/':'Marching Orders (each level tried)','/builder/':'Map builder test plays'};
+ var OWN={'/play/':'Marching Orders','/mud/':'Thy Will Be Mud','/builder/':'Map builder'};
+ var ENGINE={'ascension/demo':'Rabblings Ascension','redbaron':'Red Baron 3D','aces':'Aces Over Europe','aotd':'Aces of the Deep','battletech':'BattleTech','doom':'Doom','mw2':'MechWarrior 2','quarantine':'Quarantine','thunder':'Thunderscape','underworld':'Ultima Underworld','xeen':'World of Xeen','deep':'Sea','edefence':'Earth','skies':'Air','theatres':'Theatres of War','showcase':'The Old Keep','editor':'Map editor','builder':'Map editor (old address)','looklab':'Look Lab','roa2':'Star Trail (test pages)'};
+ function engineKey(p){var m=/^\/engine\/(ascension\/demo|[a-z0-9-]+)\//.exec(p);return m&&Object.prototype.hasOwnProperty.call(ENGINE,m[1])?m[1]:null;}
+ /* opened and started, game by game: the site's own, then the engine's */
+ function byGame(pages,starts,own){var o={},add=function(p,k,v){var e=engineKey(p),n=own?OWN[p.replace(/index\.html$/,'')]:e&&ENGINE[e];if(!n)return;(o[n]=o[n]||[0,0])[k]+=+v||0;};
+  pages.forEach(function(p){add(p.path,0,p.views);});starts.forEach(function(g){add(g.game,1,g.starts);});
+  return Object.keys(o).sort(function(a,b){return o[b][1]-o[a][1]||o[b][0]-o[a][0];}).map(function(n){return [n,o[n][0],o[n][1]];});}
  function table(id,head,rows){var t=$(id);t.textContent='';var tr=t.insertRow();head.forEach(function(h){var th=document.createElement('th');th.textContent=h;tr.appendChild(th);});
   if(!rows.length){var r=t.insertRow(),c=r.insertCell();c.colSpan=head.length;c.textContent='Nothing yet.';c.className='dim';return;}
   rows.forEach(function(row){var r=t.insertRow();row.forEach(function(v){r.insertCell().textContent=v;});});}
@@ -19,11 +25,13 @@
    var j=r.data||{},d=j.days||[],sum=function(k){return d.reduce(function(a,x){return a+(+x[k]||0);},0);};
    $('s-sum').textContent=sum('visits')+' visits, '+sum('views')+' page views, '+sum('starts')+' games started';
    chart(d,n);
-   table('s-pages',['Page','Views'],(j.pages||[]).map(function(p){return [p.path,p.views];}));
-   table('s-games',['Game','Started'],(j.games||[]).map(function(g){return [GAMES[g.game]||g.game,g.starts];}));
+   table('s-pages',['Page','Views'],(j.pages||[]).slice(0,40).map(function(p){return [p.path,p.views];}));
+   table('s-games',['Game','Opened','Started'],byGame(j.pages||[],j.games||[],true));
+   table('s-engine',['Game','Opened','Started'],byGame(j.pages||[],j.games||[],false));
    table('s-refs',['Site','Visits'],(j.refs||[]).map(function(f){return [f.ref,f.visits];}));
    table('s-devices',['Device','Visits'],(j.devices||[]).map(function(v){return [v.device||'unknown',v.visits];}));
    table('s-regions',['Region','Visits'],(j.regions||[]).map(function(z){return [(z.region||'unknown').replace(/_/g,' '),z.visits];}));
    $('s-msg').textContent='';}).catch(function(){$('s-msg').textContent='Could not load the numbers. Check your connection.';});}
+ (function(){var c=$('s-me');try{c.checked=localStorage.getItem('rb_nocount')==='1';}catch(e){c.disabled=true;}c.onchange=function(){try{if(c.checked)localStorage.setItem('rb_nocount','1');else localStorage.removeItem('rb_nocount');}catch(e){}};})();
  RB.user().then(function(u){$('s-wait').hidden=true;if(!u){$('s-out').hidden=false;return;}$('s-in').hidden=false;$('s-days').onchange=load;load();}).catch(function(){$('s-wait').hidden=true;$('s-out').hidden=false;});
 })();
