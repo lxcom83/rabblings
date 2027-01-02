@@ -150,6 +150,8 @@
     <option value="roa2">Realms of Arkania</option>
     <option value="redbaron">Red Baron 3D</option>
     <option value="aotd">Aces of the Deep</option>
+    <option value="battletech">BattleTech: The Crescent Hawk's Inception</option>
+    <option value="mw2">MechWarrior 2</option>
     <!-- Aces Over Europe: add when it is ready (Lucas, 27 Dec): <option value="aces">Aces Over Europe</option> -->
    </select>
 
@@ -193,6 +195,16 @@
     <p class="fine">Next screen: load your game, add mods, and choose how to play.</p>
    </div>
 
+   <div class="g" data-g="battletech">
+    <p class="fine">Being tested. From the first question to the ending, in three looks; Amiga or DOS version.</p>
+    <p class="fine">Next screen: load your game, add mods, and choose how to play.</p>
+   </div>
+
+   <div class="g" data-g="mw2">
+    <p class="fine">Being tested. Every mission of both clans, and of Ghost Bear's Legacy, with the clan halls and the CD's films. No network matches.</p>
+    <p class="fine">Next screen: load your game, add mods, and choose how to play.</p>
+   </div>
+
    <div class="g" data-g="aces">
     <p class="fine">Being tested.</p>
     <p class="fine">Next screen: load your game, add mods, and choose how to play.</p>
@@ -214,6 +226,8 @@
     <a class="btn go" id="playRoa2" href="roa2/realms.html" hidden>Open Realms of Arkania</a>
     <a class="btn go" id="playRedbaron" href="redbaron/index.html" hidden>Open Red Baron 3D</a>
     <a class="btn go" id="playAces" href="aces/index.html" hidden>Open Aces Over Europe</a>
+    <a class="btn go" id="playBattletech" href="battletech/index.html" hidden>Open BattleTech</a>
+    <a class="btn go" id="playMw2" href="mw2/index.html" hidden>Open MechWarrior 2</a>
     <a class="btn go" id="playAotd" href="aotd/index.html" hidden>Open Aces of the Deep</a>
    </div>
    <div class="foot" id="appfoot" hidden><a class="btn go" href="app-test/">Get the app</a></div>
@@ -455,6 +469,8 @@ window.engineMenu={take,open,close,get wads(){return wads;}};
   $('playRedbaron').hidden=v!=='redbaron';
   $('playAces').hidden=v!=='aces';
   $('playAotd').hidden=v!=='aotd';
+  $('playBattletech').hidden=v!=='battletech';
+  $('playMw2').hidden=v!=='mw2';
   $('drop').hidden=true;   /* every game has its own loading screen now */
  };
  $('pick').addEventListener('change',e=>old(e.target.value));
