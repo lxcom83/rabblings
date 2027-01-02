@@ -11,6 +11,7 @@ MapView Web edits OpenXcom / OXCE battlescape map blocks in the browser. This pa
 | `TERRAIN/NAME.MCD` | 62 bytes per part: sprite frames, loft refs, time-unit cost (255 blocks), flags (doors, ladders, no-floor, big wall), terrain level (-16 stairs up, -12 stairs down). |
 | `TERRAIN/NAME.PCK` + `.TAB` | The 32x40 sprites for those parts. |
 | `Ruleset/*.rul` | `terrains:` entries list `mapDataSets` (the MCD files, in order) and `mapBlocks` (the map names). MapView reads these to know which MCDs a block uses. |
+| `hd/TERRAIN/NAME.PCK/INDEX.png` (optional) | HD art for one sprite frame, in the layout OXCE-HD reads. MapView shows it in place of the classic frame, shrunk to the classic tile size. `INDEX.v1.png`, `.v2.png` are a floor's painted variants. The maps and tilesets do not change. Import pack and Export pack carry these files. |
 
 A part number in a MAP is its position in the terrain's combined MCD list, so the same MAP means different things under a different terrain.
 
@@ -28,6 +29,10 @@ MapViewAPI.getRoutes(name) / setRoutes(name, nodes)    // nodes: {x,y,z,links:[{
 MapViewAPI.autoRoute(name, { smart:true, radius:6 })   // builds routes, returns node count and warnings
 MapViewAPI.audit(name)                        // [{severity, code, text, at}]
 MapViewAPI.duplicateBlock(name, newName) / renameBlock(name, newName)
+await MapViewAPI.importPack(file)             // a zip: maps, routes, tilesets and rulesets in one go; returns the check report
+                                              // if files are open and different it changes nothing and returns { ok:false, clashes };
+                                              // call again with importPack(file, 'replace') or importPack(file, 'keep')
+MapViewAPI.exportPack(['MY_TERRAIN'])         // { files, zip, notes, needsFromGame }
 MapViewAPI.exportFiles()                      // edited files as [{name:'MAPS/X.MAP', base64}]
 ```
 Every call returns `{ ok: true, ... }` or `{ ok: false, error }` and never throws. Tile and route edits go on the undo stack and mark the block as changed. Duplicate, rename and generate create or change blocks and are not undoable.
@@ -54,3 +59,9 @@ Measured on 430 original-style blocks (184,500 placed parts): floor slot = floor
 2. Edit with `setTile` / `fillRect`, then `autoRoute` and `audit` again.
 3. Prefer `duplicateBlock` to editing an original, then `exportFiles()` and let the user save.
 4. Do not invent part numbers: call `listParts(name)` first.
+
+
+## 6. Map packs
+**Import pack** reads one or more zips. The rulesets inside (`terrains`, `ufos`, `crafts`, `mapScripts`) decide which tilesets and maps belong together, in the order the game reads them. Files already open and different are listed first: Replace, Keep mine or Cancel. Every map is then opened and checked: missing tilesets, maps listed but absent, maps in no ruleset, size against the ruleset, part numbers past the tileset list, missing routes and route errors.
+**Export pack** saves the chosen terrains with their maps, routes, tilesets and ruleset. If nothing about the terrain list changed, the original ruleset file is kept as it was; otherwise a `map_pack.rul` is written. Original game tilesets are left out unless asked for.
+BLANKS and the battlescape colours are built in. Original game tilesets are remembered in the browser once loaded.
