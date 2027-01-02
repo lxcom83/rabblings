@@ -51,6 +51,11 @@
  #back{position:fixed;left:8px;top:8px;z-index:61;display:none;min-height:34px;font-size:15px;padding:6px 12px;opacity:.85}
  #back.right{left:auto;right:8px;top:auto;bottom:8px}
  @media (max-width:860px){.ways{grid-template-columns:1fr;gap:28px}.wide .row{grid-template-columns:1fr}}
+.how2{display:flex;margin:4px 0 14px;border:1px solid #6b5230;background:#14100c}
+.how2 button{flex:1;min-height:44px;padding:6px 8px;border:0;background:none;color:inherit;font:inherit;cursor:pointer;opacity:.75}
+.how2 button[aria-pressed=true]{background:#5a3b1c;color:#ffe9b8;opacity:1}
+.how2 button:focus-visible{outline:2px solid #e0a63a;outline-offset:-3px}
+#webway[hidden],#appway[hidden],#webfoot[hidden],#appfoot[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -126,6 +131,15 @@
    <h2>Older games, rejuvenated</h2>
    <p>Games you already own, brought up to date. You bring your own copy. None of these is finished yet.</p>
    <p class="prog"><a href="progress.html" title="How far each game has come, check by check"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#3a3026"/><path d="M12 12V1a11 11 0 0 1 10.46 14.4z" fill="#e0a43c"/><circle cx="12" cy="12" r="11" fill="none" stroke="#8a6738" stroke-width="1"/></svg>See what's done</a></p>
+   <div class="how2" role="group" aria-label="Where to play">
+    <button type="button" id="wayweb" aria-pressed="true" title="Play in this browser, nothing to install">Play online</button>
+    <button type="button" id="wayapp" aria-pressed="false" title="Play in a program of its own on your computer, with no internet needed">Desktop app</button>
+   </div>
+   <div id="appway" hidden>
+    <p class="fine">An early test for Windows. All the games in one program; it plays without the internet.</p>
+    <p class="fine">Next screen: download it (about 290 MB), unzip it and start it.</p>
+   </div>
+   <div id="webway">
    <label class="pick-label" for="pick">Choose a game</label>
    <select id="pick" class="pick" aria-label="Bring in files from">
     <option value="xeen">World of Xeen and Swords of Xeen</option>
@@ -189,8 +203,9 @@
     <p class="fine">Next screen: choose a chronicle, then load your game.</p>
    </div>
 
+   </div>
 
-   <div class="foot">
+   <div class="foot" id="webfoot">
     <a class="btn go" id="playXeen" href="xeen/index.html" hidden>Open World of Xeen</a>
     <a class="btn go" id="playUnderworld" href="underworld/index.html" hidden>Open Ultima Underworld</a>
     <a class="btn go" id="playThunder" href="thunder/index.html" hidden>Open Thunderscape</a>
@@ -201,6 +216,7 @@
     <a class="btn go" id="playAces" href="aces/index.html" hidden>Open Aces Over Europe</a>
     <a class="btn go" id="playAotd" href="aotd/index.html" hidden>Open Aces of the Deep</a>
    </div>
+   <div class="foot" id="appfoot" hidden><a class="btn go" href="app-test/">Get the app</a></div>
   </article>
 
   <article class="panel way">
@@ -463,6 +479,9 @@ window.engineMenu={take,open,close,get wads(){return wads;}};
   d.addEventListener('dragleave',()=>d.classList.remove('over'));
   d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('over');take([...e.dataTransfer.files]);});}
 
+ /* the older games: in the browser, or in the desktop app */
+ const way=app=>{$('wayweb').setAttribute('aria-pressed',!app);$('wayapp').setAttribute('aria-pressed',app);$('webway').hidden=$('webfoot').hidden=app;$('appway').hidden=$('appfoot').hidden=!app;};
+ $('wayweb').onclick=()=>way(false);$('wayapp').onclick=()=>way(true);
  const toolgo=()=>{$('toolgo').textContent=$('tool').value==='#controls'?'Open':'Open in a new tab';};$('tool').addEventListener('change',toolgo);toolgo();
  $('toolgo').addEventListener('click',()=>{
   if($('tool').value==='#controls'){RabPad.openSetup();return;}
