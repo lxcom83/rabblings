@@ -12,7 +12,7 @@
     d.style.zoom = ''; d.style.removeProperty('--z');
     var iw = window.innerWidth;
     if (touch && sw > 0 && sw <= 820 && iw > sw * 1.25) { z = iw / sw; d.style.zoom = z; d.style.setProperty('--z', z); }
-    window.__zoom = z; d.classList.toggle('nw', iw / z < 1001);
+    window.__zoom = z; d.classList.toggle('nw', iw / z < (!touch && matchMedia('(pointer:fine)').matches ? 700 : 1001));
   }
   window.__fitPhone = fit; fit(); window.addEventListener('resize', fit);
 })();
@@ -101,6 +101,7 @@ html:not(.nw) .body.lc{grid-template-columns:24px minmax(0,1fr) 390px}
 .row>.grow{flex:1 1 120px}
 h3{margin:12px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);border-bottom:1px solid var(--face2);padding-bottom:3px}
 .note{color:var(--mute);font-size:12px}
+@media not all and (pointer:fine){.mouseonly{display:none}}.qghost{position:fixed;z-index:9999;pointer-events:none;width:64px;height:80px;image-rendering:pixelated;opacity:.85}.q{touch-action:pan-y;user-select:none}.q[data-k]{cursor:grab}.q.on{background:#24405f;border-color:#8ab4e8;box-shadow:inset 0 0 0 1px #8ab4e8}.q.drop{border-color:#ffd24a;box-shadow:inset 0 0 0 2px #ffd24a}.q>div{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media (hover:hover) and (pointer:fine){html:not(.touchy) #tools [data-tool=place]{display:none}}
 .quad{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
 .q{border:1px solid var(--shade);background:#101010;color:#ddd;text-align:center;font:11px var(--mono);padding:4px 2px 3px;cursor:pointer;min-height:112px;display:flex;flex-direction:column;align-items:center;gap:2px}
 .q:hover{border-color:var(--sel)}
@@ -313,10 +314,10 @@ html.nw .xrow{flex-direction:column;min-width:0}html.nw .xright{width:auto;flex-
   <div class="toolbar">
     <div class="g" role="group" aria-label="Level"><button id="lvDn" title="Level down (Page Down)" aria-label="Level down">▼</button><span class="lv" id="lvLbl">Level –</span><button id="lvUp" title="Level up (Page Up)" aria-label="Level up">▲</button></div>
     <div class="g" role="group" aria-label="Tool" id="tools">
-      <button data-tool="select" aria-pressed="true" title="Select tiles. Drag to pan; Shift+drag selects a box.">Select</button>
+      <button data-tool="select" aria-pressed="true" title="Left click selects, right click places the chosen part. Drag left for a box.">Select</button>
       <button data-tool="place" aria-pressed="false" title="Paint the chosen tile part. Drag to paint.">Place</button>
-      <button data-tool="erase" aria-pressed="false" title="Clear the tile's parts. Drag to clear.">Erase</button>
-      <button data-tool="route" aria-pressed="false" title="Tap the map to work on route nodes (see RouteView)">Route</button>
+      <button data-tool="erase" aria-pressed="false" title="Right click clears everything on a tile">Erase</button>
+      <button data-tool="route" aria-pressed="false" title="Left click selects a node and drags it. Right click adds or joins nodes.">Route</button>
     </div>
     <div class="g"><button id="zOut" aria-label="Zoom out">−</button><button id="zFit">Fit</button><button id="zIn" aria-label="Zoom in">+</button></div>
     <div class="g"><button id="mcdB" title="Edit the tile parts (MCD) of this map. It takes the place of TopView/RouteView at the side; close it and they come back.">MCD editor</button><button id="animB" aria-pressed="false" title="Play the tile animations (the frame numbers set in MCD Edit) on the map. Click again to stop.">▶ Animate</button></div>
@@ -329,7 +330,7 @@ html.nw .xrow{flex-direction:column;min-width:0}html.nw .xright{width:auto;flex-
       <div class="tree" id="tree" role="tree" aria-label="Maps"></div><div class="ltools"><button id="blkDup" title="Make a copy of the selected map block under a new name">Duplicate</button><button id="blkRen" title="Rename the selected map block">Rename</button></div></div></aside>
     <section class="stage"><div class="cv" id="cvWrap"><canvas id="cv" aria-label="Map, isometric view"></canvas><div class="hint" id="hint"></div><div id="demoCta"><button class="primary" id="demoGo">Load demo data</button><p>One click opens 13 sample maps with their routes, so you can look around, edit and try every tool. Your own files and cloud folders are never touched.</p></div></div></section>
     <aside class="right">
-      <div id="qbar" aria-label="Quick tile picker"><div class="qrow"><select id="qFilter" aria-label="Part type"><option value="-1">All parts</option><option value="0">Ground</option><option value="1">West walls</option><option value="2">North walls</option><option value="3">Objects</option></select><span id="qInfo" class="note">Pick a part, then tap the map or a box below the Top view.</span></div><div id="qTiles" role="listbox" aria-label="Tile parts (quick)"></div></div>
+      <div id="qbar" aria-label="Quick tile picker"><div class="qrow"><select id="qFilter" aria-label="Part type"><option value="-1">All parts</option><option value="0">Ground</option><option value="1">West walls</option><option value="2">North walls</option><option value="3">Objects</option></select><span id="qInfo" class="note">Pick a part, then put it on the map.</span></div><div id="qTiles" role="listbox" aria-label="Tile parts (quick)"></div></div>
       <div class="tabs" role="tablist" id="tabs">
         <button role="tab" id="tabMaps" data-tab="maps" aria-selected="false">Maps</button>
         <button role="tab" data-tab="files" aria-selected="true">Files</button>
@@ -376,7 +377,7 @@ html.nw .xrow{flex-direction:column;min-width:0}html.nw .xright{width:auto;flex-
         <h3>Selected tile <span class="note" id="selLbl"></span></h3>
         <div class="quad" id="quad"></div>
         <div class="tbtns" id="topBtns"><button id="bCut" title="Cut selected tiles">✂ Cut</button><button id="bCopy" title="Copy selected tiles">⧉ Copy</button><button id="bPaste" title="Paste at the selected tile">Paste</button><button id="bUp" title="Level up" aria-label="Level up">▲</button><button id="bDn" title="Level down" aria-label="Level down">▼</button></div>
-        <div class="note">Click a box to put the chosen tile part there. The ✕ clears that box.</div>
+        <div class="note mouseonly">Left click selects. Right click places. Drag a part to another box to move it.</div>
       </div>
 
       <div class="panel" id="p-tiles">
@@ -389,7 +390,8 @@ html.nw .xrow{flex-direction:column;min-width:0}html.nw .xright{width:auto;flex-
       <div class="panel" id="p-route">
         <h3>Nodes</h3>
         <div class="seg" id="rtools"><button data-rt="select" aria-pressed="true">Select</button><button data-rt="add" aria-pressed="false">Add</button><button data-rt="link" aria-pressed="false">Link</button><button data-rt="del" aria-pressed="false">Delete</button></div>
-        <p class="note">Choose the Route tool on the toolbar, then tap the map.</p>
+        <p class="note">With the Route tool on: left click selects, left drag moves, right click adds a node or joins one.</p>
+        <label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rJoin" checked>Join a new node to the selected one</label>
         <label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="showRoutes" checked>Show routes on the map</label>
         <div id="inspector" style="margin-top:6px"></div>
         <p class="note">Auto-route and spawn mixing are under the Experimental tab.</p>
@@ -1262,7 +1264,7 @@ const SLOT = ['Floor', 'West', 'North', 'Content'];
 const S = {
   maps: new Map(), rmps: new Map(), mcds: new Map(), pcks: new Map(), tabs: new Map(), terr: {}, blockTerr: new Map(), blocks: new Map(),
   pal: null, palSrc: '', setCache: new Map(), cur: null, z: 0, view: { s: 1, ox: 0, oy: 0 }, tool: 'select', tab: 'files', rtool: 'select',
-  sel: null, sel2: null, hover: null, part: -1, tileFilter: -1, tileSet: '', sel_node: -1, linkFrom: -1, clip: null,
+  sel: null, sel2: null, hover: null, part: -1, quad: 3, vis: [true, true, true, true], grid: false, lastPtr: matchMedia('(pointer:fine)').matches ? 'mouse' : 'touch', tileFilter: -1, tileSet: '', sel_node: -1, linkFrom: -1, clip: null,
   showRoutes: true, sev: { ERROR: true, WARN: true, INFO: false }, hl: [], hlRank: -1, canDownload: null, expanded: new Set(), srcs: [],
   hd: new Map(), hdOn: true, hdGen: 0,
 };
@@ -1416,7 +1418,7 @@ function runAudit(b) { if (b.model && b.nodes) { b.audit = C.auditBlock(b.model,
 let auditT; const auditSoon = () => { clearTimeout(auditT); auditT = setTimeout(() => { if (S.cur) { runAudit(S.cur); renderAudit(); renderTree(); } }, 300); };
 const snapAll = (b) => { b.undo.push({ data: new Uint8Array(b.mapObj.data), nodes: C.cloneNodes(b.nodes) }); if (b.undo.length > 40) b.undo.shift(); b.redo = []; b.dirty = true; markDirty(); };
 function undo() { const b = S.cur; if (!b || !b.undo.length) { toast('Nothing to undo.'); return; } b.redo.push({ data: new Uint8Array(b.mapObj.data), nodes: C.cloneNodes(b.nodes) }); const s = b.undo.pop(); b.mapObj.data.set(s.data); b.nodes = s.nodes; remodel(b); runAudit(b); S.sel_node = -1; refreshAll(); }
-function redo() { const b = S.cur; if (!b || !b.redo.length) return; b.undo.push({ data: new Uint8Array(b.mapObj.data), nodes: C.cloneNodes(b.nodes) }); const s = b.redo.pop(); b.mapObj.data.set(s.data); b.nodes = s.nodes; remodel(b); runAudit(b); refreshAll(); }
+function redo() { const b = S.cur; if (!b || !b.redo.length) return; b.undo.push({ data: new Uint8Array(b.mapObj.data), nodes: C.cloneNodes(b.nodes) }); const s = b.redo.pop(); b.mapObj.data.set(s.data); b.nodes = s.nodes; S.sel_node = -1; remodel(b); runAudit(b); refreshAll(); }
 
 /* ================= demo ================= */
 function makeDemo() {
@@ -1432,7 +1434,7 @@ function makeDemo() {
 /* ================= iso rendering ================= */
 const cv = $('#cv'), ctx = cv.getContext('2d'); let W = 0, H = 0, dpr = 1; const PAD = 40;
 const isoXY = (b, x, y, z) => [(x - y) * 16 + (b.mapObj.rows - 1) * 16, (x + y) * 8 + (b.mapObj.levs - 1 - z) * 24 + PAD];
-const isoKeyOf = (b) => b.rev + ':' + S.z + ':' + (S.pal ? 1 : 0) + ':' + S.hdGen + (S.anim ? ':a' + S.tick : '');
+const isoKeyOf = (b) => S.vis.map(Number).join('') + b.rev + ':' + S.z + ':' + (S.pal ? 1 : 0) + ':' + S.hdGen + (S.anim ? ':a' + S.tick : '');
 /* animation: a part cycles through its 8 frames, starting at its start phase; doors stay still */
 function animFrame(m) { const r = m.rec; if (r.sd || r.hd || !r.raw) return r.f[0]; return r.f[(r.raw[38] + S.tick) & 7]; }
 function mapAnimated(b) {
@@ -1454,7 +1456,7 @@ function buildIso(b) {
   const c = b.iso && b.iso.width === w && b.iso.height === h ? b.iso : Object.assign(document.createElement('canvas'), { width: w, height: h }), x2 = c.getContext('2d'); x2.clearRect(0, 0, w, h);
   for (let z = 0; z <= S.z && z < levs; z++) for (let s = 0; s <= cols + rows - 2; s++) for (let x = Math.max(0, s - rows + 1); x <= Math.min(cols - 1, s); x++) {
     const y = s - x, p = (((levs - 1 - z) * rows + y) * cols + x) * 4;
-    for (let k = 0; k < 4; k++) { const v = data[p + k]; if (!v) continue; const m = b.meta[v]; if (!m) continue; const cn = spriteCanvas(m.set, S.anim ? animFrame(m) : m.rec.f[0]) || spriteCanvas(m.set, m.rec.f[0]), [sx, sy] = isoXY(b, x, y, z); if (cn) x2.drawImage(cn, sx, sy - m.rec.yoff); else fallbackDraw(x2, m.rec, k, sx, sy); }
+    for (let k = 0; k < 4; k++) { const v = data[p + k]; if (!v || !S.vis[k]) continue; const m = b.meta[v]; if (!m) continue; const cn = spriteCanvas(m.set, S.anim ? animFrame(m) : m.rec.f[0]) || spriteCanvas(m.set, m.rec.f[0]), [sx, sy] = isoXY(b, x, y, z); if (cn) x2.drawImage(cn, sx, sy - m.rec.yoff); else fallbackDraw(x2, m.rec, k, sx, sy); }
   }
   b.iso = c; b.isoKey = isoKeyOf(b);
 }
@@ -1481,7 +1483,8 @@ function paint() {
   if (!b || !b.mapObj || !b.model) return; const key = isoKeyOf(b); if (!b.iso || b.isoKey !== key) buildIso(b);
   ctx.imageSmoothingEnabled = false; const v = S.view; ctx.drawImage(b.iso, v.ox, v.oy, b.iso.width * v.s, b.iso.height * v.s);
   const r = selRect(); if (r) for (let y = r[1]; y <= r[3]; y++) for (let x = r[0]; x <= r[2]; x++) diamond(b, x, y, S.z, '#ffd24a30', '#ffd24a', 2);
-  if (S.hover && S.tool !== 'select' && S.tool !== 'route') diamond(b, S.hover[0], S.hover[1], S.z, '#ffffff20', '#fff', 1.5);
+  if (S.grid) for (let y = 0; y < b.mapObj.rows; y++) for (let x = 0; x < b.mapObj.cols; x++) diamond(b, x, y, S.z, null, '#ffffff38', 1);
+  if (S.hover && isMouse()) diamond(b, S.hover[0], S.hover[1], S.z, '#ffffff20', '#fff', 1.5);
   if (S.showRoutes && routesVisible()) paintRoutes(b);
 }
 function paintRoutes(b) {
@@ -1513,27 +1516,27 @@ function placeAt(x, y, quiet) {
 function eraseAt(x, y) { const b = S.cur; if (!b) return; const p = mapIx(b, x, y, S.z); if (!b.mapObj.data[p] && !b.mapObj.data[p + 1] && !b.mapObj.data[p + 2] && !b.mapObj.data[p + 3]) return; for (let k = 0; k < 4; k++) b.mapObj.data[p + k] = 0; afterEdit(b); }
 function eachSel(fn) { const r = selRect(); if (!r) return; for (let y = r[1]; y <= r[3]; y++) for (let x = r[0]; x <= r[2]; x++) fn(x, y); }
 function copySel() { const b = S.cur, r = selRect(); if (!b || !r) return; const w = r[2] - r[0] + 1, h = r[3] - r[1] + 1, d = new Uint8Array(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let k = 0; k < 4; k++) d[(y * w + x) * 4 + k] = b.mapObj.data[mapIx(b, r[0] + x, r[1] + y, S.z) + k]; S.clip = { w, h, d }; toast(`Copied ${w}×${h} tiles.`); }
-function pasteSel() { const b = S.cur; if (!b || !S.clip || !S.sel) return; snapAll(b); const c = S.clip; for (let y = 0; y < c.h; y++) for (let x = 0; x < c.w; x++) { const X = S.sel[0] + x, Y = S.sel[1] + y; if (X >= b.mapObj.cols || Y >= b.mapObj.rows) continue; for (let k = 0; k < 4; k++) b.mapObj.data[mapIx(b, X, Y, S.z) + k] = c.d[(y * c.w + x) * 4 + k]; } afterEdit(b); }
+function pasteSel() { const b = S.cur; if (!b || !S.clip || !S.sel) return; snapAll(b); const c = S.clip; for (let y = 0; y < c.h; y++) for (let x = 0; x < c.w; x++) { const X = S.sel[0] + x, Y = S.sel[1] + y; if (X >= b.mapObj.cols || Y >= b.mapObj.rows) continue; for (let k = 0; k < 4; k++) if (S.vis[k]) b.mapObj.data[mapIx(b, X, Y, S.z) + k] = c.d[(y * c.w + x) * 4 + k]; } afterEdit(b); }
 
 /* ================= pointer ================= */
-const ptr = new Map(); let moved = false, sd = 0, ss = 0, mid = null, pan = false, paintSnap = false, boxing = false;
+const ptr = new Map(); let moved = false, sd = 0, ss = 0, mid = null, pan = false, paintSnap = false, boxing = false, dragNode = -1;
 cv.addEventListener('contextmenu', (e) => e.preventDefault());
 cv.addEventListener('pointerdown', (e) => {
-  cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.offsetX, y: e.offsetY, sx: e.offsetX, sy: e.offsetY, btn: e.button }); moved = false; paintSnap = false; boxing = false; pan = e.button === 1 || e.button === 2;
+  cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.offsetX, y: e.offsetY, sx: e.offsetX, sy: e.offsetY, btn: e.button }); moved = false; paintSnap = false; boxing = false; dragNode = -1; pan = e.button === 1 || e.button === 2; if (e.pointerType === 'mouse') { const t = tileAt(e.offsetX, e.offsetY); if (e.button === 0 && t) { if (!routeMode()) { boxing = true; leftTile(t); } else if (S.rtool === 'select' && S.cur && S.cur.model) dragNode = nodeAt(S.cur, t[0], t[1], S.z); } return; }
   if (ptr.size === 2) { const [a, c] = [...ptr.values()]; sd = Math.hypot(a.x - c.x, a.y - c.y); ss = S.view.s; mid = { x: (a.x + c.x) / 2, y: (a.y + c.y) / 2 }; pan = true; }
   if (e.shiftKey && S.tool === 'select' && !routeMode()) { boxing = true; const t = tileAt(e.offsetX, e.offsetY); if (t) { S.sel = t; S.sel2 = t; draw(); } }
   else if (!pan && !routeMode() && (S.tool === 'place' || S.tool === 'erase')) { const t = tileAt(e.offsetX, e.offsetY); if (t) { const b = S.cur; if (b) { if (S.tool === 'place' && S.part < 0) { toast('Choose a tile part on the TileView tab first.'); return; } snapAll(b); paintSnap = true; S.sel = t; S.sel2 = null; S.tool === 'place' ? placeAt(t[0], t[1], true) : eraseAt(t[0], t[1]); selChanged(); } } }
 });
 cv.addEventListener('pointermove', (e) => {
-  const p = ptr.get(e.pointerId); const t = tileAt(e.offsetX, e.offsetY); if (!p) { S.hover = t; updateStatus(t); if (S.tool !== 'select') draw(); return; }
+  const p = ptr.get(e.pointerId); const t = tileAt(e.offsetX, e.offsetY); if (!p) { if (String(S.hover) !== String(t)) { S.hover = t; updateStatus(t); draw(); drawTop(); } return; }
   const dx = e.offsetX - p.x, dy = e.offsetY - p.y; p.x = e.offsetX; p.y = e.offsetY; if (Math.hypot(p.x - p.sx, p.y - p.sy) > 5) moved = true;
   if (ptr.size === 2) { const [a, c] = [...ptr.values()], d = Math.hypot(a.x - c.x, a.y - c.y); zoomAt(mid.x, mid.y, Math.max(.4, Math.min(8, ss * d / (sd || 1))) / S.view.s); return; }
-  if (boxing) { if (t) { S.sel2 = t; draw(); selChanged(true); } return; }
+  if (boxing) { if (t && moved && String(t) !== String(S.sel2 || S.sel)) { S.sel2 = t; S.hover = t; selChanged(true); } return; } if (dragNode >= 0) { S.hover = t; draw(); return; }
   if (paintSnap && t) { S.sel = t; S.tool === 'place' ? placeAt(t[0], t[1], true) : eraseAt(t[0], t[1]); return; }
   if (pan || (S.tool === 'select' || routeMode())) { if (moved) { S.view.ox += dx; S.view.oy += dy; draw(); } }
 });
-const endPtr = (e) => { const p = ptr.get(e.pointerId); ptr.delete(e.pointerId); if (!p) return; if (!moved && ptr.size === 0 && e.type === 'pointerup' && p.btn === 0 && !boxing) { const t = tileAt(p.x, p.y); if (t) onTap(t[0], t[1]); } if (ptr.size === 0) { pan = false; if (paintSnap) { paintSnap = false; } } };
-cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
+const endPtr = (e) => { const p = ptr.get(e.pointerId); ptr.delete(e.pointerId); if (!p) return; if (e.pointerType === 'mouse' && e.type === 'pointerup') { const t = tileAt(p.x, p.y); if (dragNode >= 0 && moved && t) moveNode(dragNode, t); else if (!moved && t && p.btn === 2) { strokeSnap = false; if (routeMode()) rightRoute(t); else rightTile(t, true); strokeSnap = false; } } if (!moved && ptr.size === 0 && e.type === 'pointerup' && p.btn === 0 && !boxing) { const t = tileAt(p.x, p.y); if (t) onTap(t[0], t[1]); } if (ptr.size === 0) { pan = false; if (paintSnap) { paintSnap = false; } } };
+cv.addEventListener('pointerleave', () => { if (!ptr.size && S.hover) { S.hover = null; draw(); drawTop(); } }); cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
 cv.addEventListener('wheel', (e) => { e.preventDefault(); if (e.ctrlKey || e.metaKey || e.altKey) { stepLevel(e.deltaY < 0 ? 1 : -1); return; } zoomAt(e.offsetX, e.offsetY, e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
 function zoomAt(x, y, k) { const v = S.view, ns = Math.max(.4, Math.min(8, v.s * k)), r = ns / v.s; v.ox = x - (x - v.ox) * r; v.oy = y - (y - v.oy) * r; v.s = ns; draw(); }
 function onTap(x, y) {
@@ -1559,20 +1562,17 @@ function drawTop() {
   tv.style.width = w + 'px'; tv.style.height = h + 'px'; tv.width = w * d; tv.height = h * d; tctx.setTransform(d, 0, 0, d, 0, 0); tctx.fillStyle = '#000'; tctx.fillRect(0, 0, w, h);
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
     const p = mapIx(b, x, y, S.z), dd = b.mapObj.data, X = x * tcell, Y = y * tcell;
-    if (dd[p]) { tctx.fillStyle = '#6b5a3a'; tctx.fillRect(X, Y, tcell, tcell); } else if (S.z > 0 && dd[mapIx(b, x, y, S.z - 1)]) { tctx.fillStyle = '#1b1b1b'; tctx.fillRect(X, Y, tcell, tcell); }
-    if (dd[p + 3]) { const m = b.meta[dd[p + 3]], big = m && m.rec.tu === 255; tctx.fillStyle = big ? '#bbb' : '#8a8a8a'; tctx.fillRect(X + tcell * .22, Y + tcell * .22, tcell * .56, tcell * .56); }
+    if (dd[p] && S.vis[0]) { tctx.fillStyle = '#6b5a3a'; tctx.fillRect(X, Y, tcell, tcell); } else if (S.z > 0 && dd[mapIx(b, x, y, S.z - 1)]) { tctx.fillStyle = '#1b1b1b'; tctx.fillRect(X, Y, tcell, tcell); }
+    if (dd[p + 3] && S.vis[3]) { const m = b.meta[dd[p + 3]], big = m && m.rec.tu === 255; tctx.fillStyle = big ? '#bbb' : '#8a8a8a'; tctx.fillRect(X + tcell * .22, Y + tcell * .22, tcell * .56, tcell * .56); }
     const wall = (v, x1, y1, x2, y2) => { if (!v) return; const m = b.meta[v], door = m && (m.rec.sd || m.rec.hd); tctx.strokeStyle = door ? '#ffd24a' : '#f0e8d0'; tctx.lineWidth = Math.max(1.5, tcell * .14); tctx.beginPath(); tctx.moveTo(x1, y1); tctx.lineTo(x2, y2); tctx.stroke(); };
-    wall(dd[p + 1], X, Y, X, Y + tcell); wall(dd[p + 2], X, Y, X + tcell, Y);
+    wall(S.vis[1] && dd[p + 1], X, Y, X, Y + tcell); wall(S.vis[2] && dd[p + 2], X, Y, X + tcell, Y);
   }
   tctx.strokeStyle = '#ffffff14'; tctx.lineWidth = 1; tctx.beginPath(); for (let x = 0; x <= cols; x++) { tctx.moveTo(x * tcell, 0); tctx.lineTo(x * tcell, h); } for (let y = 0; y <= rows; y++) { tctx.moveTo(0, y * tcell); tctx.lineTo(w, y * tcell); } tctx.stroke();
-  if (S.showRoutes) { const m = b.model; b.nodes.forEach((n, i) => { const p = m.gpos(n); if (p[2] !== S.z) return; tctx.fillStyle = RC[Math.min(n.rank, 8)]; tctx.beginPath(); tctx.arc((p[0] + .5) * tcell, (p[1] + .5) * tcell, Math.max(2.5, tcell * .28), 0, 7); tctx.fill(); }); }
+  if (S.showRoutes && b.model && b.nodes) { const m = b.model; b.nodes.forEach((n, i) => { const p = m.gpos(n); if (p[2] !== S.z) return; tctx.fillStyle = RC[Math.min(n.rank, 8)]; tctx.beginPath(); tctx.arc((p[0] + .5) * tcell, (p[1] + .5) * tcell, Math.max(2.5, tcell * .28), 0, 7); tctx.fill(); }); }
   const r = selRect(); if (r) { tctx.strokeStyle = '#ffd24a'; tctx.lineWidth = 2; tctx.strokeRect(r[0] * tcell + 1, r[1] * tcell + 1, (r[2] - r[0] + 1) * tcell - 2, (r[3] - r[1] + 1) * tcell - 2); }
+  if (S.hover && isMouse()) { tctx.strokeStyle = '#fff'; tctx.lineWidth = 1; tctx.strokeRect(S.hover[0] * tcell + 1.5, S.hover[1] * tcell + 1.5, tcell - 3, tcell - 3); }
 }
-let tvDown = false;
 const tvTile = (e) => { const rc = tv.getBoundingClientRect(), x = Math.floor((e.clientX - rc.left) / tcell), y = Math.floor((e.clientY - rc.top) / tcell), b = S.cur; return b && x >= 0 && y >= 0 && x < b.mapObj.cols && y < b.mapObj.rows ? [x, y] : null; };
-tv.addEventListener('pointerdown', (e) => { const t = tvTile(e); if (!t) return; tvDown = true; tv.setPointerCapture(e.pointerId); topAct(t, true); });
-tv.addEventListener('pointermove', (e) => { if (!tvDown) return; const t = tvTile(e); if (t && (!S.sel || t[0] !== S.sel[0] || t[1] !== S.sel[1])) topAct(t, false); });
-tv.addEventListener('pointerup', () => { tvDown = false; });
 function topAct(t, first) {
   const b = S.cur; if (S.tool === 'place' || S.tool === 'erase') { if (S.tool === 'place' && S.part < 0) { toast('Choose a tile part on the TileView tab first.'); return; } if (first) snapAll(b); S.sel = t; S.sel2 = null; S.tool === 'place' ? placeAt(t[0], t[1], true) : eraseAt(t[0], t[1]); selChanged(); }
   else if (routeMode()) routeTap(t[0], t[1]); else { S.sel = t; S.sel2 = null; selChanged(); }
@@ -1580,15 +1580,13 @@ function topAct(t, first) {
 /* quadrant strip */
 function renderQuad() {
   const b = S.cur, q = $('#quad'); if (!b || !b.mapObj || !S.sel) { q.innerHTML = '<p class="note" style="grid-column:1/-1">Click a tile on the map.</p>'; $('#selLbl').textContent = ''; return; }
-  const [x, y] = S.sel, p = mapIx(b, x, y, S.z); $('#selLbl').textContent = `(${x}, ${y}) level ${S.z}`; q.innerHTML = '';
+  const [x, y] = S.sel, p = mapIx(b, x, y, S.z); const sr = selRect(), sn = (sr[2] - sr[0] + 1) * (sr[3] - sr[1] + 1); $('#selLbl').textContent = `(${x}, ${y}) level ${S.z}${sn > 1 ? ` and ${sn - 1} more` : ''}`; q.innerHTML = '';
+  const pic = (v) => { const c = document.createElement('canvas'), m = v > 0 ? b.meta[v] : null; c.width = 32; c.height = 40; if (m) { const sc = spriteCanvas(m.set, m.rec.f[0]); if (sc) c.getContext('2d').drawImage(sc, 0, 0); } return c; }, line = (t, c) => { const l = document.createElement('div'); l.textContent = t; if (c) l.style.color = c; return l; };
   for (let k = 0; k < 4; k++) {
-    const v = b.mapObj.data[p + k], m = v ? b.meta[v] : null, box = document.createElement('div'); box.className = 'q'; box.tabIndex = 0; box.setAttribute('role', 'button'); box.setAttribute('aria-label', SLOT[k] + (v ? ' part ' + v : ' empty') + ', place the chosen part here');
-    const c = document.createElement('canvas'); c.width = 32; c.height = 40; if (m) { const sc = spriteCanvas(m.set, m.rec.f[0]); if (sc) c.getContext('2d').drawImage(sc, 0, 0); }
-    box.append(c); const l = document.createElement('div'); l.textContent = SLOT[k] + ' ' + (v || '–'); box.append(l); const sm = document.createElement('div'); sm.textContent = m ? m.set.name + ':' + m.i : ''; sm.style.color = '#9ab'; box.append(sm);
-    const x2 = document.createElement('button'); x2.className = 'x'; x2.textContent = '✕ clear'; x2.setAttribute('aria-label', 'Clear ' + SLOT[k]); box.append(x2);
-    box.addEventListener('click', (e) => { if (e.target === x2) { snapAll(b); setSlot(b, x, y, S.z, k, 0); afterEdit(b); return; } if (S.part < 0) { toast('Choose a tile part on the TileView tab first.'); return; } snapAll(b); setSlot(b, x, y, S.z, k, S.part); afterEdit(b); });
-    box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target === box) box.click(); }); q.append(box);
+    const v = b.mapObj.data[p + k], m = v ? b.meta[v] : null, box = document.createElement('div'); box.className = 'q'; box.dataset.k = k; box.tabIndex = 0; box.setAttribute('role', 'button'); box.setAttribute('aria-label', SLOT[k] + (v ? ' part ' + v : ' empty') + '. Enter places the chosen part here'); box.title = 'Left click: choose this slot. Right click: place the chosen part. Double click: pick this part up. Drag: move it to another slot.';
+    const x2 = document.createElement('button'); x2.className = 'x'; x2.textContent = '✕ clear'; x2.setAttribute('aria-label', 'Clear ' + SLOT[k]); box.append(pic(v), line(SLOT[k] + ' ' + (v || '–')), line(m ? m.set.name + ':' + m.i : '', '#9ab'), x2); q.append(box);
   }
+  markQuad();
 }
 
 /* ================= TileView ================= */
@@ -1601,20 +1599,20 @@ function renderTiles() {
   host.append(frag); renderPartInfo(); renderQuick();
 }
 function renderPartInfo() {
-  const b = S.cur, box = $('#partInfo'); if (!b || S.part < 1 || !b.meta[S.part]) { box.textContent = 'Tap a tile above, then use the Place tool.'; return; }
+  const b = S.cur, box = $('#partInfo'); if (!b || S.part < 1 || !b.meta[S.part]) { box.textContent = isMouse() ? 'Choose a part, then right click the map to place it.' : 'Choose a part, then tap the map.'; return; }
   const m = b.meta[S.part], r = m.rec; box.innerHTML = `<dl class="kv"><dt>Part</dt><dd>${S.part} (${esc(m.set.name)} #${m.i})</dd><dt>Goes in</dt><dd>${SLOT[Math.min(3, r.type)]}</dd><dt>TU to walk</dt><dd>${r.tu}${r.tu === 255 ? ' (blocks)' : ''}</dd><dt>Armour / HE block</dt><dd>${r.armor} / ${r.he}</dd><dt>Stand offset</dt><dd>${r.tl}</dd><dt>Sprite offset</dt><dd>${r.yoff}</dd><dt>Flags</dt><dd>${[r.sd && 'sliding door', r.hd && 'hinged door', r.gl && 'grav lift', r.nf && 'no floor', r.bw && 'big wall ' + r.bw].filter(Boolean).join(', ') || '–'}</dd><dt>Dies into</dt><dd>${r.die || '–'}</dd></dl><div class="row"><button id="editPart">Edit this part…</button></div>`;
 }
 function renderQuick() {
   const q = $('#qTiles'), src = $$('#tiles .tl'); q.innerHTML = ''; $('#qFilter').value = String(S.tileFilter);
   for (const t of src) { const c = t.cloneNode(true), a = t.querySelector('canvas'), d = c.querySelector('canvas'); if (a && d) { d.getContext('2d').drawImage(a, 0, 0); } q.append(c); }
-  const b = S.cur, m = b && b.meta && b.meta[S.part]; $('#qInfo').textContent = m ? `Part ${S.part}: ${SLOT[Math.min(3, m.rec.type)]} (${m.set.name} #${m.i})` : 'Pick a part, then tap the map or a box below the Top view.';
+  const b = S.cur, m = b && b.meta && b.meta[S.part]; $('#qInfo').textContent = m ? `Part ${S.part}: ${SLOT[Math.min(3, m.rec.type)]} (${m.set.name} #${m.i})` : isMouse() ? 'Pick a part, then right click the map.' : 'Pick a part, then tap the map or a box below the Top view.';
 }
 $('#qFilter').addEventListener('change', (e) => { S.tileFilter = +e.target.value; renderTiles(); });
-$('#qTiles').addEventListener('click', (e) => { const t = e.target.closest('.tl'); if (!t) return; S.part = +t.dataset.v; $$('#tiles .tl').forEach((x) => x.setAttribute('aria-pressed', +x.dataset.v === S.part)); $$('#qTiles .tl').forEach((x) => x.setAttribute('aria-pressed', x === t)); renderPartInfo(); renderQuick(); if (S.tool === 'select' && !S.keepSelect) setTool('place'); });
+$('#qTiles').addEventListener('click', (e) => { const t = e.target.closest('.tl'); if (!t) return; choosePart(+t.dataset.v); });
 $('#partInfo').addEventListener('click', (e) => { if (e.target.id === 'editPart') openMcd(S.part); });
 $('#tileSeg').addEventListener('click', (e) => { const f = e.target.closest('[data-f]'); if (f) { S.tileFilter = +f.dataset.f; renderTiles(); } });
 $('#tileSet').addEventListener('change', (e) => { S.tileSet = e.target.value; renderTiles(); });
-$('#tiles').addEventListener('click', (e) => { const t = e.target.closest('.tl'); if (!t) return; S.part = +t.dataset.v; $$('#tiles .tl').forEach((x) => x.setAttribute('aria-pressed', x === t)); renderPartInfo(); if (S.tool === 'select') setTool('place'); });
+$('#tiles').addEventListener('click', (e) => { const t = e.target.closest('.tl'); if (!t) return; choosePart(+t.dataset.v); });
 
 /* ================= tree ================= */
 function treeData() {
@@ -1695,7 +1693,7 @@ function genBlock() {
 $('#genB').onclick = genBlock; $('#genAgainB').onclick = () => { $('#genSeed').value = (+$('#genSeed').value || 1) + 1; $('#genName').value = ''; genBlock(); };
 $('#genDens').addEventListener('input', () => { $('#genDensO').textContent = $('#genDens').value + '%'; });
 function openBlock(k) {
-  const b = S.blocks.get(k); if (!b) return; S.cur = b; S.sel = null; S.sel2 = null; S.sel_node = -1; S.linkFrom = -1; S.hl = []; b.terr = b.terr || '';
+  const b = S.blocks.get(k); if (!b) return; S.cur = b; S.hover = null; S.sel = null; S.sel2 = null; S.sel_node = -1; S.linkFrom = -1; S.hl = []; b.terr = b.terr || '';
   let ok = false; try { ok = ensureModel(b); } catch (e) { b.model = null; b.mapObj = null; b.err = 'This map file is damaged.'; } if (ok && !b.demo && b.mcdRev !== S.mcdRev) refreshParts(b); if (!ok) toast(b.err || 'Could not build this map.');
   if (ok) { S.z = Math.min(S.z, b.mapObj.levs - 1); if (b.nodes.length) { const p = b.model.gpos(b.nodes[0]); S.z = Math.max(0, Math.min(b.mapObj.levs - 1, p[2])); } else S.z = 0; S.part = -1; }
   refreshAll(); if (ok) fit(); if (!isWide()) showTab('top');
@@ -1709,6 +1707,135 @@ const isWide = () => !document.documentElement.classList.contains('nw');
 const routeMode = () => S.tool === 'route' || (!isWide() && S.tab === 'route');
 const routesVisible = () => isWide() ? (S.tool === 'route' || isOpen('route') || isOpen('audit') || isOpen('spawn')) : ['route', 'audit', 'spawn'].includes(S.tab) || S.tool === 'route';
 function showTab(n) { if (isWide() && n !== 'maps') { openWin(n); return; } S.tab = n; $$('#tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === n)); $$('.panel').forEach((p) => p.classList.toggle('on', p.id === 'p-' + n)); if (n === 'top') drawTop(); if (n === 'tiles') renderTiles(); if (n === 'audit') renderAudit(); if (n === 'spawn') renderSpawnTable(); if (n === 'route') renderInspector(); if (n === 'cloud') renderLocs(); if (n === 'top') renderQuad(); draw(); }
+/* ================= mouse and keys, as in MapView II =================
+   Left selects (drag = box). Right places the chosen part in the chosen slot; right twice clears that slot. Left twice picks a part up.
+   Touch screens have no right button, so there a tap still acts with the chosen tool. */
+const isMouse = () => S.lastPtr === 'mouse';
+document.addEventListener('pointerdown', (e) => { S.lastPtr = e.pointerType || 'mouse'; S.inEd = e.target.closest && e.target.closest('.xw'); }, true);
+if (navigator.maxTouchPoints > 0) document.documentElement.classList.add('touchy');
+const inEditor = () => !!(S.inEd && S.inEd.isConnected && S.inEd.getClientRects().length); // MCD or PCK editor was clicked last
+const needPart = () => { if (S.part >= 0) return false; toast('Choose a tile part in TileView first.'); return true; };
+function choosePart(v, keepSlot) {
+  const b = S.cur; S.part = v; if (b && b.meta && v > 0 && !keepSlot) S.quad = slotOfPart(b, v);
+  $$('#tiles .tl, #qTiles .tl').forEach((x) => x.setAttribute('aria-pressed', +x.dataset.v === v)); renderPartInfo(); renderQuick(); renderQuad();
+  if (!isMouse()) { if (S.tool === 'select') setTool('place'); } else { if (S.tool === 'place' || S.tool === 'erase') setTool('select'); const a = document.activeElement; if (a && a.closest && a.closest('.tl')) a.blur(); }
+}
+/* Writes only what changes, so one undo step is one real edit. fn(x, y, slot, old) gives the new part, or undefined to leave it. */
+function editTiles(list, fn, noSnap) {
+  const b = S.cur; if (!b || !b.mapObj) return 0; const ch = [];
+  for (const [x, y] of list) for (let k = 0; k < 4; k++) { if (!S.vis[k]) continue; const i = mapIx(b, x, y, S.z) + k, o = b.mapObj.data[i], v = fn(x, y, k, o); if (v !== undefined && v !== o) ch.push([i, v]); }
+  if (ch.length) { if (!noSnap) snapAll(b); for (const [i, v] of ch) b.mapObj.data[i] = v; afterEdit(b); } return ch.length;
+}
+const selTiles = () => { const l = []; eachSel((x, y) => l.push([x, y])); return l; };
+const hiddenSlot = () => { if (S.vis[S.quad]) return false; toast(`${SLOT[S.quad]} is hidden. Turn it back on in Options first.`); return true; };
+const placeSel = () => { if (!S.cur || !S.sel || needPart() || hiddenSlot()) return 0; return editTiles(selTiles(), (x, y, k) => k === S.quad ? S.part : undefined); };
+const clearSlot = (q, noSnap) => editTiles(selTiles(), (x, y, k) => k === q ? 0 : undefined, noSnap);
+function pickPart(q) {
+  const b = S.cur; if (!b || !b.mapObj || !S.sel) return; const p = mapIx(b, S.sel[0], S.sel[1], S.z), d = b.mapObj.data;
+  if (q === undefined) { q = S.quad; if (!d[p + q]) q = [3, 2, 1, 0].find((k) => d[p + k]); } if (q === undefined || !d[p + q]) { toast('Nothing there to pick up.'); return; }
+  S.quad = q; choosePart(d[p + q], true); const t = $(`#tiles .tl[data-v="${S.part}"]`); if (t) t.scrollIntoView({ block: 'nearest' }); toast(`Picked up part ${S.part}. Right click to place it.`);
+}
+function setQuad(q) { S.quad = q; markQuad(); }
+function markQuad() { $$('#quad .q[data-k]').forEach((x) => x.classList.toggle('on', +x.dataset.k === S.quad)); }
+/* one right click: place. A second on the same tile straight after: clear that slot (one undo step for the pair) */
+let lastR = null, strokeSnap = false;
+function rightTile(t, first) {
+  const b = S.cur; if (!b || !b.mapObj) return; S.sel = t; S.sel2 = null; const k = t.join() + ',' + S.z, now = performance.now();
+  if (S.tool === 'erase') { if (editTiles([t], () => 0, strokeSnap)) strokeSnap = true; }
+  else if (first && lastR && lastR.k === k && now - lastR.t < 350) { const snapped = lastR.ch > 0; editTiles([t], (x, y, q) => q === S.quad ? 0 : undefined, snapped); lastR = null; }
+  else if (!needPart() && !hiddenSlot()) { const ch = editTiles([t], (x, y, q) => q === S.quad ? S.part : undefined, strokeSnap); if (ch) strokeSnap = true; if (first) lastR = { k, t: now, ch }; }
+  selChanged();
+}
+/* routes: right click adds a node, or joins the chosen node to the one you click. Left drag moves a node. */
+function relink(b, i) { const m = b.model, n = b.nodes[i]; const d = (a, c) => { const ga = m.gid(a), gc = m.gid(c), w = ga >= 0 && gc >= 0 ? m.bfs([ga], 60)[gc] : -1; return Math.min(255, Math.max(1, w >= 0 ? w : Math.max(Math.abs(a.x - c.x), Math.abs(a.y - c.y)))); };
+  b.nodes.forEach((o, j) => o.links.forEach((l) => { if (l[0] < 250 && b.nodes[l[0]] && (j === i || l[0] === i)) l[1] = d(o, b.nodes[l[0]]); })); }
+function rightRoute(t) {
+  const b = S.cur, m = b && b.model; if (!m) return; const [x, y] = t, ni = nodeAt(b, x, y, S.z), from = b.nodes[S.sel_node] ? S.sel_node : -1, join = $('#rJoin').checked; S.sel = t; S.sel2 = null;
+  const linked = (a, c) => b.nodes[a].links.some((l) => l[0] === c) || b.nodes[c].links.some((l) => l[0] === a), tie = (a, c) => { if (a < 0 || !b.nodes[a] || a === c || linked(a, c)) return; if (toggleLink(b, a, c) === 'full') toast('A node holds at most 5 links.'); };
+  if (ni >= 0) { if (from >= 0 && from !== ni && !linked(from, ni)) { const room = (i) => b.nodes[i].links.some((l) => l[0] === 255); if (room(from) && room(ni)) { snapAll(b); tie(from, ni); } else toast('A node holds at most 5 links.'); } S.sel_node = ni; }
+  else if (!m.standable(x, y, S.z)) toast('Nobody can stand there.'); else if (b.nodes.length >= 250) toast('At most 250 nodes.');
+  else { snapAll(b); const n = C.newNode(x, y, m.levs - 1 - S.z); n.patrol = 1; if (!m.fitsLarge(x, y, S.z)) n.unit = 2; b.nodes.push(n); S.sel_node = b.nodes.length - 1; if (join) tie(from, S.sel_node); }
+  auditSoon(); renderInspector(); selChanged();
+}
+function moveNode(i, t) {
+  const b = S.cur, m = b.model; if (!b.nodes[i] || nodeAt(b, t[0], t[1], S.z) === i) return; if (nodeAt(b, t[0], t[1], S.z) >= 0) { toast('There is already a node there.'); return; } if (!m.standable(t[0], t[1], S.z)) { toast('Nobody can stand there.'); return; }
+  snapAll(b); const n = b.nodes[i]; n.x = t[0]; n.y = t[1]; n.z = m.levs - 1 - S.z; if (!m.fitsLarge(t[0], t[1], S.z) && n.unit === 0) n.unit = 2; relink(b, i); S.sel_node = i; S.sel = t; S.sel2 = null; auditSoon(); renderInspector(); selChanged();
+}
+function delNode() { const b = S.cur; if (!b || S.sel_node < 0 || !b.nodes[S.sel_node]) { toast('Select a node first.'); return; } snapAll(b); removeNode(b.nodes, S.sel_node); S.sel_node = -1; auditSoon(); renderInspector(); selChanged(); }
+const dblHit = (() => { let l = null; return (k) => { const n = performance.now(), hit = l && l.k === k && n - l.t < 350; l = hit ? null : { k, t: n }; return hit; }; })();
+function leftTile(t) { const b = S.cur; if (!b || !b.mapObj) return; S.sel = t; S.sel2 = null; selChanged(); if (dblHit('t' + t + ',' + S.z + b.key)) pickPart(); }
+
+/* TopView */
+let tvMode = '', tvNode = -1, tvAt = '';
+tv.addEventListener('contextmenu', (e) => e.preventDefault());
+tv.addEventListener('pointerdown', (e) => {
+  const t = tvTile(e); if (!t || tvMode) return; tv.setPointerCapture(e.pointerId); tvAt = t.join(); strokeSnap = false;
+  if (e.pointerType === 'touch' || e.pointerType === 'pen') { tvMode = 'touch'; topAct(t, true); return; }
+  if (e.button === 2) { if (routeMode()) { tvMode = 'x'; rightRoute(t); } else { tvMode = 'paint'; rightTile(t, true); } }
+  else if (e.button === 0) { if (routeMode()) { routeTap(t[0], t[1]); tvNode = S.rtool === 'select' ? S.sel_node : -1; tvMode = tvNode >= 0 ? 'node' : 'x'; } else { tvMode = 'box'; leftTile(t); } }
+});
+tv.addEventListener('pointermove', (e) => {
+  const t = tvTile(e); if (!tvMode) { if (String(S.hover) !== String(t)) { S.hover = t; updateStatus(t); draw(); drawTop(); } return; }
+  if (!t || t.join() === tvAt) return; tvAt = t.join(); S.hover = t;
+  if (tvMode === 'box') { S.sel2 = t; selChanged(); } else if (tvMode === 'paint') rightTile(t, false); else if (tvMode === 'touch') topAct(t, false); else if (tvMode === 'node') { drawTop(); draw(); }
+});
+const tvEnd = (e) => { const t = tvTile(e); if (tvMode === 'node' && t && e.type === 'pointerup') moveNode(tvNode, t); tvMode = ''; tvNode = -1; strokeSnap = false; };
+tv.addEventListener('pointerup', tvEnd); tv.addEventListener('pointercancel', tvEnd);
+tv.addEventListener('pointerleave', () => { if (!tvMode && S.hover) { S.hover = null; draw(); drawTop(); } });
+tv.addEventListener('wheel', (e) => { if (e.ctrlKey) return; e.preventDefault(); stepLevel(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+
+/* the slot boxes: left selects, right places, left twice picks up, right twice clears, drag to another box moves the part */
+const quadEl = $('#quad'); let qd = null, qSnap = false;
+const qBox = (e) => { const el = document.elementFromPoint(e.clientX, e.clientY), q = el && el.closest('#quad .q[data-k]'); return q ? +q.dataset.k : -1; };
+quadEl.addEventListener('contextmenu', (e) => e.preventDefault());
+quadEl.addEventListener('pointerdown', (e) => {
+  const box = e.target.closest('.q[data-k]'); if (!box || !S.sel || e.target.closest('.x')) return; const k = +box.dataset.k, touch = e.pointerType !== 'mouse';
+  if (e.button === 2) { setQuad(k); const hit = dblHit('r' + k + S.sel); if (hit) clearSlot(k, qSnap); else qSnap = placeSel() > 0; return; } if (e.button) return;
+  const b = S.cur, v = b.mapObj.data[mapIx(b, S.sel[0], S.sel[1], S.z) + k]; qd = { k, v, x: e.clientX, y: e.clientY, on: false, touch, copy: e.ctrlKey, src: box.querySelector('canvas') };
+});
+addEventListener('pointermove', (e) => {
+  if (!qd) return; if (!qd.on) { if (qd.touch || !qd.v || Math.hypot(e.clientX - qd.x, e.clientY - qd.y) < 6) return; qd.on = true; const g = qd.g = document.createElement('canvas'); g.width = 32; g.height = 40; g.getContext('2d').drawImage(qd.src, 0, 0); g.className = 'qghost'; document.body.append(g); }
+  qd.g.style.left = e.clientX - 32 + 'px'; qd.g.style.top = e.clientY - 50 + 'px'; const o = qBox(e); $$('#quad .q[data-k]').forEach((x) => x.classList.toggle('drop', +x.dataset.k === o && o !== qd.k));
+});
+const qEnd = (e) => {
+  const q = qd; qd = null; if (!q) return; if (q.g) q.g.remove(); $$('#quad .q').forEach((x) => x.classList.remove('drop')); if (e.type !== 'pointerup') return; const o = qBox(e);
+  if (q.on) { if (o >= 0 && o !== q.k) { movePart(q.k, o, q.copy || e.ctrlKey); } return; }
+  if (o !== q.k) return; setQuad(q.k); if (q.touch) { placeSel(); return; } if (dblHit('q' + q.k + S.sel)) pickPart(q.k);
+};
+addEventListener('pointerup', qEnd); addEventListener('pointercancel', qEnd);
+function movePart(a, c, copy) { if (!S.vis[a] || !S.vis[c]) { toast('One of those is hidden. Turn it back on in Options first.'); return; } const d = S.cur.mapObj.data, at = (x, y, k) => d[mapIx(S.cur, x, y, S.z) + k]; S.quad = c; editTiles(selTiles(), (x, y, k) => !at(x, y, a) ? undefined : k === c ? at(x, y, a) : k === a && !copy ? at(x, y, c) : undefined); renderQuad(); }
+quadEl.addEventListener('click', (e) => { const x = e.target.closest('.x'); if (x) clearSlot(+x.closest('.q').dataset.k); });
+quadEl.addEventListener('keydown', (e) => { const q = e.target.closest('.q[data-k]'); if (!q || e.target !== q || e.key !== 'Enter') return; e.preventDefault(); e.stopPropagation(); setQuad(+q.dataset.k); placeSel(); });
+
+/* show or hide a slot. Hidden slots are also safe from cut, paste and clear. */
+function setVis(k, on) { S.vis[k] = on; buildMenus(); draw(); drawTop(); }
+function cutSel() { if (!S.sel) return; copySel(); clearSel(); }
+function selectAll() { const b = S.cur; if (!b || !b.mapObj) return; S.sel = [0, 0]; S.sel2 = [b.mapObj.cols - 1, b.mapObj.rows - 1]; selChanged(); }
+async function swapParts() {
+  const b = S.cur; if (!b || !S.sel || !b.mapObj) { toast('Select a tile first.'); return; } const o = b.mapObj.data[mapIx(b, S.sel[0], S.sel[1], S.z) + S.quad]; if (!o || S.part < 1 || o === S.part) { toast('Select the part to replace, then choose a different part in TileView.'); return; }
+  if (hiddenSlot()) return; let n = 0; b.mapObj.data.forEach((v, i) => { if (v === o && S.vis[i % 4]) n++; }); const nm = (v) => b.meta[v] ? `${v} (${esc(b.meta[v].set.name)} #${b.meta[v].i})` : `${v} (not in this terrain)`;
+  if (await choose('Replace on this map', `<p>Change all ${n} of part ${nm(o)} to part ${nm(S.part)}?</p>`, [['go', 'Replace'], ['', 'Cancel']]) !== 'go') return;
+  snapAll(b); const d = b.mapObj.data; for (let i = 0; i < d.length; i++) if (d[i] === o && S.vis[i % 4]) d[i] = S.part; afterEdit(b); toast(`${n} replaced. Ctrl+Z undoes it.`);
+}
+function shot() { const b = S.cur; if (!b || !b.iso || !b.mapObj || !b.mapObj.cols || !b.mapObj.rows) { toast('Open a map first.'); return; } b.iso.toBlob((f) => f.arrayBuffer().then((a) => saveFile(`${b.name}_level${S.z}.png`, new Uint8Array(a)))); }
+
+/* keys */
+const PAD_KEYS = { Numpad8: [0, -1], Numpad2: [0, 1], Numpad4: [-1, 0], Numpad6: [1, 0], Numpad7: [-1, -1], Numpad9: [1, -1], Numpad1: [-1, 1], Numpad3: [1, 1], ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+function editKey(e) {
+  const k = e.key, l = k.toLowerCase(), ctrl = e.ctrlKey || e.metaKey, T = e.target, b = S.cur; if (!b || !b.mapObj || e.altKey || inEditor() || $('#modal').classList.contains('on') || (T.closest && T.closest('.xw, #tree, .tabs, input, select, textarea'))) return false;
+  const mv = PAD_KEYS[e.code];
+  if (ctrl) { if (l === 'x' && S.sel && !routeMode()) cutSel(); else if (l === 'a') selectAll(); else return false; }
+  else if (mv && S.sel) { const s = e.shiftKey ? (S.sel2 || S.sel) : S.sel, t = [Math.max(0, Math.min(b.mapObj.cols - 1, s[0] + mv[0])), Math.max(0, Math.min(b.mapObj.rows - 1, s[1] + mv[1]))]; if (e.shiftKey) S.sel2 = t; else { S.sel = t; S.sel2 = null; } selChanged(); }
+  else if (e.code === 'NumpadSubtract') stepLevel(1); else if (e.code === 'NumpadAdd') stepLevel(-1);
+  else if (e.shiftKey && /^Digit[1-4]$/.test(e.code)) setVis(+e.code[5] - 1, !S.vis[+e.code[5] - 1]);
+  else if (!e.shiftKey && /^Digit[1-4]$/.test(e.code)) setQuad(+e.code[5] - 1);
+  else if (k === 'F2') setAnim(!S.anim); else if (k === 'F4') { S.grid = !S.grid; draw(); }
+  else if (k === 'Delete' || k === 'Backspace') { if (routeMode()) delNode(); else if (e.shiftKey) clearSlot(S.quad); else clearSel(); }
+  else if (k === 'Enter') { if (!S.sel || (T.closest && T.closest('button, a'))) return false; routeMode() ? rightRoute(S.sel) : placeSel(); }
+  else if (l === 'f' && !routeMode()) placeSel(); else if (l === 't') pickPart(); else if (l === 'q') { if (S.part > 0) setQuad(slotOfPart(b, S.part)); } else return false;
+  e.preventDefault(); return true;
+}
+
 $('#tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab); });
 function setTool(t) { S.tool = t; if (t === 'route' && isWide()) openWin('route'); $$('#tools button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tool === t)); draw(); }
 $$('#tools button').forEach((b) => b.addEventListener('click', () => setTool(b.dataset.tool)));
@@ -1716,10 +1843,10 @@ $('#lvUp').onclick = () => stepLevel(1); $('#lvDn').onclick = () => stepLevel(-1
 $('#undoB').onclick = undo; $('#saveB').onclick = () => saveMap(S.cur);
 const MENUS = [
   ['File', [['Import pack…', () => $('#packIn').click()], ['Export pack…', () => exportPack()], '-', ['Add files / zip / apk…', () => $('#fileIn').click(), 'Ctrl+O'], ['Add folder…', () => $('#dirIn').click()], ['My cloud files…', () => toggleWin('cloud')], '-', ['Load demo data', startDemo], '-', ['Save Map', () => saveMap(S.cur), 'Ctrl+S'], ['Save Routes', () => saveRoutes(S.cur)], ['Save All edited (zip)', saveAll], '-', ['Reload map', () => { const b = S.cur; if (b && !b.demo) { ensureModel(b, true); refreshAll(); fit(); toast('Reloaded.'); } }]]],
-  ['Edit', [['Undo', undo, 'Ctrl+Z'], ['Redo', redo, 'Ctrl+Y'], '-', ['Copy tiles', copySel, 'Ctrl+C'], ['Paste tiles', pasteSel, 'Ctrl+V'], ['Clear selected tiles', clearSel, 'Del'], '-', ['Fill selection with chosen part', fillSel]]],
-  ['Tools', [['MCD editor…', () => openMcd()], ['Tileset builder…', () => openTsb()]]],
+  ['Edit', [['Undo', undo, 'Ctrl+Z'], ['Redo', redo, 'Ctrl+Y'], '-', ['Cut tiles', () => cutSel(), 'Ctrl+X'], ['Copy tiles', copySel, 'Ctrl+C'], ['Paste tiles', pasteSel, 'Ctrl+V'], ['Clear selected tiles', clearSel, 'Del'], '-', ['Select all', () => selectAll(), 'Ctrl+A'], ['Fill selection with chosen part', fillSel, 'F'], ['Replace this part on the whole map…', () => swapParts()]]],
+  ['Tools', [['MCD editor…', () => openMcd()], ['Tileset builder…', () => openTsb()], '-', ['Save picture of the map (PNG)', () => shot()]]],
   ['Viewers', [['TopView', () => toggleWin('top'), '', () => isOpen('top')], ['TileView', () => toggleWin('tiles'), '', () => isOpen('tiles')], ['RouteView', () => toggleWin('route'), '', () => isOpen('route')], '-', ['Files', () => toggleWin('files'), '', () => isOpen('files')], ['Audit', () => toggleWin('audit'), '', () => isOpen('audit')], ['Experimental', () => toggleWin('spawn'), '', () => isOpen('spawn')], '-', ['Arrange windows', () => isWide() && arrange()]]],
-  ['Options', [['Show routes on the map', () => { S.showRoutes = !S.showRoutes; $('#showRoutes').checked = S.showRoutes; draw(); drawTop(); }, '', () => S.showRoutes], ['Fit map to window', fit], '-', ['UFO colours', () => setPal('ufo'), '', () => !S.pal && S.palMode === 'ufo'], ['TFTD colours', () => setPal('tftd'), '', () => !S.pal && S.palMode === 'tftd']]],
+  ['Options', [['Show routes on the map', () => { S.showRoutes = !S.showRoutes; $('#showRoutes').checked = S.showRoutes; draw(); drawTop(); }, '', () => S.showRoutes], ['Show floors', () => setVis(0, !S.vis[0]), 'Shift+1', () => S.vis[0]], ['Show west walls', () => setVis(1, !S.vis[1]), 'Shift+2', () => S.vis[1]], ['Show north walls', () => setVis(2, !S.vis[2]), 'Shift+3', () => S.vis[2]], ['Show content', () => setVis(3, !S.vis[3]), 'Shift+4', () => S.vis[3]], ['Show grid', () => { S.grid = !S.grid; draw(); }, 'F4', () => S.grid], ['Fit map to window', fit], '-', ['UFO colours', () => setPal('ufo'), '', () => !S.pal && S.palMode === 'ufo'], ['TFTD colours', () => setPal('tftd'), '', () => !S.pal && S.palMode === 'tftd']]],
   ['Help', [['Shortcuts', showHelp], ['About', showAbout]]],
 ];
 function buildMenus() {
@@ -1733,16 +1860,16 @@ function buildMenus() {
 }
 document.addEventListener('click', () => $$('.m').forEach((x) => x.classList.remove('open')));
 function toggleWin(k) { if (!isWide()) { showTab(k); return; } isOpen(k) ? closeWin(k) : openWin(k); }
-function clearSel() { const b = S.cur; if (!b || !S.sel) return; snapAll(b); eachSel((x, y) => { const p = mapIx(b, x, y, S.z); for (let k = 0; k < 4; k++) b.mapObj.data[p + k] = 0; }); afterEdit(b); }
-function fillSel() { const b = S.cur; if (!b || !S.sel) return; if (S.part < 1) { toast('Choose a tile part on the TileView tab first.'); return; } snapAll(b); const slot = slotOfPart(b, S.part); eachSel((x, y) => setSlot(b, x, y, S.z, slot, S.part)); afterEdit(b); }
+function clearSel() { const b = S.cur; if (!b || !S.sel) return; snapAll(b); eachSel((x, y) => { const p = mapIx(b, x, y, S.z); for (let k = 0; k < 4; k++) if (S.vis[k]) b.mapObj.data[p + k] = 0; }); afterEdit(b); }
+function fillSel() { placeSel(); }
 function modal(title, html) { $('#mTitle').textContent = title; $('#mBody').innerHTML = html; $('#modal').classList.add('on'); $('#mOk').focus(); }
 $('#mOk').onclick = () => $('#modal').classList.remove('on'); $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') $('#modal').classList.remove('on'); });
-function showHelp() { modal('Shortcuts', '<table><tbody>' + [['Click', 'select a tile'], ['Drag', 'pan the map (Select tool)'], ['Shift + drag', 'select a box of tiles'], ['Wheel / pinch', 'zoom'], ['Ctrl + wheel, PgUp / PgDn', 'change level'], ['Arrow keys', 'move the selection'], ['Place tool + drag', 'paint the chosen part'], ['Erase tool + drag', 'clear tiles'], ['Ctrl+Z / Ctrl+Y', 'undo / redo'], ['Ctrl+C / Ctrl+V', 'copy / paste the selected tiles'], ['Delete', 'clear selected tiles'], ['Ctrl+S', 'save the map'], ['Right-drag', 'pan with any tool']].map((r) => `<tr><td><kbd>${r[0]}</kbd></td><td style="text-align:left;font-family:inherit">${r[1]}</td></tr>`).join('') + '</tbody></table>'); }
+function showHelp() { modal('Shortcuts', '<table><tbody>' + [['Left click', 'select a tile (in RouteView mode, a node)'], ['Left drag', 'select a box of tiles'], ['Right click', 'place the chosen part in the chosen slot'], ['Right click twice', 'clear that slot'], ['Left click twice', 'pick up the part on that tile'], ['Right drag', 'TopView: paint. Map: move the view'], ['Drag a slot box', 'move a part to another slot (Ctrl copies it)'], ['Wheel', 'map: zoom. TopView: change level'], ['Ctrl + wheel, PgUp / PgDn', 'change level'], ['1 2 3 4', 'choose Floor, West, North or Content'], ['Shift + 1 2 3 4', 'show or hide that slot'], ['Q', 'aim the chosen part at its usual slot'], ['T', 'pick up the part'], ['F or Enter', 'place in every selected tile'], ['Delete', 'clear the selected tiles'], ['Shift + Delete', 'clear only the chosen slot'], ['Arrow keys', 'move the selection (Shift stretches it)'], ['Ctrl+X / C / V', 'cut, copy, paste'], ['Ctrl+Z / Ctrl+Y', 'undo / redo'], ['Ctrl+A', 'select all'], ['Ctrl+S', 'save the map'], ['F2 / F4', 'animation / grid'], ['Routes: right click', 'add a node, or join the chosen node to one'], ['Routes: left drag', 'move a node']].map((r) => `<tr><td><kbd>${r[0]}</kbd></td><td style="text-align:left;font-family:inherit">${r[1]}</td></tr>`).join('') + '</tbody></table>'); }
 function showAbout() { modal('About', '<p><b>MapView Web</b> is a browser version of the MapView II workflow for OpenXcom maps, with the route and spawn tools of Route Lab built in.</p><p class="note">Your game files are read in this browser and never uploaded. MapView II is by Ben Ratzlaff and kevL, MCDEdit by Volutar; this is a new program that follows the same layout.</p>'); }
 document.addEventListener('keydown', (e) => {
-  if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && !(e.ctrlKey || e.metaKey)) return; const k = e.key, ctrl = e.ctrlKey || e.metaKey;
-  if (ctrl && k.toLowerCase() === 'z') { e.preventDefault(); undo(); } else if (ctrl && k.toLowerCase() === 'y') { e.preventDefault(); redo(); } else if (ctrl && k.toLowerCase() === 's') { e.preventDefault(); saveMap(S.cur); } else if (ctrl && k.toLowerCase() === 'c' && S.sel && !/INPUT/.test(e.target.tagName)) { copySel(); } else if (ctrl && k.toLowerCase() === 'v' && S.clip) { pasteSel(); } else if (ctrl && k.toLowerCase() === 'o') { e.preventDefault(); $('#fileIn').click(); }
-  else if (k === 'PageUp') { e.preventDefault(); stepLevel(1); } else if (k === 'PageDown') { e.preventDefault(); stepLevel(-1); } else if (k === 'Delete') { if (!(e.target.closest && e.target.closest('.xw'))) clearSel(); } else if (k === 'Escape') { S.sel = null; S.sel2 = null; S.linkFrom = -1; selChanged(); $('#modal').classList.remove('on'); }
+  if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && !(e.ctrlKey || e.metaKey)) return; const k = e.key, ctrl = e.ctrlKey || e.metaKey; if (editKey(e)) return;
+  if (ctrl && k.toLowerCase() === 'z') { e.preventDefault(); undo(); } else if (ctrl && k.toLowerCase() === 'y') { e.preventDefault(); redo(); } else if (ctrl && k.toLowerCase() === 's') { e.preventDefault(); saveMap(S.cur); } else if (ctrl && k.toLowerCase() === 'c' && S.sel && !/INPUT/.test(e.target.tagName)) { copySel(); } else if (ctrl && k.toLowerCase() === 'v' && S.clip && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && !inEditor()) { pasteSel(); } else if (ctrl && k.toLowerCase() === 'o') { e.preventDefault(); $('#fileIn').click(); }
+  else if (k === 'PageUp') { e.preventDefault(); stepLevel(1); } else if (k === 'PageDown') { e.preventDefault(); stepLevel(-1); } else if (k === 'Escape') { S.sel = null; S.sel2 = null; S.linkFrom = -1; selChanged(); $('#modal').classList.remove('on'); }
   else if (k.startsWith('Arrow') && S.sel && S.cur && S.cur.mapObj && e.target === document.body) { e.preventDefault(); const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[k], b = S.cur; S.sel = [Math.max(0, Math.min(b.mapObj.cols - 1, S.sel[0] + d[0])), Math.max(0, Math.min(b.mapObj.rows - 1, S.sel[1] + d[1]))]; S.sel2 = null; selChanged(); }
 });
 
@@ -1984,11 +2111,11 @@ let lastWide = null;
 function layoutMode() {
   const wide = isWide(); if (wide === lastWide) return; lastWide = wide; const right = $('.right');
   for (const k in WINS) { const p = $('#' + WINS[k][1]); (wide ? (k === 'tiles' ? $('#tileDockBody') : WS[k].el) : right).append(p); if (wide) p.classList.add('on'); else p.classList.remove('on'); }
-  if (wide) { $('#winLayer').style.display = ''; for (const k of ['top', 'tiles', 'route']) openWin(k); if (!S.maps.size) openWin('files'); }
+  if (wide) { $('#winLayer').style.display = ''; for (const k of ['top', 'tiles', 'route']) { WS[k].open = false; openWin(k); } if (!S.maps.size) openWin('files'); }
   else { $('#winLayer').style.display = 'none'; $('.body').style.paddingRight = '0'; for (const k in WS) WS[k].el.style.display = 'none'; showTab(S.tab === 'route' ? 'route' : (S.tab || 'files')); }
   placeTree(); if (wide) refit(true);
 }
-$('#bCut').onclick = () => { copySel(); clearSel(); }; $('#bCopy').onclick = copySel; $('#bPaste').onclick = pasteSel; $('#bUp').onclick = () => stepLevel(1); $('#bDn').onclick = () => stepLevel(-1);
+$('#bCut').onclick = () => cutSel(); $('#bCopy').onclick = copySel; $('#bPaste').onclick = pasteSel; $('#bUp').onclick = () => stepLevel(1); $('#bDn').onclick = () => stepLevel(-1);
 
 /* ================= MCD Edit and PCK Edit (laid out like Volutar's MCDEdit) ================= */
 const MCDF = [
