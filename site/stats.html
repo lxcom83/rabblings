@@ -27,10 +27,12 @@
  <div id="s-out" class="panel" hidden><p>Only the site owner can see these numbers. <a href="account.html">Sign in on the account page</a>, then come back.</p></div>
  <div id="s-in" hidden>
   <div class="panel"><p>Last <select id="s-days" aria-label="Period"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option><option value="365">year</option></select>: <strong id="s-sum"></strong></p>
+   <p><label title="Set this once in each browser you use"><input type="checkbox" id="s-me"> Leave out my visits</label></p>
    <div id="s-chart" style="overflow-x:auto"></div>
    <p class="dim small">Bars are visits per day; the dot marks games started. A visit is the first page someone opens in a browser session. No cookies or IP addresses are kept.</p></div>
   <div class="panel"><h2>Pages</h2><div style="overflow-x:auto"><table class="ledger" id="s-pages"></table></div></div>
-  <div class="panel"><h2>Games started</h2><div style="overflow-x:auto"><table class="ledger" id="s-games"></table></div></div>
+  <div class="panel"><h2>Your games</h2><div style="overflow-x:auto"><table class="ledger" id="s-games"></table></div><p class="dim small" title="Marching Orders counts each level tried; the map builder each test play.">Started counts every go.</p></div>
+  <div class="panel"><h2>The engine</h2><div style="overflow-x:auto"><table class="ledger" id="s-engine"></table></div><p class="dim small">Started: the player's own files were read and the game came up; or, for one that needs no files, half a minute's use. Once a visit.</p></div>
   <div class="panel"><h2>Where visitors came from</h2><div style="overflow-x:auto"><table class="ledger" id="s-refs"></table></div></div>
   <div class="panel"><h2>Devices</h2><div style="overflow-x:auto"><table class="ledger" id="s-devices"></table></div></div>
   <div class="panel"><h2>Regions (from the browser's time zone)</h2><div style="overflow-x:auto"><table class="ledger" id="s-regions"></table></div></div>
@@ -44,7 +46,7 @@
 </div></footer>
 <script src="account.js"></script>
 <script src="site.js"></script>
-<script src="stats.js"></script>
+<script src="stats.js?v=2"></script>
 <script src="count.js" defer></script>
 </body>
 </html>

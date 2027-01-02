@@ -73,4 +73,4 @@ html,body{margin:0;height:100%;background:#000;color:#ddd;font:14px/1.4 system-u
 (async()=>{try{const r=await fetch('../imports/flight.json');if(!r.ok)return;const row=document.getElementById('imports');
   for(const g of await r.json()){try{const h=await fetch(g.href,{method:'HEAD'});if(!h.ok)continue;}catch(e){continue;}
     const a=document.createElement('a');a.className='filebtn';a.href=g.href;a.style.textDecoration='none';a.textContent=g.name;a.title=g.why||'';row.append(a);row.hidden=false;}}catch(e){}})();</script>
-</body></html>
+<script src="../../count.js?v=46a9ca17" defer></script></body></html>

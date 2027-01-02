@@ -376,4 +376,4 @@ for(const b of document.querySelectorAll('.copy'))b.addEventListener('click',asy
  try{await navigator.clipboard.writeText(t);ok=true;}catch(e){const a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{ok=document.execCommand('copy');}catch(e2){}a.remove();}
  b.textContent=ok?'Copied':'Select and copy';setTimeout(()=>b.textContent='Copy',1600);});
 </script>
-</body></html>
+<script src="../../count.js?v=46a9ca17" defer></script></body></html>

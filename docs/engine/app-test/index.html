@@ -15,4 +15,4 @@ async function piece(p,i,tick){for(let go=0;;go++){let got=0;try{const r=await f
 $('go').onclick=async()=>{const b=$('go');b.disabled=true;$('bar').hidden=false;const at=D.parts.map((p,i)=>done[i]?p.size:0),tick=(i,n)=>{at[i]=n;const s=at.reduce((x,y)=>x+y,0);$('bar').value=s/D.size;say(mb(s)+' of '+mb(D.size));};
   try{for(let i=0;i<D.parts.length;i++)if(!done[i])done[i]=await piece(D.parts[i],i,tick);const u=URL.createObjectURL(new Blob(done,{type:'application/zip'})),a=document.createElement('a');a.href=u;a.download=D.name;document.body.append(a);a.click();a.remove();say('Done. Look in your Downloads folder for '+D.name+'.');b.textContent='Save again';}
   catch(e){say('It stopped: '+e.message+'. Press Download to carry on from here.');}b.disabled=false;};
-</script></body></html>
+</script><script src="../../count.js?v=46a9ca17" defer></script></body></html>
