@@ -20,6 +20,7 @@
     loading screen has gone (the files were there and the game came up). One that needs no files, or a tool, counts once it has
     been used: half a minute on screen after the first click, key or touch. Once a visit for each game. */
  function started(){
+  if(off)return;
   var m=/\/engine\/((?:ascension\/)?[a-z0-9-]+)\/(?:index\.html)?$/.exec(location.pathname);if(!m||/^(docs|app-test|tiling)$/.test(m[1]))return;
   var key='rb_start:'+m[1],done=false,had=false,t=0,used=false;
   try{if(sessionStorage.getItem(key))return;}catch(e){}
@@ -27,6 +28,7 @@
   function seen(e){return !!(e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');}
   var id=setInterval(function(){
    if(document.visibilityState!=='visible')return;
+   if(!used)try{used=Array.prototype.some.call(navigator.getGamepads?navigator.getGamepads():[],function(p){return p&&p.buttons.some(function(b){return b.pressed;});});}catch(e){}
    var gate=document.getElementById('loadbox')||document.getElementById('load');
    if(gate){if(seen(gate)){had=true;t=0;return;}if(!had&&!used)return;if(++t<3)return;}   /* gone for three seconds: not just a flicker */
    else{if(!used||++t<30)return;}

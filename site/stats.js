@@ -3,7 +3,7 @@
  var $=function(id){return document.getElementById(id);};
  var OWN={'/play/':'Marching Orders','/mud/':'Thy Will Be Mud','/builder/':'Map builder'};
  var ENGINE={'ascension/demo':'Rabblings Ascension','redbaron':'Red Baron 3D','aces':'Aces Over Europe','aotd':'Aces of the Deep','battletech':'BattleTech','doom':'Doom','mw2':'MechWarrior 2','quarantine':'Quarantine','thunder':'Thunderscape','underworld':'Ultima Underworld','xeen':'World of Xeen','deep':'Sea','edefence':'Earth','skies':'Air','theatres':'Theatres of War','showcase':'The Old Keep','editor':'Map editor','builder':'Map editor (old address)','looklab':'Look Lab','roa2':'Star Trail (test pages)'};
- function engineKey(p){var m=/^\/engine\/(ascension\/demo|[a-z0-9-]+)\//.exec(p);return m&&ENGINE[m[1]]?m[1]:null;}
+ function engineKey(p){var m=/^\/engine\/(ascension\/demo|[a-z0-9-]+)\//.exec(p);return m&&Object.prototype.hasOwnProperty.call(ENGINE,m[1])?m[1]:null;}
  /* opened and started, game by game: the site's own, then the engine's */
  function byGame(pages,starts,own){var o={},add=function(p,k,v){var e=engineKey(p),n=own?OWN[p.replace(/index\.html$/,'')]:e&&ENGINE[e];if(!n)return;(o[n]=o[n]||[0,0])[k]+=+v||0;};
   pages.forEach(function(p){add(p.path,0,p.views);});starts.forEach(function(g){add(g.game,1,g.starts);});
