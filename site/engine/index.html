@@ -68,7 +68,6 @@
   <h1>One engine, three ways in</h1>
   <p>Any game files you add stay on this device. They are read in this page only, never uploaded or saved.</p>
  </div>
- <p class="signin-note"><button class="btn small" id="padbtn" type="button">Controller and keys</button> <a class="btn small" id="inputtest" href="input/test.html" title="See live what every controller, stick and key sends: every lever, button and hat, with a Copy button for a snapshot. No game needed.">Input test</a></p>
 
  <div class="ways">
 
@@ -206,12 +205,16 @@
 
   <article class="panel way">
    <span class="tag">Rabblings tools</span>
-   <h2>Build your own</h2>
-   <p>Make your own maps and games in the map editor, and play them from any spot.</p>
+   <h2 id="tools">Build your own</h2>
+   <p>Make your own maps and games in the map editor, and play them from any spot. Other helpers are in the list too.</p>
    <label class="pick-label" for="tool">Choose a tool</label>
    <select id="tool" class="pick" aria-label="Choose a tool">
     <option value="editor/index.html">Map editor</option>
     <option value="tiling/index.html">Tile checker</option>
+    <option value="../tools/split/">Split a zip</option>
+    <option value="../tools/asset-viewer/">Asset viewer</option>
+    <option value="#controls">Controller and keys</option>
+    <option value="input/test.html">Input test</option>
    </select>
    <div class="foot"><button class="btn" id="toolgo" type="button">Open in a new tab</button></div>
   </article>
@@ -220,7 +223,7 @@
 
  <article class="panel wide">
   <h2>Technical documents</h2>
-  <p>How the engine works, what it can and cannot do, and how to write your own game for it. Anyone adding a game to the engine or changing it, people and AI helpers alike, follows the <a href="docs/rules.html">Master Rules</a> (version 1.11).</p>
+  <p>How the engine works, what it can and cannot do, and how to write your own game for it. Anyone adding a game to the engine or changing it, people and AI helpers alike, follows the <a href="docs/rules.html">Master Rules</a> (version 1.15).</p>
   <div class="row">
    <a class="btn small" href="docs/rules.html">Master Rules</a>
    <a class="btn small" href="docs/index.html">Making games</a>
@@ -349,7 +352,7 @@
 </div></section></main>
 
 <footer><div class="wrap">
- <nav class="fnav" aria-label="Footer"><a href="../play/">Play</a><a href="../builder/">Map builder</a><a href="../lore.html">Lore</a><a href="../globe.html">Globe</a><a href="./">Engine</a><a href="../account.html">Account</a><a href="../privacy.html">Privacy</a><a href="../credits.html">Credits</a></nav>
+ <nav class="fnav" aria-label="Footer"><a href="../play/">Play</a><a href="../builder/">Map builder</a><a href="../tools/">Tools</a><a href="../lore.html">Lore</a><a href="../globe.html">Globe</a><a href="./">Engine</a><a href="../account.html">Account</a><a href="../privacy.html">Privacy</a><a href="../credits.html">Credits</a></nav>
  <p>The Rabblings games are free to play and source available, by Luke83. <a href="https://github.com/lxcom83/rabblings">Source on GitHub</a> &middot; <a href="https://github.com/lxcom83/rabblings/blob/main/LICENSE.md">Licence</a></p>
  <p class="colophon">Your maps and progress stay in your browser unless you share them.</p>
 </div></footer>
@@ -388,7 +391,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const short=s=>String(s).split('/').pop().trim().slice(0,40);
 
 /* a controller moves between the menu's buttons (each game page sets up its own controls) */
-RabPad.setup({game:'engine',title:'Rabblings Engine',menus:['#menu'],active:()=>false});$('padbtn').onclick=()=>RabPad.openSetup();
+RabPad.setup({game:'engine',title:'Rabblings Engine',menus:['#menu'],active:()=>false});
 function open(src,payload){pending=payload;$('menu').style.display='none';$('play').style.display='block';$('back').style.display='block';$('frame').src=src;$('frame').focus();}
 function close(){$('frame').src='about:blank';pending=null;$('play').style.display='none';$('back').style.display='none';$('menu').style.display='block';}
 addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;
@@ -460,7 +463,9 @@ window.engineMenu={take,open,close,get wads(){return wads;}};
   d.addEventListener('dragleave',()=>d.classList.remove('over'));
   d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('over');take([...e.dataTransfer.files]);});}
 
+ const toolgo=()=>{$('toolgo').textContent=$('tool').value==='#controls'?'Open':'Open in a new tab';};$('tool').addEventListener('change',toolgo);toolgo();
  $('toolgo').addEventListener('click',()=>{
+  if($('tool').value==='#controls'){RabPad.openSetup();return;}
   const a=document.createElement('a');
   a.href=$('tool').value;a.target='_blank';a.rel='noopener';
   document.body.appendChild(a);a.click();a.remove();

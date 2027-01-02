@@ -59,7 +59,7 @@ def page(title, desc, body, up='', current=''):
 {body}
 </main>
 <footer><div class="wrap">
- <nav class="fnav" aria-label="Footer"><a href="{up}play/">Play</a><a href="{up}builder/">Map builder</a><a href="{up}lore.html">Lore</a><a href="{up}globe.html">Globe</a><a href="{up}maps.html">Community maps</a><a href="{up}account.html">Account</a><a href="{up}privacy.html">Privacy</a></nav>
+ <nav class="fnav" aria-label="Footer"><a href="{up}play/">Play</a><a href="{up}builder/">Map builder</a><a href="{up}tools/">Tools</a><a href="{up}lore.html">Lore</a><a href="{up}globe.html">Globe</a><a href="{up}maps.html">Community maps</a><a href="{up}account.html">Account</a><a href="{up}privacy.html">Privacy</a></nav>
  <p>Rabblings is free to play and source available, by Luke83.</p>
  <p class="colophon">The journal pages are presented as a published translation. The scholar's words are his own; the boxed notes are the translators'.</p>
 </div></footer>
